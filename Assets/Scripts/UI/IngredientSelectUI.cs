@@ -182,11 +182,13 @@ public class IngredientSelectUI : MonoBehaviour
         typeGo.transform.SetParent(card.transform, false);
         var typeTmp = typeGo.AddComponent<TextMeshProUGUI>();
         StoryManager.ApplyFont(typeTmp);
-        string status = portion.processed != IngredientData.ProcessType.None ? "Ready"
-            : portion.freshness >= 80 ? "Fresh" : portion.freshness >= 50 ? "Acceptable"
-            : portion.freshness >= 20 ? "Spoiled" : "Rotten";
-        typeTmp.text = $"{status} {portion.freshness}%";
+        string ready = portion.processed == IngredientData.ProcessType.None ? "" : "Ready / ";
+        typeTmp.text = $"{ready}{portion.QualityLabel} {portion.freshness}%";
         typeTmp.fontSize      = 11f;
+        typeTmp.enableAutoSizing = true;
+        typeTmp.fontSizeMin = 8f;
+        typeTmp.fontSizeMax = 11f;
+        typeTmp.textWrappingMode = TextWrappingModes.NoWrap;
         typeTmp.alignment     = TextAlignmentOptions.Center;
         typeTmp.raycastTarget = false;
 

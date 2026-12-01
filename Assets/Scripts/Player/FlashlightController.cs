@@ -43,6 +43,7 @@ public class FlashlightController : MonoBehaviour
     private bool             _isOn;
     private float            _battery;
     private PlayerController _player;
+    private UnityEngine.InputSystem.InputAction _flashlightAction;
     private bool             _isFlickering;
     private Coroutine        _flickerCoroutine;
 
@@ -54,6 +55,8 @@ public class FlashlightController : MonoBehaviour
     void Awake()
     {
         _player  = GetComponentInParent<PlayerController>();
+        _flashlightAction = _player != null && _player.TryGetComponent<UnityEngine.InputSystem.PlayerInput>(out var input)
+            ? input.actions?.FindAction("Flashlight") : null;
         _battery = maxBattery;
 
         if (spotLight == null)
@@ -87,17 +90,8 @@ public class FlashlightController : MonoBehaviour
     // ─── Ввод ────────────────────────────────────────────────────────────────
     void HandleInput()
     {
-        bool pressed = UnityEngine.InputSystem.Keyboard.current?.gKey.wasPressedThisFrame ?? false;
-
-        // Пробуем читать из PlayerInput (если назначен экшн "Flashlight")
-        var playerInput = _player != null
-            ? _player.GetComponent<UnityEngine.InputSystem.PlayerInput>()
-            : null;
-        if (playerInput != null)
-        {
-            var action = playerInput.actions.FindAction("Flashlight");
-            if (action != null) pressed = action.WasPressedThisFrame();
-        }
+        bool pressed = _flashlightAction?.WasPressedThisFrame()
+            ?? UnityEngine.InputSystem.Keyboard.current?.gKey.wasPressedThisFrame ?? false;
 
         if (pressed) Toggle();
     }
@@ -134,11 +128,8 @@ public class FlashlightController : MonoBehaviour
     {
         if (!_isOn || _battery <= 0f) return;
 
-        float drain = _player != null && _player.IsSneaking ? drainRateActive * 0.5f
-                    : drainRateActive;
-
-        // Sprint через рефлексию, чтобы не ломать интерфейс
-        // (PlayerController не раскрывает IsSprinting публично — добавим accessor ниже)
+        float drain = _player != null && _player.IsSprinting ? drainRateSprint
+            : _player != null && _player.IsSneaking ? drainRateActive * 0.5f : drainRateActive;
         _battery = Mathf.Max(0f, _battery - drain * Time.deltaTime);
         onBatteryChanged?.Invoke(BatteryPercent);
 

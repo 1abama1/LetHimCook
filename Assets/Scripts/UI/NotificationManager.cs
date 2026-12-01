@@ -6,10 +6,12 @@ using System.Collections.Generic;
 
 public class NotificationManager : MonoBehaviour
 {
+    private const int MaxVisible = 4;
     public static NotificationManager Instance { get; private set; }
 
     private GameObject _container;
     private VerticalLayoutGroup _layoutGroup;
+    private readonly List<(GameObject item, Coroutine animation)> _notices = new();
     
     // Переменные для отслеживания дельты (разницы)
     private int _prevMoney = -1;
@@ -62,6 +64,7 @@ public class NotificationManager : MonoBehaviour
         if (_prevMoney == -1) { _prevMoney = newTotal; return; }
         int delta = newTotal - _prevMoney;
         _prevMoney = newTotal;
+        if (ShopUI.Instance?.IsShopping == true) return;
 
         if (delta > 0)
             ShowNotification($"+${delta}", new Color(0.2f, 0.85f, 0.3f)); // Зеленый
@@ -76,7 +79,7 @@ public class NotificationManager : MonoBehaviour
         int delta = newTotal - _prevResources[type];
         _prevResources[type] = newTotal;
 
-        if (delta == 0) return;
+        if (delta == 0 || ShopUI.Instance?.IsShopping == true) return;
 
         string resourceName = "";
         Color textColor = Color.white;
@@ -113,6 +116,14 @@ public class NotificationManager : MonoBehaviour
     private void ShowNotification(string text, Color color)
     {
         if (_container == null) BuildContainer();
+        if (_notices.Count >= MaxVisible)
+        {
+            var oldest = _notices[0];
+            _notices.RemoveAt(0);
+            StopCoroutine(oldest.animation);
+            oldest.item.SetActive(false);
+            Destroy(oldest.item);
+        }
 
         // Создаем плашку уведомления СРАЗУ как RectTransform (чтобы текст не схлопывался!)
         GameObject itemGo = new GameObject("NotifItem", typeof(RectTransform));
@@ -121,6 +132,7 @@ public class NotificationManager : MonoBehaviour
         // Красивый темный полупрозрачный фон для читаемости
         Image bg = itemGo.AddComponent<Image>();
         bg.color = new Color(0.07f, 0.07f, 0.09f, 0.85f);
+        bg.raycastTarget = false;
 
         LayoutElement le = itemGo.AddComponent<LayoutElement>();
         le.preferredHeight = 40f;
@@ -143,11 +155,13 @@ public class NotificationManager : MonoBehaviour
         tmp.color = color;
         tmp.alignment = TextAlignmentOptions.MidlineLeft;
         tmp.fontStyle = FontStyles.Bold;
+        tmp.raycastTarget = false;
 
         // CanvasGroup для плавного затухания
         CanvasGroup cg = itemGo.AddComponent<CanvasGroup>();
         
-        StartCoroutine(AnimateNotification(itemGo, cg));
+        itemGo.transform.SetAsFirstSibling();
+        _notices.Add((itemGo, StartCoroutine(AnimateNotification(itemGo, cg))));
     }
 
     private IEnumerator AnimateNotification(GameObject item, CanvasGroup cg)
@@ -174,6 +188,7 @@ public class NotificationManager : MonoBehaviour
             yield return null;
         }
 
+        _notices.RemoveAll(entry => entry.item == item);
         if (item != null) Destroy(item);
     }
 
@@ -215,11 +230,10 @@ public class NotificationManager : MonoBehaviour
 
         RectTransform rt = _container.GetComponent<RectTransform>();
         // Позиционируем в ПРАВЫЙ ВЕРХНИЙ угол экрана (чуть ниже таймера фаз)
-        rt.anchorMin = new Vector2(1f, 0.4f);
-        rt.anchorMax = new Vector2(1f, 0.8f);
+        rt.anchorMin = rt.anchorMax = Vector2.one;
         rt.pivot = new Vector2(1f, 1f);
-        rt.sizeDelta = new Vector2(300f, 400f);
-        rt.anchoredPosition = new Vector2(-20f, -50f);
+        rt.sizeDelta = new Vector2(300f, 178f);
+        rt.anchoredPosition = new Vector2(-20f, -165f);
 
         // Вертикальная автоматическая укладка плашек
         _layoutGroup = _container.AddComponent<VerticalLayoutGroup>();

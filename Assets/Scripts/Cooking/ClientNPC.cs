@@ -214,14 +214,10 @@ public class ClientNPC : MonoBehaviour
     // ── Called by ClientSpawner ────────────────────────────────────
     public void SetQueueTarget(Vector3 position, bool isFirst)
     {
-        _queueTarget = position;
-
-        if (_state == State.AtWindow ||
-            _state == State.WalkingToWindow ||
-            _state == State.WalkingToExit ||
-            _state == State.Done)
+        if (_state is not (State.WalkingToQueue or State.WaitingInQueue))
             return;
 
+        _queueTarget = position;
         _state = State.WalkingToQueue;
     }
 
@@ -395,7 +391,11 @@ public class ClientNPC : MonoBehaviour
         _state = State.Reacting;
         _reactionRemaining = sick ? 1.4f : 0.45f;
         _patienceSliderGO?.SetActive(false);
-        if (!sick && !unsafeFood) _orderBubbleGO?.SetActive(false);
+        if (!sick && !unsafeFood)
+        {
+            _orderBubbleGO?.SetActive(false);
+            AudioManager.Instance?.Play("order_success");
+        }
         else
         {
             var label = _orderBubbleGO?.GetComponentInChildren<TMP_Text>();

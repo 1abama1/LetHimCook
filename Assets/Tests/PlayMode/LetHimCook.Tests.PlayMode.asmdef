@@ -5,6 +5,7 @@
   ],
   "autoReferenced": false,
   "references": [
-    "UnityEngine.UI"
+    "UnityEngine.UI",
+    "Unity.InputSystem"
   ]
 }

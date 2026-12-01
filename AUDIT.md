@@ -37,3 +37,11 @@ Implementation order: stabilize servicing and inventory, establish phase ownersh
 | HUD_Canvas 1 | 777dbb930fb8dde46b1a18056c1356ab |
 
 Static comparison with the audited commit found no newly unresolved local file IDs in the active scene and prefabs. Unity importer subobjects, collider and Animator behavior await the Editor.
+
+## Phase II live Editor reconciliation
+
+Unity MCP opened all six scenes in `Assets/Scenes`. MainMenu and Morning had zero missing script components. Both release scenes, both campaign assets and the selected Windows target were verified. The four prototype scenes remain outside the build scene list.
+
+Live validation found the optional Credits mismatch, two kitchen colliders outside the player mask, an empty plate-spawn slot, no reputation component and no Inspector waypoints. Morning now has explicit bindings for those gameplay systems. The collider path test identified the island and trash can on the first Corbo route. Five corrected segments passed the sweep. The assisted campaign uncovered a customer reaction interrupted by a concurrent arrival after the fourth sale. Queue targets now apply to queue states and the regression reproduces that arrival timing.
+
+See [DEMO_STATUS.md](DEMO_STATUS.md) and [MCP_TEST_REPORT.md](MCP_TEST_REPORT.md) for the release and regression results.

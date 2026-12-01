@@ -14,7 +14,7 @@ Orders live on individual customers. The queue brings one customer to the window
 
 Freshness ages between days. Quality bands are 80–100 fresh, 50–79 acceptable, 20–49 spoiled and under 20 rotten. Contamination is tracked independently. Sickness removes the payout and harms reputation. Other risky meals can earn reduced payment. Kitchen cleanup returns unused portions to stock.
 
-Each dumpster has one completed search per night. Search results include ingredients, occasional salvage to sell, and a chance to recover flashlight charge. Police react to vision, movement and flashlight use. Arrest takes up to $35 and confiscates only that night's finds. Corbo visits during service from Day 3, watches risky food and can be bribed for $40. Suspicion can lead to a $65 fine capped by cash.
+Each dumpster has one completed search per night. Search results include ingredients, occasional salvage to sell, and a chance to recover flashlight charge. Police react to vision, movement and flashlight use. Arrest takes up to $35 and confiscates only that night's finds. Corbo visits during service from Day 3, walks the main kitchen aisle, watches risky food in view and can be bribed for $40. Suspicion can lead to a $65 fine capped by cash.
 
 ## Campaign beats
 

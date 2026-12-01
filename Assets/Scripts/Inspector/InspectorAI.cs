@@ -51,7 +51,9 @@ public class InspectorAI : MonoBehaviour, IInteractable
         var root = new GameObject("Inspector Corbo");
         int layer = LayerMask.NameToLayer("Interactable");
         root.layer = layer >= 0 ? layer : 0;
-        root.transform.position = game.daySpawnPosition + new Vector3(0.6f, -0.15f, 0.7f);
+        var route = game.InspectorWaypoints;
+        root.transform.position = route != null && route.Length > 0 && route[0] != null
+            ? route[0].position : game.daySpawnPosition + new Vector3(0.6f, -0.15f, 0.7f);
         var collider = root.AddComponent<CapsuleCollider>();
         collider.center = Vector3.up * 0.55f;
         collider.radius = 0.3f;
@@ -77,7 +79,7 @@ public class InspectorAI : MonoBehaviour, IInteractable
             placeholder.transform.localScale = Vector3.one * 0.55f;
             placeholder.GetComponent<Collider>().enabled = false;
         }
-        root.AddComponent<InspectorAI>();
+        root.AddComponent<InspectorAI>().waypoints = route;
         root.SetActive(false);
     }
 
@@ -105,7 +107,7 @@ public class InspectorAI : MonoBehaviour, IInteractable
         gameObject.SetActive(true);
         ResetSuspicion();
         onInspectorWatching.Invoke();
-        NotificationManager.Instance?.ShowCustom($"Corbo is inspecting · Fine ${fineAmount} · Bribe ${bribeAmount}", Color.yellow);
+        NotificationManager.Instance?.ShowCustom($"Corbo is inspecting. Fine ${fineAmount} / Bribe ${bribeAmount}", Color.yellow);
     }
 
     void Update()
@@ -117,16 +119,20 @@ public class InspectorAI : MonoBehaviour, IInteractable
         if (waypoints?.Length > 0 && _state == State.Inspecting)
         {
             Transform target = waypoints[_nextWaypoint];
+            bool arrived = true;
             if (target != null)
             {
                 var direction = target.position - transform.position;
                 direction.y = 0f;
                 if (direction.sqrMagnitude > 0.02f) transform.forward = direction.normalized;
                 transform.position = Vector3.MoveTowards(transform.position, target.position, Time.deltaTime * roamSpeed);
-                if (Vector3.Distance(transform.position, target.position) > 0.15f) return;
+                arrived = Vector3.Distance(transform.position, target.position) <= 0.15f;
             }
-            _state = State.Waiting;
-            _wait = waitAtWaypointSeconds;
+            if (arrived)
+            {
+                _state = State.Waiting;
+                _wait = waitAtWaypointSeconds;
+            }
         }
         else if (_state == State.Waiting && (_wait -= Time.deltaTime) <= 0f)
         {
@@ -146,7 +152,10 @@ public class InspectorAI : MonoBehaviour, IInteractable
         if (!Present || station == null) return false;
         Vector3 toStation = station.transform.position - transform.position;
         return toStation.sqrMagnitude <= visionRange * visionRange
-            && (waypoints == null || waypoints.Length == 0 || Vector3.Angle(transform.forward, toStation) <= visionAngle);
+            && (waypoints == null || waypoints.Length == 0 || Vector3.Angle(transform.forward, toStation) <= visionAngle / 2f)
+            && (!Physics.Linecast(transform.position + Vector3.up * 1.15f, station.transform.position + Vector3.up * 0.25f,
+                out var hit, Physics.DefaultRaycastLayers & ~LayerMask.GetMask("Player"), QueryTriggerInteraction.Ignore)
+                || hit.transform.IsChildOf(station.transform));
     }
 
     public void AddSuspicion(float amount)
@@ -170,7 +179,7 @@ public class InspectorAI : MonoBehaviour, IInteractable
 
     public bool CanInteract(PlayerController player) => Present && !_bribed;
     public string Prompt(PlayerController player) =>
-        $"E  Bribe Corbo (${bribeAmount}) · Suspicion {SuspicionPercent:P0}";
+        $"E  Bribe Corbo (${bribeAmount}) / Suspicion {SuspicionPercent:P0}";
 
     public void Interact(PlayerController player)
     {

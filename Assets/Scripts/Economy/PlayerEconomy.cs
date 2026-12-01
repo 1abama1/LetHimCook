@@ -44,6 +44,14 @@ public struct IngredientPortion
     }
 
     public bool IsUnsafe => freshness < 50 || contamination >= 25;
+
+    public string QualityLabel => contamination >= 25 ? "Contaminated" : freshness switch
+    {
+        >= 80 => "Fresh",
+        >= 50 => "Acceptable",
+        >= 20 => "Spoiled",
+        _ => "Rotten"
+    };
 }
 
 [Serializable]

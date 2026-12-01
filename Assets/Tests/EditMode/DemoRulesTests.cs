@@ -184,6 +184,24 @@ public class DemoRulesTests
         }
     }
 
+    [TestCase(2999, false, 2999)]
+    [TestCase(3000, true, 0)]
+    [TestCase(3500, true, 500)]
+    public void DebtSettlementRespectsTheExactThreshold(int cash, bool canPay, int expectedBalance)
+    {
+        var host = new GameObject("Debt threshold");
+        try
+        {
+            var economy = host.AddComponent(Game("PlayerEconomy"));
+            Call(economy, "Awake");
+            Call(economy, "EarnMoney", cash - Money(economy));
+            Assert.That(Call(economy, "SettleDebt"), Is.EqualTo(canPay));
+            Assert.That(Money(economy), Is.EqualTo(expectedBalance));
+            Assert.That(Call(economy, "SettleDebt"), Is.False);
+        }
+        finally { Object.DestroyImmediate(host); }
+    }
+
     [Test]
     public void PauseRemainsOwnedUntilTheLastOverlayCloses()
     {

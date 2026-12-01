@@ -441,6 +441,8 @@ MonoBehaviour:
   freshIngredientPool: []
   freshFoodChance: 15
   searchParticlePrefab: {fileID: 0}
+  searchDuration: 1.8
+  batteryChance: 0.18
 --- !u!23 &86678815
 MeshRenderer:
   m_ObjectHideFlags: 0
@@ -1678,6 +1680,37 @@ Light:
   m_LightUnit: 1
   m_LuxAtDistance: 1
   m_EnableSpotReflector: 1
+--- !u!1 &189675378
+GameObject:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  serializedVersion: 6
+  m_Component:
+  - component: {fileID: 189675379}
+  m_Layer: 0
+  m_Name: Kitchen aisle 2
+  m_TagString: Untagged
+  m_Icon: {fileID: 0}
+  m_NavMeshLayer: 0
+  m_StaticEditorFlags: 0
+  m_IsActive: 1
+--- !u!4 &189675379
+Transform:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 189675378}
+  serializedVersion: 2
+  m_LocalRotation: {x: -0, y: -0, z: -0, w: 1}
+  m_LocalPosition: {x: 46.75, y: 0.34183, z: -45.2}
+  m_LocalScale: {x: 1, y: 1, z: 1}
+  m_ConstrainProportionsScale: 0
+  m_Children: []
+  m_Father: {fileID: 1804042880}
+  m_LocalEulerAnglesHint: {x: 0, y: 0, z: 0}
 --- !u!1 &205363028
 GameObject:
   m_ObjectHideFlags: 0
@@ -2467,7 +2500,7 @@ MonoBehaviour:
   storedIngredient: {fileID: 0}
   storedPlate: {fileID: 0}
   autoSpawnPlate: 1
-  defaultPlatePrefab: {fileID: 0}
+  defaultPlatePrefab: {fileID: 3581203796048612210, guid: 1cba40f6b1fed384faa32133dae70249, type: 3}
   itemAnchor: {fileID: 476219832}
   ingredientIconPrefab: {fileID: 0}
 --- !u!64 &343541087
@@ -2712,6 +2745,8 @@ MonoBehaviour:
   freshIngredientPool: []
   freshFoodChance: 15
   searchParticlePrefab: {fileID: 0}
+  searchDuration: 1.8
+  batteryChance: 0.18
 --- !u!23 &355025763
 MeshRenderer:
   m_ObjectHideFlags: 0
@@ -4398,6 +4433,10 @@ PrefabInstance:
       propertyPath: 'm_Materials.Array.data[0]'
       value: 
       objectReference: {fileID: 2100000, guid: 4e41468abcefd864eb70df43bf941846, type: 2}
+    - target: {fileID: 3758684178517959276, guid: 34126ad774445e044bf3b11403eb8f6c, type: 3}
+      propertyPath: m_Layer
+      value: 6
+      objectReference: {fileID: 0}
     - target: {fileID: 3855073655484056057, guid: 34126ad774445e044bf3b11403eb8f6c, type: 3}
       propertyPath: 'm_Materials.Array.data[0]'
       value: 
@@ -4506,6 +4545,10 @@ PrefabInstance:
       propertyPath: 'm_Materials.Array.data[0]'
       value: 
       objectReference: {fileID: 2100000, guid: 4e41468abcefd864eb70df43bf941846, type: 2}
+    - target: {fileID: 6691631380673540109, guid: 34126ad774445e044bf3b11403eb8f6c, type: 3}
+      propertyPath: m_Layer
+      value: 6
+      objectReference: {fileID: 0}
     - target: {fileID: 6806996014744421901, guid: 34126ad774445e044bf3b11403eb8f6c, type: 3}
       propertyPath: 'm_Materials.Array.data[0]'
       value: 
@@ -5195,6 +5238,37 @@ MeshCollider:
   m_Convex: 0
   m_CookingOptions: 30
   m_Mesh: {fileID: 747649487364159711, guid: 34126ad774445e044bf3b11403eb8f6c, type: 3}
+--- !u!1 &554884824
+GameObject:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  serializedVersion: 6
+  m_Component:
+  - component: {fileID: 554884825}
+  m_Layer: 0
+  m_Name: Corbo arrival
+  m_TagString: Untagged
+  m_Icon: {fileID: 0}
+  m_NavMeshLayer: 0
+  m_StaticEditorFlags: 0
+  m_IsActive: 1
+--- !u!4 &554884825
+Transform:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 554884824}
+  serializedVersion: 2
+  m_LocalRotation: {x: -0, y: -0, z: -0, w: 1}
+  m_LocalPosition: {x: 51.149998, y: 0.34183, z: -46.93}
+  m_LocalScale: {x: 1, y: 1, z: 1}
+  m_ConstrainProportionsScale: 0
+  m_Children: []
+  m_Father: {fileID: 1804042880}
+  m_LocalEulerAnglesHint: {x: 0, y: 0, z: 0}
 --- !u!1 &566060674
 GameObject:
   m_ObjectHideFlags: 0
@@ -5376,6 +5450,8 @@ MonoBehaviour:
   freshIngredientPool: []
   freshFoodChance: 15
   searchParticlePrefab: {fileID: 0}
+  searchDuration: 1.8
+  batteryChance: 0.18
 --- !u!23 &567745373
 MeshRenderer:
   m_ObjectHideFlags: 0
@@ -5812,6 +5888,8 @@ MonoBehaviour:
   freshIngredientPool: []
   freshFoodChance: 15
   searchParticlePrefab: {fileID: 0}
+  searchDuration: 1.8
+  batteryChance: 0.18
 --- !u!23 &671570650
 MeshRenderer:
   m_ObjectHideFlags: 0
@@ -6021,6 +6099,37 @@ CanvasRenderer:
   m_PrefabAsset: {fileID: 0}
   m_GameObject: {fileID: 685746780}
   m_CullTransparentMesh: 1
+--- !u!1 &687991341
+GameObject:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  serializedVersion: 6
+  m_Component:
+  - component: {fileID: 687991342}
+  m_Layer: 0
+  m_Name: Kitchen aisle 4
+  m_TagString: Untagged
+  m_Icon: {fileID: 0}
+  m_NavMeshLayer: 0
+  m_StaticEditorFlags: 0
+  m_IsActive: 1
+--- !u!4 &687991342
+Transform:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 687991341}
+  serializedVersion: 2
+  m_LocalRotation: {x: -0, y: -0, z: -0, w: 1}
+  m_LocalPosition: {x: 51.149998, y: 0.34183, z: -49.800003}
+  m_LocalScale: {x: 1, y: 1, z: 1}
+  m_ConstrainProportionsScale: 0
+  m_Children: []
+  m_Father: {fileID: 1804042880}
+  m_LocalEulerAnglesHint: {x: 0, y: 0, z: 0}
 --- !u!1 &712391185
 GameObject:
   m_ObjectHideFlags: 0
@@ -7187,6 +7296,7 @@ GameObject:
   - component: {fileID: 882663138}
   - component: {fileID: 882663137}
   - component: {fileID: 882663144}
+  - component: {fileID: 882663152}
   m_Layer: 0
   m_Name: '[Systems]'
   m_TagString: Untagged
@@ -7267,6 +7377,56 @@ MonoBehaviour:
     volume: 0.8
     pitchVariance: 0
     loop: 0
+  - key: order_success
+    clip: {fileID: 8300000, guid: 8fcc3b91981adfb4c92b933dba9ef530, type: 3}
+    volume: 0.55
+    pitchVariance: 1
+    loop: 0
+  - key: order_fail
+    clip: {fileID: 8300000, guid: 3c9ed523215e62e44b54083dab90a169, type: 3}
+    volume: 0.4
+    pitchVariance: 1
+    loop: 0
+  - key: buy_ingredients
+    clip: {fileID: 8300000, guid: a44914782ae980645af35aba4b9f0c0e, type: 3}
+    volume: 0.48
+    pitchVariance: 1
+    loop: 0
+  - key: cabinet_open
+    clip: {fileID: 8300000, guid: 37e66a087b683474f99c77cfe2b6468c, type: 3}
+    volume: 0.3
+    pitchVariance: 1
+    loop: 0
+  - key: error
+    clip: {fileID: 8300000, guid: 3c9ed523215e62e44b54083dab90a169, type: 3}
+    volume: 0.3
+    pitchVariance: 1
+    loop: 0
+  - key: ui_open
+    clip: {fileID: 8300000, guid: ea423e6f2a373b542aaa62302fda16a7, type: 3}
+    volume: 0.35
+    pitchVariance: 1
+    loop: 0
+  - key: night_start
+    clip: {fileID: 8300000, guid: 0a229eae8aac4ad41931e54070d64bdf, type: 3}
+    volume: 0.25
+    pitchVariance: 1
+    loop: 0
+  - key: day_start
+    clip: {fileID: 8300000, guid: 0a229eae8aac4ad41931e54070d64bdf, type: 3}
+    volume: 0.25
+    pitchVariance: 1
+    loop: 0
+  - key: battery_pickup
+    clip: {fileID: 8300000, guid: ea423e6f2a373b542aaa62302fda16a7, type: 3}
+    volume: 0.3
+    pitchVariance: 1
+    loop: 0
+  - key: flashlight_dead
+    clip: {fileID: 8300000, guid: 37e66a087b683474f99c77cfe2b6468c, type: 3}
+    volume: 0.25
+    pitchVariance: 1
+    loop: 0
   poolSize: 16
   nightMusic: {fileID: 8300000, guid: 4a7c295cb0fb93248bae91c126f79105, type: 3}
   dayMusic: {fileID: 8300000, guid: c95d248d80908bc4a808064fcd2f03ac, type: 3}
@@ -7315,6 +7475,12 @@ MonoBehaviour:
   nightSpawnPosition: {x: 36.678, y: 0.88983, z: -47.76}
   nightSpawnRotation: {x: 0, y: 0, z: 0}
   playerTransform: {fileID: 1270768560}
+  inspectorWaypoints:
+  - {fileID: 554884825}
+  - {fileID: 1993420296}
+  - {fileID: 189675379}
+  - {fileID: 1803624487}
+  - {fileID: 687991342}
   fadeDuration: 0.6
   holdBlackDuration: 0.3
   onNightBegin:
@@ -7428,11 +7594,11 @@ MonoBehaviour:
   m_Script: {fileID: 11500000, guid: 1393391d16aa0844cb4fc41c6102be35, type: 3}
   m_Name: 
   m_EditorClassIdentifier: Assembly-CSharp::NightManager
-  alleyForager: {fileID: 1985099376}
   nightObjects:
   - {fileID: 489122972}
   - {fileID: 645504679}
   - {fileID: 1985099374}
+  alleyForager: {fileID: 1985099376}
   dayObjects:
   - {fileID: 95262464}
   - {fileID: 410087039}
@@ -7550,6 +7716,25 @@ MonoBehaviour:
   daySubtitle: "\u0413\u043E\u0442\u043E\u0432\u044C. \u041A\u043E\u0440\u043C\u0438.
     \u041D\u0435 \u043F\u043E\u043F\u0430\u043B\u0438\u0441\u044C."
   onTransitionComplete:
+    m_PersistentCalls:
+      m_Calls: []
+--- !u!114 &882663152
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 882663136}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: 2afe7141b2fbce842a998f1ba5ce98da, type: 3}
+  m_Name:
+  m_EditorClassIdentifier: Assembly-CSharp::RestaurantReputation
+  reputation: 50
+  onReputationChanged:
+    m_PersistentCalls:
+      m_Calls: []
+  onGameOver:
     m_PersistentCalls:
       m_Calls: []
 --- !u!1001 &890207532
@@ -9034,6 +9219,8 @@ MonoBehaviour:
   freshIngredientPool: []
   freshFoodChance: 15
   searchParticlePrefab: {fileID: 0}
+  searchDuration: 1.8
+  batteryChance: 0.18
 --- !u!23 &1191998025
 MeshRenderer:
   m_ObjectHideFlags: 0
@@ -9603,8 +9790,6 @@ MonoBehaviour:
   m_Name: 
   m_EditorClassIdentifier: Assembly-CSharp::RecipeBookUI
   recipeSprite: {fileID: 21300000, guid: 694d70efa53d8c944b4e41873faed42e, type: 3}
-  recipesText: "\n\n\n\n\n\n  1. BURGER: Bun + Patty(Fried)\n  2. VODKA: VODKA(that's
-    all u need)\n  3. SALAD: Cucumber + Tomato"
   panelColor: {r: 1, g: 1, b: 1, a: 0}
   accentColor: {r: 1, g: 0.84, b: 0.25, a: 0}
   customFont: {fileID: 11400000, guid: dc36b3fdc14f47ebb36fd484a67e268a, type: 2}
@@ -10977,6 +11162,8 @@ MonoBehaviour:
   freshIngredientPool: []
   freshFoodChance: 15
   searchParticlePrefab: {fileID: 0}
+  searchDuration: 1.8
+  batteryChance: 0.18
 --- !u!23 &1626661318
 MeshRenderer:
   m_ObjectHideFlags: 0
@@ -11340,6 +11527,7 @@ MonoBehaviour:
   m_EditorClassIdentifier: Assembly-CSharp::DeliveryCounter
   plateReturnAnchor: {fileID: 1864309987}
   returnCleanPlate: 1
+  _spawner: {fileID: 95262465}
 --- !u!1 &1734753290 stripped
 GameObject:
   m_CorrespondingSourceObject: {fileID: 5605650428258134127, guid: 34126ad774445e044bf3b11403eb8f6c, type: 3}
@@ -11833,6 +12021,73 @@ MonoBehaviour:
       m_Calls: []
   itemAnchor: {fileID: 0}
   ingredientIconPrefab: {fileID: 0}
+--- !u!1 &1803624486
+GameObject:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  serializedVersion: 6
+  m_Component:
+  - component: {fileID: 1803624487}
+  m_Layer: 0
+  m_Name: Kitchen aisle 3
+  m_TagString: Untagged
+  m_Icon: {fileID: 0}
+  m_NavMeshLayer: 0
+  m_StaticEditorFlags: 0
+  m_IsActive: 1
+--- !u!4 &1803624487
+Transform:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 1803624486}
+  serializedVersion: 2
+  m_LocalRotation: {x: -0, y: -0, z: -0, w: 1}
+  m_LocalPosition: {x: 46.75, y: 0.34183, z: -49.800003}
+  m_LocalScale: {x: 1, y: 1, z: 1}
+  m_ConstrainProportionsScale: 0
+  m_Children: []
+  m_Father: {fileID: 1804042880}
+  m_LocalEulerAnglesHint: {x: 0, y: 0, z: 0}
+--- !u!1 &1804042879
+GameObject:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  serializedVersion: 6
+  m_Component:
+  - component: {fileID: 1804042880}
+  m_Layer: 0
+  m_Name: Corbo route
+  m_TagString: Untagged
+  m_Icon: {fileID: 0}
+  m_NavMeshLayer: 0
+  m_StaticEditorFlags: 0
+  m_IsActive: 1
+--- !u!4 &1804042880
+Transform:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 1804042879}
+  serializedVersion: 2
+  m_LocalRotation: {x: 0, y: 0, z: 0, w: 1}
+  m_LocalPosition: {x: 0, y: 0, z: 0}
+  m_LocalScale: {x: 1, y: 1, z: 1}
+  m_ConstrainProportionsScale: 0
+  m_Children:
+  - {fileID: 554884825}
+  - {fileID: 1993420296}
+  - {fileID: 189675379}
+  - {fileID: 1803624487}
+  - {fileID: 687991342}
+  m_Father: {fileID: 0}
+  m_LocalEulerAnglesHint: {x: 0, y: 0, z: 0}
 --- !u!1 &1812202800 stripped
 GameObject:
   m_CorrespondingSourceObject: {fileID: -4871186189851197572, guid: 34126ad774445e044bf3b11403eb8f6c, type: 3}
@@ -12959,6 +13214,37 @@ MonoBehaviour:
   onAlarmed:
     m_PersistentCalls:
       m_Calls: []
+--- !u!1 &1993420295
+GameObject:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  serializedVersion: 6
+  m_Component:
+  - component: {fileID: 1993420296}
+  m_Layer: 0
+  m_Name: Kitchen aisle 1
+  m_TagString: Untagged
+  m_Icon: {fileID: 0}
+  m_NavMeshLayer: 0
+  m_StaticEditorFlags: 0
+  m_IsActive: 1
+--- !u!4 &1993420296
+Transform:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 1993420295}
+  serializedVersion: 2
+  m_LocalRotation: {x: -0, y: -0, z: -0, w: 1}
+  m_LocalPosition: {x: 51.149998, y: 0.34183, z: -45.2}
+  m_LocalScale: {x: 1, y: 1, z: 1}
+  m_ConstrainProportionsScale: 0
+  m_Children: []
+  m_Father: {fileID: 1804042880}
+  m_LocalEulerAnglesHint: {x: 0, y: 0, z: 0}
 --- !u!1 &2008670711
 GameObject:
   m_ObjectHideFlags: 0
@@ -14841,3 +15127,4 @@ SceneRoots:
   - {fileID: 839592514}
   - {fileID: 1359770602}
   - {fileID: 769216053}
+  - {fileID: 1804042880}

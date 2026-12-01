@@ -7,6 +7,16 @@ public static class ModalPause
     public static bool IsPaused => Owners.Count > 0;
     private static int _releasedFrame = -1;
     public static bool WasBlockedThisFrame => IsPaused || _releasedFrame == Time.frameCount;
+#if UNITY_EDITOR || DEVELOPMENT_BUILD
+    public static IEnumerable<string> DebugOwners
+    {
+        get
+        {
+            foreach (var owner in Owners)
+                if (owner != null) yield return owner.GetType().Name;
+        }
+    }
+#endif
 
     public static void Acquire(Object owner)
     {

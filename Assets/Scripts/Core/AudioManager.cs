@@ -134,13 +134,15 @@ public sealed class AudioManager : MonoBehaviour
 
     private void OnNightStarted()
     {
-        PlayMusic(nightMusic);
+        if (nightMusic == null || nightMusic == alleyAmbience) StopMusic();
+        else PlayMusic(nightMusic);
         if (_ambientSource.clip != null && !_ambientSource.isPlaying) _ambientSource.Play();
     }
 
     private void OnDayStarted()
     {
-        PlayMusic(dayMusic);
+        if (dayMusic == null) StopMusic();
+        else PlayMusic(dayMusic);
         _ambientSource.Stop();
     }
 
@@ -153,7 +155,7 @@ public sealed class AudioManager : MonoBehaviour
 
     public void PlayMusic(AudioClip clip)
     {
-        if (clip == null || _musicSource.clip == clip)
+        if (clip == null || (_musicSource.clip == clip && _musicSource.isPlaying))
             return;
 
         _musicSource.clip = clip;
@@ -236,8 +238,9 @@ public sealed class AudioManager : MonoBehaviour
 
     private static float GetRandomPitch(SoundEntry entry)
     {
-        float pVar = Mathf.Max(0.1f, entry.pitchVariance);
-        return Random.Range(1f / pVar, pVar);
+        if (entry.pitchVariance <= 0f) return 1f;
+        float variance = Mathf.Max(entry.pitchVariance, 1f / entry.pitchVariance);
+        return Random.Range(1f / variance, variance);
     }
 
     public void PlayClip2D(AudioClip clip, float volume = 1f, float pitch = 1f)

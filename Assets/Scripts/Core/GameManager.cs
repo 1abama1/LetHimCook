@@ -20,6 +20,8 @@ public class GameManager : MonoBehaviour
     public Vector3 nightSpawnPosition;
     public Vector3 nightSpawnRotation;
     public Transform playerTransform;
+    [SerializeField] private Transform[] inspectorWaypoints;
+    public Transform[] InspectorWaypoints => inspectorWaypoints;
     public float fadeDuration = 0.6f;
     public float holdBlackDuration = 0.3f;
 

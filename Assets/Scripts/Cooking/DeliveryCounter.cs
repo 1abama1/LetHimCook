@@ -4,9 +4,13 @@ public class DeliveryCounter : MonoBehaviour, IInteractable
 {
     public Transform plateReturnAnchor;
     public bool returnCleanPlate = true;
-    private ClientSpawner _spawner;
+    [SerializeField] private ClientSpawner _spawner;
+    public ClientSpawner Spawner => _spawner;
 
-    void Start() => _spawner = FindFirstObjectByType<ClientSpawner>();
+    void Start()
+    {
+        if (_spawner == null) _spawner = FindFirstObjectByType<ClientSpawner>();
+    }
 
     public bool CanInteract(PlayerController player) =>
         GameManager.Instance?.State == CampaignState.RestaurantOpen;
@@ -28,7 +32,6 @@ public class DeliveryCounter : MonoBehaviour, IInteractable
                 var plate = player.TakePlate();
                 plate.transform.SetPositionAndRotation(plateReturnAnchor.position, plateReturnAnchor.rotation);
             }
-            AudioManager.Instance?.Play("order_success");
             return;
         }
 

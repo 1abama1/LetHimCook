@@ -209,7 +209,7 @@ public class ShopUI : MonoBehaviour
             return;
         }
         StoryManager.Instance?.RecordPurchase();
-        _status.text = $"Bought {_quantity} × {ingredient.ingredientName} for "+(char)36+(_quantity * unitPrice);
+        _status.text = $"Bought {_quantity} x {ingredient.ingredientName} for ${_quantity * unitPrice}";
         AudioManager.Instance?.Play("buy_ingredients");
         RefreshUI();
     }
@@ -239,7 +239,7 @@ public class ShopUI : MonoBehaviour
         );
 
         int cost = PlayerEconomy.Instance.freshIngredientCostPerUnit * _quantity;
-        _quantityButton.GetComponentInChildren<TMP_Text>().text = $"Quantity ×{_quantity}";
+        _quantityButton.GetComponentInChildren<TMP_Text>().text = $"Quantity x{_quantity}";
 
         // 1. Update Market Cards from pool
         for (int i = 0; i < _purchasableIngredients.Count; i++)
@@ -560,7 +560,7 @@ public class ShopUI : MonoBehaviour
         }
 
         view.nameTmp.text = ingredient.ingredientName;
-        view.typeTmp.text = $"{portion.freshness}% {(safe ? "SAFE" : "RISKY")}";
+        view.typeTmp.text = $"{portion.QualityLabel} {portion.freshness}%";
         view.typeTmp.color = stateColor;
         view.cntTmp.text = $"x{count}";
 
@@ -656,7 +656,7 @@ public class ShopUI : MonoBehaviour
         TMP_Text subTmp = CreateText(
             "Subtitle",
             header.transform,
-            "Restock fresh ingredients, sell scavenged junk, then start the next day.",
+            "Buy fresh ingredients and sell scavenged junk before returning to the kitchen.",
             13f,
             TextMuted,
             TextAlignmentOptions.Left,
@@ -736,7 +736,7 @@ public class ShopUI : MonoBehaviour
         TMP_Text junkHint = CreateText(
             "JunkHint",
             col1.transform,
-            "$3 per item",
+            $"${CampaignConfig.Active.JunkSalePrice} per item",
             12f,
             TextMuted,
             TextAlignmentOptions.Center,
@@ -786,7 +786,7 @@ public class ShopUI : MonoBehaviour
         TMP_Text marketHint = CreateText(
             "Hint",
             col2.transform,
-            "Click an item to buy one unit",
+            "Buy the selected quantity",
             11f,
             TextMuted,
             TextAlignmentOptions.Left,

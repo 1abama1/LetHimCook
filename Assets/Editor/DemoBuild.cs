@@ -1,4 +1,5 @@
 using System;
+using System.Collections.Generic;
 using System.IO;
 using System.Linq;
 using UnityEditor;
@@ -6,6 +7,7 @@ using UnityEditor.Build.Reporting;
 using UnityEditor.SceneManagement;
 using UnityEngine;
 using UnityEngine.EventSystems;
+using UnityEngine.InputSystem;
 using UnityEngine.SceneManagement;
 using Object = UnityEngine.Object;
 
@@ -13,35 +15,48 @@ namespace LetHimCook.Editor
 {
     public static class DemoBuild
     {
-        const string Menu = "Assets/Scenes/MainMenu.unity";
-        const string Gameplay = "Assets/Scenes/Morning.unity";
+        internal const string Menu = "Assets/Scenes/MainMenu.unity";
+        internal const string Gameplay = "Assets/Scenes/Morning.unity";
         const string Output = "Builds/Windows/LetHimCook-Demo/LetHimCook.exe";
 
         [MenuItem("Tools/Let Him Cook/Validate Demo")]
         public static void ValidateDemo()
         {
+            var errors = new List<string>();
             var enabled = EditorBuildSettings.scenes.Where(scene => scene.enabled).Select(scene => scene.path).ToArray();
             if (!enabled.SequenceEqual(new[] { Menu, Gameplay }))
-                throw new InvalidOperationException("The enabled scenes must be MainMenu followed by Morning.");
+                errors.Add("The enabled scenes must be MainMenu followed by Morning.");
 
-            ValidateConfiguration(CampaignConfig.ShowcaseResource);
-            ValidateConfiguration(CampaignConfig.StandardResource);
+            foreach (string resource in new[] { CampaignConfig.ShowcaseResource, CampaignConfig.StandardResource })
+                Check(() => ValidateConfiguration(resource), errors);
 
-            foreach (var path in enabled)
+            foreach (var path in new[] { Menu, Gameplay })
             {
+                if (AssetDatabase.LoadAssetAtPath<SceneAsset>(path) == null)
+                {
+                    errors.Add($"Missing required scene {path}.");
+                    continue;
+                }
                 Scene scene = SceneManager.GetSceneByPath(path);
                 bool alreadyOpen = scene.IsValid() && scene.isLoaded;
                 if (!alreadyOpen) scene = EditorSceneManager.OpenScene(path, OpenSceneMode.Additive);
-                try { ValidateScene(scene); }
+                try { ValidateScene(scene, errors); }
                 finally { if (!alreadyOpen) EditorSceneManager.CloseScene(scene, true); }
             }
 
-            Debug.Log("Validated both campaign assets and the MainMenu and Morning scenes.");
+            if (errors.Count > 0)
+                throw new InvalidOperationException($"Demo validation found {errors.Count} error(s):\nERROR · "
+                    + string.Join("\nERROR · ", errors));
+            Debug.Log("INFO · Demo validation passed for MainMenu, Morning and both campaign presets.");
         }
 
-        [MenuItem("Tools/Let Him Cook/Build Windows x64")]
+        [MenuItem("Tools/Let Him Cook/Build Windows Demo")]
         public static void BuildWindows()
         {
+            if (EditorApplication.isCompiling || EditorApplication.isPlayingOrWillChangePlaymode || EditorUtility.scriptCompilationFailed)
+                throw new InvalidOperationException("Build the demo in Edit Mode after compilation has finished.");
+            if (!BuildPipeline.IsBuildTargetSupported(BuildTargetGroup.Standalone, BuildTarget.StandaloneWindows64))
+                throw new InvalidOperationException("Windows x64 Build Support is unavailable for this Unity Editor.");
             ValidateDemo();
             Directory.CreateDirectory(Path.GetDirectoryName(Output));
             var report = BuildPipeline.BuildPlayer(new BuildPlayerOptions
@@ -49,17 +64,38 @@ namespace LetHimCook.Editor
                 scenes = new[] { Menu, Gameplay },
                 locationPathName = Output,
                 target = BuildTarget.StandaloneWindows64,
-                options = BuildOptions.StrictMode
+                options = BuildOptions.StrictMode | BuildOptions.DetailedBuildReport
             });
-            if (report.summary.result != BuildResult.Succeeded)
-                throw new InvalidOperationException($"Windows build {report.summary.result} ({report.summary.totalErrors} errors).");
+            var summary = report.summary;
+            Directory.CreateDirectory("Logs");
+            File.WriteAllLines("Logs/windows-demo-build-report.txt", new[]
+            {
+                $"Result: {summary.result}", $"Target: {summary.platform}", $"Path: {summary.outputPath}",
+                $"Duration: {summary.totalTime}", $"Bytes: {summary.totalSize}",
+                $"Errors: {summary.totalErrors}", $"Warnings: {summary.totalWarnings}",
+            }.Concat(report.steps.SelectMany(step => step.messages.Where(message => message.type != LogType.Log)
+                .Select(message => $"{step.name} [{message.type}] {message.content}"))));
+            const string nativeReport = "Library/LastBuild.buildreport";
+            if (File.Exists(nativeReport)) File.Copy(nativeReport, "Logs/windows-demo.buildreport", true);
+            if (summary.result != BuildResult.Succeeded || summary.totalErrors != 0)
+                throw new InvalidOperationException($"Windows build {summary.result} ({summary.totalErrors} errors). See Logs/windows-demo-build-report.txt.");
             Debug.Log($"Windows x64 build written to {Path.GetFullPath(Output)}");
+        }
+
+        static void Check(Action check, List<string> errors)
+        {
+            try { check(); }
+            catch (InvalidOperationException exception) { errors.Add(exception.Message); }
         }
 
         static void ValidateConfiguration(string path)
         {
             var config = Resources.Load<CampaignConfig>(path);
             if (config == null) throw new InvalidOperationException($"Missing campaign asset {path}.");
+            if (config.NightDuration <= 0 || config.PreparationDuration <= 0 || config.DayDuration <= 0
+                || config.FirstCustomerDelay >= config.DayDuration || config.MaxCustomers < 1
+                || config.CustomerPatience <= 9 || config.IngredientUnitPrice <= 0)
+                throw new InvalidOperationException($"Campaign asset {path} has inconsistent timings or pricing.");
             if (config.StartingInventory == null || config.StartingInventory.Length != 5
                 || config.StartingInventory.Any(ingredient => ingredient == null)
                 || config.StoryIngredient == null
@@ -87,61 +123,191 @@ namespace LetHimCook.Editor
                 throw new InvalidOperationException($"Campaign asset {path} needs both Day 4 story scenes.");
         }
 
-        static void ValidateScene(Scene scene)
+        static void ValidateScene(Scene scene, List<string> errors)
         {
             var roots = scene.GetRootGameObjects();
             foreach (var item in roots.SelectMany(root => root.GetComponentsInChildren<Transform>(true)))
                 if (GameObjectUtility.GetMonoBehavioursWithMissingScriptCount(item.gameObject) > 0)
-                    throw new InvalidOperationException($"Missing script on {item.name} in {scene.path}.");
+                    errors.Add($"Missing script on {item.name} in {scene.path}.");
             if (All<EventSystem>(roots).Count(system => system.isActiveAndEnabled) != 1)
-                throw new InvalidOperationException($"Expected one active EventSystem in {scene.path}.");
+                errors.Add($"Expected one active EventSystem in {scene.path}.");
+            if (All<AudioListener>(roots).Count(listener => listener.isActiveAndEnabled) != 1)
+                errors.Add($"Expected one active AudioListener in {scene.path}.");
+            if (All<Camera>(roots).Count(camera => camera.isActiveAndEnabled && camera.CompareTag("MainCamera")) != 1)
+                errors.Add($"Expected one active MainCamera in {scene.path}.");
+
+            foreach (var renderer in All<Renderer>(roots).Where(renderer => renderer.gameObject.activeInHierarchy))
+                if (renderer.sharedMaterials.Any(material => material == null || material.shader == null))
+                    Debug.LogWarning($"WARNING · {scene.name}/{renderer.name} has a missing material or shader.", renderer);
+
             if (scene.path == Menu)
             {
-                var menu = Single<MainMenuUI>(roots, scene.path);
-                Require(menu.playButton, "New Game button");
-                Require(menu.settingsButton, "Settings button");
-                Require(menu.creditsButton, "Credits button");
-                Require(menu.quitButton, "Quit button");
-                if (menu.gameScene != "Morning") throw new InvalidOperationException("New Game must load Morning.");
+                Check(() => ValidateMenu(roots, scene.path), errors);
                 return;
             }
 
-            var game = Single<GameManager>(roots, scene.path);
+            Check(() => ValidateManagers(roots, scene.path), errors);
+            Check(() => ValidateOrders(roots, scene.path), errors);
+            Check(() => ValidateKitchen(roots, scene.path), errors);
+            foreach (var cop in All<CopNPC>(roots))
+            {
+                if (cop.patrolPoints == null || cop.patrolPoints.Length < 2 || cop.patrolPoints.Any(point => point == null))
+                    errors.Add($"{cop.transform.root.name} is missing patrol waypoints.");
+                Check(() => RequireAnimator(cop.GetComponentInChildren<Animator>(true), cop.transform.root.name,
+                    ("IsWalking", AnimatorControllerParameterType.Bool), ("CopCheck", AnimatorControllerParameterType.Trigger),
+                    ("Attack", AnimatorControllerParameterType.Trigger)), errors);
+            }
+            var players = All<PlayerController>(roots);
+            var player = players.Length == 1 ? players[0] : null;
+            if (player != null)
+            {
+                foreach (var item in All<MonoBehaviour>(roots).OfType<IInteractable>().OfType<MonoBehaviour>())
+                {
+                    if (!AccessibleColliders(item).Any(collider => (player.interactableLayer.value & (1 << collider.gameObject.layer)) != 0))
+                        errors.Add($"{item.name} ({item.GetType().Name}) has no enabled collider in the player's interaction mask.");
+                }
+            }
+        }
+
+        static void ValidateMenu(GameObject[] roots, string path)
+        {
+            var menu = Single<MainMenuUI>(roots, path);
+            Require(menu.mainPanel, "main menu panel");
+            Require(menu.playButton, "New Game button");
+            Require(menu.settingsButton, "Settings button");
+            Require(menu.quitButton, "Quit button");
+            if (menu.creditsButton != null || menu.creditsPanel != null || menu.creditsBackButton != null)
+            {
+                Require(menu.creditsButton, "Credits button");
+                Require(menu.creditsPanel, "Credits panel");
+                Require(menu.creditsBackButton, "Credits back button");
+            }
+            if (menu.gameScene != "Morning") throw new InvalidOperationException("New Game must load Morning.");
+        }
+
+        static void ValidateManagers(GameObject[] roots, string path)
+        {
+            var game = Single<GameManager>(roots, path);
             Require(game.playerEconomy, "GameManager economy");
             Require(game.playerTransform, "Player transform");
-            Require(game.playerTransform.GetComponent<PlayerController>(), "Player controller");
+            var player = Single<PlayerController>(roots, path);
+            if (game.playerTransform != player.transform || game.playerEconomy != Single<PlayerEconomy>(roots, path))
+                throw new InvalidOperationException("GameManager is not linked to Morning's player and economy.");
+            if (!player.CompareTag("Player") || player.gameObject.layer != LayerMask.NameToLayer("Player"))
+                throw new InvalidOperationException("Powar requires the Player tag and layer.");
+            Require(player.GetComponent<Rigidbody>(), "player Rigidbody");
+            if (!AccessibleColliders(player).Any(collider => !collider.isTrigger))
+                throw new InvalidOperationException("Player requires a solid collider.");
+            var input = player.GetComponent<PlayerInput>();
+            Require(input, "PlayerInput");
+            Require(input.actions, "player Input Actions");
+            foreach (string action in new[] { "Move", "Sprint", "Sneak", "Interact", "Hide" })
+                if (input.actions.FindAction(action) == null)
+                    throw new InvalidOperationException($"PlayerInput is missing {action}.");
+            RequireAnimator(player.GetComponent<Animator>(), player.name,
+                ("Speed", AnimatorControllerParameterType.Float), ("IsSneaking", AnimatorControllerParameterType.Bool),
+                ("IsHiding", AnimatorControllerParameterType.Bool), ("IsCarrying", AnimatorControllerParameterType.Bool));
             Require(game.playerTransform.GetComponent<FlashlightController>(), "Player flashlight");
             Require(game.playerTransform.GetComponent<FootstepSystem>(), "Player footsteps");
-            Single<StoryManager>(roots, scene.path);
-            Single<PlayerEconomy>(roots, scene.path);
-            Single<ScreenFader>(roots, scene.path);
-            Single<DayManager>(roots, scene.path);
-            var night = Single<NightManager>(roots, scene.path);
+            Single<StoryManager>(roots, path);
+            Single<RestaurantReputation>(roots, path);
+            Single<ScreenFader>(roots, path);
+            Single<DayManager>(roots, path);
+            Single<AudioManager>(roots, path);
+            Single<GameHUD>(roots, path);
+            var night = Single<NightManager>(roots, path);
             Require(night.AlleyForager, "NightManager story forager");
-            Single<EndingScreen>(roots, scene.path);
-            Single<DialogueSystem>(roots, scene.path);
+            if (game.InspectorWaypoints == null || game.InspectorWaypoints.Length < 2
+                || game.InspectorWaypoints.Any(point => point == null || point.gameObject.scene != game.gameObject.scene
+                    || point.GetComponentInParent<Canvas>(true) != null))
+                throw new InvalidOperationException("Corbo requires an arrival point and a kitchen route in Morning.");
+            Single<EndingScreen>(roots, path);
+            var dialogue = Single<DialogueSystem>(roots, path);
+            var nodes = dialogue.dialogueAssets.Where(asset => asset != null).SelectMany(asset => asset.nodes).ToArray();
+            if (dialogue.dialogueAssets.Any(asset => asset == null) || nodes.Any(node => node == null || string.IsNullOrWhiteSpace(node.id))
+                || nodes.Select(node => node.id).Distinct().Count() != nodes.Length)
+                throw new InvalidOperationException("Dialogue assets contain missing or duplicate node IDs.");
+            var ids = new HashSet<string>(nodes.Select(node => node.id));
+            foreach (var node in nodes)
+                if (node.choices.Any(choice => !string.IsNullOrEmpty(choice.nextDialogueId) && !ids.Contains(choice.nextDialogueId)))
+                    throw new InvalidOperationException($"Dialogue {node.id} links to an unknown next node.");
+        }
 
-            var spawner = Single<ClientSpawner>(roots, scene.path);
+        static void ValidateOrders(GameObject[] roots, string path)
+        {
+            var spawner = Single<ClientSpawner>(roots, path);
             Require(spawner.spawnPoint, "Customer spawn");
             Require(spawner.windowPoint, "Customer window");
             Require(spawner.exitPoint, "Customer exit");
             if (spawner.clientPrefabs.Count == 0 || spawner.clientPrefabs.Any(prefab =>
                 prefab == null || prefab.GetComponent<ClientNPC>() == null))
                 throw new InvalidOperationException("Customer prefabs require ClientNPC.");
-            var recipeManager = Single<RecipeManager>(roots, scene.path);
-            if (recipeManager.allRecipes.Count != 3 || recipeManager.allRecipes.Any(recipe => recipe == null))
-                throw new InvalidOperationException("The three core recipes must be registered.");
-            Require(Single<DeliveryCounter>(roots, scene.path).plateReturnAnchor, "Plate return anchor");
-            if (!All<Countertop>(roots).Any(counter => counter.autoSpawnPlate && counter.defaultPlatePrefab != null))
-                throw new InvalidOperationException("Kitchen requires a reusable plate.");
-            if (!All<CookingStation>(roots).Any(station => station.stationType == IngredientData.ProcessType.Fry)
-                || !All<CookingStation>(roots).Any(station => station.stationType == IngredientData.ProcessType.Boil))
-                throw new InvalidOperationException("Kitchen requires a fryer and a boiler.");
-            if (!All<Dumpster>(roots).Any() || !All<CopNPC>(roots).Any() || !All<IngredientCabinet>(roots).Any())
-                throw new InvalidOperationException("Morning requires dumpsters, police and a cupboard.");
+            foreach (var prefab in spawner.clientPrefabs)
+                RequireAnimator(prefab.GetComponentInChildren<Animator>(true), prefab.name,
+                    ("IsWalking", AnimatorControllerParameterType.Bool));
+            var recipeManager = Single<RecipeManager>(roots, path);
+            var recipes = recipeManager.allRecipes;
+            if (recipes.Count < 3 || recipes.Any(recipe => recipe == null) || recipes.Distinct().Count() != recipes.Count)
+                throw new InvalidOperationException("Customer orders require at least three distinct recipes.");
+            var definitions = Resources.LoadAll<IngredientData>("Ingredients");
+            foreach (var recipe in recipes)
+                if (recipe.requiredIngredientNames == null || recipe.requiredIngredientNames.Length == 0
+                    || recipe.requiredIngredientNames.Any(name => string.IsNullOrWhiteSpace(name)
+                        || !definitions.Any(ingredient => ingredient.ingredientName == name)))
+                    throw new InvalidOperationException($"Recipe {recipe.name} has missing ingredient definitions.");
+            var delivery = Single<DeliveryCounter>(roots, path);
+            Require(delivery.plateReturnAnchor, "Plate return anchor");
+            if (delivery.Spawner != spawner)
+                throw new InvalidOperationException("Delivery counter is not linked to Morning's order queue.");
         }
 
-        static T[] All<T>(GameObject[] roots) where T : Component =>
+        static void ValidateKitchen(GameObject[] roots, string path)
+        {
+            var counters = All<Countertop>(roots);
+            var plates = counters.Where(counter => counter.autoSpawnPlate).Select(counter => counter.defaultPlatePrefab).ToArray();
+            if (plates.Length == 0 || plates.Any(plate => plate == null))
+                throw new InvalidOperationException("Kitchen requires a reusable plate.");
+            if (plates.All(plate => plate.maxIngredients < Single<RecipeManager>(roots, path).allRecipes
+                .Where(recipe => recipe != null).Select(recipe => recipe.requiredIngredientNames?.Length ?? 0).DefaultIfEmpty().Max()))
+                throw new InvalidOperationException("Kitchen plates cannot hold the largest order.");
+            var stations = All<CookingStation>(roots);
+            foreach (var process in new[] { IngredientData.ProcessType.Chop, IngredientData.ProcessType.Fry, IngredientData.ProcessType.Boil })
+                if (!stations.Any(station => station.stationType == process))
+                    throw new InvalidOperationException($"Kitchen is missing a {process} station.");
+            var dumpsters = All<Dumpster>(roots);
+            if (dumpsters.Length == 0 || !All<CopNPC>(roots).Any() || !All<IngredientCabinet>(roots).Any())
+                throw new InvalidOperationException("Morning requires dumpsters, police and a cupboard.");
+            var economy = Single<PlayerEconomy>(roots, path);
+            foreach (var dumpster in dumpsters)
+                if (dumpster.searchDuration <= 0 || dumpster.maxSpoiled < dumpster.minSpoiled
+                    || dumpster.spoiledIngredientPool.Any(ingredient => ingredient == null)
+                    || dumpster.freshIngredientPool.Any(ingredient => ingredient == null)
+                    || (dumpster.spoiledIngredientPool.Count == 0 && economy.defaultSpoiledIngredient == null))
+                    throw new InvalidOperationException($"{dumpster.name} has invalid loot settings.");
+        }
+
+        internal static IEnumerable<Collider> AccessibleColliders(MonoBehaviour item) =>
+            item.GetComponentsInChildren<Collider>(true).Where(collider => collider.enabled
+                && (collider is not MeshCollider mesh || mesh.sharedMesh != null)
+                && (item is not IInteractable || collider.GetComponentInParent<IInteractable>() == item as IInteractable));
+
+        static void RequireAnimator(Animator animator, string owner,
+            params (string name, AnimatorControllerParameterType type)[] expected)
+        {
+            Require(animator, $"Animator on {owner}");
+            Require(animator.runtimeAnimatorController, $"animation controller on {owner}");
+            foreach (var parameter in expected)
+                if (!AnimatorParameters(animator.runtimeAnimatorController).Any(entry => entry.name == parameter.name && entry.type == parameter.type))
+                    throw new InvalidOperationException($"Animator on {owner} needs {parameter.name} ({parameter.type}).");
+        }
+
+        static AnimatorControllerParameter[] AnimatorParameters(RuntimeAnimatorController controller)
+        {
+            while (controller is AnimatorOverrideController overrides) controller = overrides.runtimeAnimatorController;
+            return controller is UnityEditor.Animations.AnimatorController asset ? asset.parameters : Array.Empty<AnimatorControllerParameter>();
+        }
+
+        internal static T[] All<T>(GameObject[] roots) where T : Component =>
             roots.SelectMany(root => root.GetComponentsInChildren<T>(true)).ToArray();
 
         static T Single<T>(GameObject[] roots, string path) where T : Component

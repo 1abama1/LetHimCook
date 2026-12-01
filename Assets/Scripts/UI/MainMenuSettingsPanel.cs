@@ -136,7 +136,7 @@ public sealed class MainMenuSettingsPanel : MonoBehaviour
             });
         }
 
-        CreateText("Controls", card, "WASD move · Shift sprint · Ctrl crouch · E use · F hide · G light\nTab inventory · R recipes · B market · Esc pause",
+        CreateText("Controls", card, "WASD move / Shift sprint / Ctrl crouch / E use / F hide / G light\nTab inventory / R recipes / B market / Esc pause",
             13f, MutedTextColor, TextAlignmentOptions.Center, new Vector2(560f, 55f), new Vector2(0f, -363f));
 
         BackButton = CreateButton(card, "BackButton", "BACK", new Vector2(220f, 46f), new Vector2(-150f, -427f), TextAlignmentOptions.MidlineLeft);
@@ -145,7 +145,7 @@ public sealed class MainMenuSettingsPanel : MonoBehaviour
         TMP_Text hint = CreateText(
             "Hint",
             card,
-            "ESC / B  •  BACK",
+            "ESC  BACK",
             12f,
             MutedTextColor,
             TextAlignmentOptions.MidlineRight,
@@ -335,7 +335,7 @@ public sealed class MainMenuSettingsPanel : MonoBehaviour
             return;
 
         Vector2Int resolution = resolutions[resolutionIndex];
-        resolutionValueText.text = resolution.x + " × " + resolution.y;
+        resolutionValueText.text = resolution.x + " x " + resolution.y;
     }
 
     private void UpdateFullscreenLabel(bool enabled)

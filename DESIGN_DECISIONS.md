@@ -16,5 +16,5 @@ The Midterm Pitch, pp. 2 and 6–8, and the Story & World Packaging, Acts 1–3 
 - The boiler interaction lets the player finish one batch after the grinder scene. It can fill the Patty slot as an unsafe processed portion.
 - The original burger, salad and vodka recipes are retained. The cutting board is now required for the tomato in the salad. Existing countertops provide the assembly surfaces.
 - Showcase is the startup preset. Standard remains available from Settings. Earned cash and expenses are counted across all days. The deadline has no installment mechanic.
-- Navigation uses the authored window waypoints and police patrol points. The playable scene carries no baked NavMesh data. Both paid and unpaid endings use the existing ending screen and authored English copy consistent with the brief.
+- Navigation uses window waypoints, police patrol points and Corbo's route through the kitchen aisle. The playable scene carries no baked NavMesh data. Both paid and unpaid endings use the existing ending screen and authored English copy consistent with the brief.
 - The demo advances within a single scene and starts a fresh campaign on restart. Persistent saves are deferred until the entire loop can be playtested.

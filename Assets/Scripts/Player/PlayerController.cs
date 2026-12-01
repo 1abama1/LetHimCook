@@ -267,6 +267,10 @@ public class PlayerController : MonoBehaviour
     public bool IsSneaking  => _isSneaking;
     public bool IsSprinting => _isSprinting;
     public bool IsMoving    => _moveInput.sqrMagnitude > 0.01f;
+#if UNITY_EDITOR || DEVELOPMENT_BUILD
+    public bool IsInputLocked => _isLocked || _isInDialogue || _isHiding || ModalPause.IsPaused
+        || GameManager.Instance?.IsWorldAvailable != true;
+#endif
 
     // ── Ингредиент ──────────────────────────────────────────────
     public void GiveIngredient(IngredientData definition) => GiveIngredient(new IngredientPortion(definition));

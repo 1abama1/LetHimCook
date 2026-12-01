@@ -317,6 +317,9 @@ public class CopNPC : MonoBehaviour
     }
 
     public float SuspicionPercent => Mathf.Clamp01(_suspicionTimer / suspicionBuildTime);
+#if UNITY_EDITOR || DEVELOPMENT_BUILD
+    public CopState DebugState => _state;
+#endif
 
     void OnDrawGizmosSelected()
     {

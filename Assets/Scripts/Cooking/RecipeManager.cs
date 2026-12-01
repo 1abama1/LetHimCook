@@ -127,7 +127,7 @@ public class RecipeManager : MonoBehaviour
         onDishCompleted.Invoke(recipe, evaluation.Unsafe);
         if (currentRecipe == recipe) AssignRecipe(null);
         NotificationManager.Instance?.ShowCustom(sick ? "Customer fell ill. No payment."
-            : evaluation.Unsafe ? $"Complaint · +${payment}" : $"Order served · +${payment}", sick ? Color.red : Color.white);
+            : evaluation.Unsafe ? $"Complaint / +${payment}" : $"Order served / +${payment}", sick ? Color.red : Color.white);
         return ServeResult.Served;
     }
 }

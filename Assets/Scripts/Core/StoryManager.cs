@@ -22,10 +22,16 @@ public class StoryManager : MonoBehaviour
     private TMP_Text _title;
     private TMP_Text _body;
     private TMP_Text _debtHud;
+    private TMP_Text _orderHud;
     private TMP_Text _contextHud;
     private TMP_Text _tutorialHud;
     private PlayerController _player;
-    private string _lastContext;
+    private ClientSpawner _clients;
+    private ClientNPC _lastCustomer;
+    private string _lastPrompt;
+    private IngredientData _lastIngredient;
+    private int _lastStamina = -1;
+    private int _lastPlateCount = -2;
     private int _tutorialStep;
     private bool _moved;
     private bool _looted;
@@ -54,6 +60,9 @@ public class StoryManager : MonoBehaviour
     public bool StoryBatchAvailable => HasFlag("grinder_choice") && !HasFlag("batch_processed");
     public bool TutorialActive => CurrentDay == 1 && !_tutorialSkipped;
     public bool HasFlag(string flag) => _flags.Contains(flag);
+#if UNITY_EDITOR || DEVELOPMENT_BUILD
+    public IEnumerable<string> DebugFlags => _flags;
+#endif
 
     public UnityEngine.Events.UnityEvent onStoryFinished = new();
     public UnityEngine.Events.UnityEvent onGameWin = new();
@@ -70,6 +79,7 @@ public class StoryManager : MonoBehaviour
     {
         Paranoia = CampaignConfig.Active.StartingParanoia;
         _player = FindFirstObjectByType<PlayerController>();
+        _clients = FindFirstObjectByType<ClientSpawner>();
         if (RecipeBookUI.Instance == null) new GameObject("RecipeBookSystem").AddComponent<RecipeBookUI>();
         gameObject.AddComponent<ParanoiaPresentation>();
         if (PlayerEconomy.Instance != null) PlayerEconomy.Instance.onMoneyChanged.AddListener(RefreshDebt);
@@ -86,20 +96,32 @@ public class StoryManager : MonoBehaviour
         if (_player == null || GameManager.Instance == null) return;
         var game = GameManager.Instance;
         bool visible = game.IsWorldAvailable && !ModalPause.IsPaused;
-        _contextHud.gameObject.SetActive(visible);
+        _contextHud.transform.parent.gameObject.SetActive(visible);
         bool showTutorial = visible && TutorialActive;
-        _tutorialHud.gameObject.SetActive(showTutorial);
+        _tutorialHud.transform.parent.gameObject.SetActive(showTutorial);
+        var customer = visible ? _clients?.WindowCustomer : null;
+        if (!ReferenceEquals(customer, _lastCustomer))
+        {
+            _lastCustomer = customer;
+            _orderHud.transform.parent.gameObject.SetActive(customer != null);
+            if (customer != null) _orderHud.text = $"ORDER  {customer.WantedRecipe.recipeName}";
+        }
         if (!visible) return;
 
         int stamina = Mathf.RoundToInt(_player.Stamina * 100f);
-        string holding = _player.HeldIngredient != null
-            ? _player.HeldIngredient.ingredientName
-            : _player.HeldPlate != null ? $"Plate ({_player.HeldPlate.Contents.Count})" : "";
-        string context = $"{_player.CurrentPrompt}\nStamina {stamina}%   {holding}";
-        if (_lastContext != context)
+        IngredientData ingredient = _player.HeldIngredient;
+        int plateCount = _player.HeldPlate != null ? _player.HeldPlate.Contents.Count : -1;
+        string prompt = _player.CurrentPrompt;
+        if (_lastPrompt != prompt || _lastIngredient != ingredient || _lastStamina != stamina || _lastPlateCount != plateCount)
         {
-            _lastContext = context;
-            _contextHud.text = context;
+            _lastPrompt = prompt;
+            _lastIngredient = ingredient;
+            _lastStamina = stamina;
+            _lastPlateCount = plateCount;
+            string holding = ingredient != null ? $"   Held: {ingredient.ingredientName}"
+                : plateCount >= 0 ? $"   Plate ({plateCount})" : "";
+            string status = $"Stamina {stamina}%{holding}";
+            _contextHud.text = string.IsNullOrEmpty(prompt) ? status : $"{prompt}\n{status}";
         }
 
         if (!showTutorial) return;
@@ -260,15 +282,13 @@ public class StoryManager : MonoBehaviour
     private void BuildUI()
     {
         _hudCanvas = MakeCanvas("Debt HUD", 20, false);
-        _debtHud = AddLabel(_hudCanvas.transform, "Debt", 25f);
-        SetRect(_debtHud.rectTransform, new Vector2(0.5f, 1f), new Vector2(650f, 52f), new Vector2(0f, -27f));
-        _contextHud = AddLabel(_hudCanvas.transform, "Interaction and stamina", 26f);
-        _contextHud.outlineWidth = 0.18f;
-        SetRect(_contextHud.rectTransform, new Vector2(0.5f, 0f), new Vector2(800f, 78f), new Vector2(0f, 60f));
-        _tutorialHud = AddLabel(_hudCanvas.transform, "Day 1 tutorial", 23f);
-        _tutorialHud.outlineWidth = 0.18f;
+        _debtHud = HudLabel("Debt", 25f, new Vector2(0.5f, 1f), new Vector2(650f, 42f), new Vector2(0f, -29f));
+        _orderHud = HudLabel("Window order", 26f, new Vector2(0.5f, 1f), new Vector2(365f, 46f), new Vector2(0f, -80f));
+        _orderHud.color = new Color(1f, 0.83f, 0.55f);
+        _orderHud.transform.parent.gameObject.SetActive(false);
+        _contextHud = HudLabel("Interaction and stamina", 26f, new Vector2(0.5f, 0f), new Vector2(680f, 72f), new Vector2(0f, 48f));
+        _tutorialHud = HudLabel("Day 1 tutorial", 23f, new Vector2(0.5f, 0f), new Vector2(980f, 42f), new Vector2(0f, 113f));
         _tutorialHud.color = new Color(1f, 0.83f, 0.55f);
-        SetRect(_tutorialHud.rectTransform, new Vector2(0.5f, 0f), new Vector2(900f, 52f), new Vector2(0f, 132f));
 
         _canvas = MakeCanvas("Campaign panels", 997, true);
         var background = new GameObject("Scrim", typeof(RectTransform), typeof(Image));
@@ -290,6 +310,22 @@ public class StoryManager : MonoBehaviour
         _continue = AddButton(scrim, "Continue", -135f);
         _alternate = AddButton(scrim, "Alternate", 135f);
         _canvas.gameObject.SetActive(false);
+    }
+
+    private TMP_Text HudLabel(string name, float fontSize, Vector2 anchor, Vector2 size, Vector2 position)
+    {
+        var go = new GameObject(name, typeof(RectTransform), typeof(Image));
+        go.transform.SetParent(_hudCanvas.transform, false);
+        var image = go.GetComponent<Image>();
+        image.raycastTarget = false;
+        image.color = new Color(0.025f, 0.033f, 0.025f, 0.80f);
+        SetRect(image.rectTransform, anchor, size, position);
+        var label = AddLabel(go.transform, "Label", fontSize);
+        label.rectTransform.anchorMin = Vector2.zero;
+        label.rectTransform.anchorMax = Vector2.one;
+        label.rectTransform.offsetMin = new Vector2(10f, 0f);
+        label.rectTransform.offsetMax = new Vector2(-10f, 0f);
+        return label;
     }
 
     private Canvas MakeCanvas(string title, int order, bool interactive)

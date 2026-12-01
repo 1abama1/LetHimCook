@@ -11,3 +11,12 @@
 ## Narrative pass
 
 Read all five supplied design references. Moved the story into one asset shared by both presets, restored the canon sequence, and documented the staging and the shared bakery dream.
+
+## Phase II
+
+- Reused the existing feature branch and checked Git LFS. Audited the six authored scenes through the live Unity Editor, repaired Morning using an idempotent scene configurator and revalidated both release scenes.
+- Ran the existing test suites and expanded coverage for pointer layout, keyboard movement and overlays, the three core recipes, real window service, the dumpster interaction, debt thresholds and assisted campaign routes.
+- Reproduced a long-shift queue lock and fixed the reacting NPC state being overwritten by a concurrent spawn. Verified the five Corbo route segments against the authored kitchen colliders.
+- Captured the prologue and service Game View and sampled actual Editor counters. Added a readable window-order callout and contrast for the gameplay hints.
+
+Current results are in [MCP_TEST_REPORT.md](MCP_TEST_REPORT.md).

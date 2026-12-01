@@ -1,5 +1,14 @@
 # Changelog
 
+## Phase II integration
+
+- Reconnected restaurant reputation and the serving window's customer queue in Morning.
+- Enabled input interactions on the boiler and second cutting board and assigned the existing plate prefab to the remaining auto-spawn countertop.
+- Added Corbo's kitchen route and line-of-sight checks. The flashlight now uses its configured sprint battery drain rate.
+- Kept served customers in their reaction state when the queue changes. Added a persistent window order callout and readable tutorial and interaction panels.
+- Fixed market quantity and salvage copy, exposed separate food quality states and linked stock audio cues. One ambience source now plays the authored night loop.
+- Added scene configuration, expanded validation and XML smoke reports, and captured the Windows build report.
+
 ## Narrative alignment
 
 - Adapted the seven-day story from the pitch, world document and checkpoint guide. Restored Lorenzo's backstory, the two Day 4 scenes, Felicia and Beatrice's visits, the bakery dream and the two canon endings.

@@ -30,7 +30,7 @@ Search dumpsters and break police line of sight. Return to the alley entrance or
 
 ## Validate, test and build
 
-In the Editor use **Tools → Let Him Cook → Validate Demo**, Unity Test Runner's **EditMode** and **PlayMode** tabs, and **Tools → Let Him Cook → Build Windows x64**.
+In Unity, open **Tools → Let Him Cook**. **Configure Demo** repairs known scene bindings and saves Morning. **Validate Demo** checks the release scenes and campaign presets. **Run Demo EditMode Tests** and **Run Demo Smoke Test** write Unity Test Framework XML results under `Logs/`. **Build Windows Demo** validates and builds the Windows x64 player, with a build report at `Logs/windows-demo-build-report.txt`.
 
 From PowerShell at the repository root, set `$unity` to the 6000.3.11f1 Editor on your machine. Close other Editor instances for this project first.
 
@@ -56,4 +56,4 @@ Start-Process -FilePath $unity -Wait -PassThru -ArgumentList @(
     '-executeMethod', 'LetHimCook.Editor.DemoBuild.BuildWindows', '-logFile', 'Logs/windows-build.log')
 ```
 
-A successful build writes `Builds/Windows/LetHimCook-Demo/LetHimCook.exe`. Launch the executable beside its data folder. Build, test and manual verification status is tracked in [DEMO_CHECKLIST.md](DEMO_CHECKLIST.md).
+A successful build writes `Builds/Windows/LetHimCook-Demo/LetHimCook.exe`. Launch the executable beside its data folder. See [DEMO_STATUS.md](DEMO_STATUS.md) for the current release status and [DEMO_QA_MATRIX.md](DEMO_QA_MATRIX.md) for gameplay coverage.

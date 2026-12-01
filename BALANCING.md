@@ -30,4 +30,14 @@ The spreadsheet-free simulation below rotates the three orders, uses starting in
 
 Risky accepted food pays 58% of the recipe price rounded to currency units. Sickness pays zero. The chance of sickness is contamination divided by 100 plus any freshness shortfall below 45 divided by 140, capped at 100%. Corbo and arrest deductions apply directly to available cash. The penalties in the table are three $35 arrests and one $40 bribe.
 
-These are modeled outcomes. Actual walking routes, number of completed orders, timer feel and both natural ending outcomes still require licensed Unity playtests.
+## Phase II scenario simulation
+
+1,000 deterministic seeds per profile used the ongoing Burger / Salad / Vodka rotation. Daily order count varied by one in either direction with 15% probability each. Poor / Average / Skilled attempted 3 / 4 / 5 orders per shift, with risky-food rates of 20% / 10% / 2%, arrest rates of 30% / 15% / 2% and 0 / 1 / 2 units of salvage sold nightly. Each risky meal had a modeled 40% chance of no payout, otherwise it paid 58%. The model used three starter units per ingredient and the $9 market price, and did not include Corbo penalties or retained-food spoilage. It used the recurrence `seed = (1664525 * seed + 1013904223) mod 2^32`, starting at 1 through 1000.
+
+| Profile | Cash range | 10th–90th percentile | Median | Can pay |
+| --- | ---: | ---: | ---: | ---: |
+| Poor | $964–$2,224 | $1,479–$1,933 | $1,723 | 0 / 1,000 |
+| Average | $1,875–$2,938 | $2,278–$2,692 | $2,482 | 0 / 1,000 |
+| Skilled | $2,812–$3,688 | $3,127–$3,465 | $3,316 | 983 / 1,000 |
+
+The simulation estimates economic feasibility under the stated assumptions. Assisted PlayMode evidence and remaining human tests are recorded in [MCP_TEST_REPORT.md](MCP_TEST_REPORT.md).
