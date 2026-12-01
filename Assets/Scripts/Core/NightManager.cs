@@ -15,6 +15,8 @@ public class NightManager : MonoBehaviour
     [Header("Night-only Objects")]
     [Tooltip("Все объекты ночной сцены: Коп, Мусорки, Бомжи")]
     public GameObject[] nightObjects;
+    [SerializeField] private HomelessNPC alleyForager;
+    public HomelessNPC AlleyForager => alleyForager;
 
     [Header("Day-only Objects")]
     [Tooltip("Объекты дня, которые нужно спрятать ночью: клиенты, стойки, инспектор")]
@@ -76,7 +78,10 @@ public class NightManager : MonoBehaviour
     {
         _isNight = true;
 
-        foreach (var obj in nightObjects) if (obj != null) obj.SetActive(true);
+        bool foragerIsGone = alleyForager != null && StoryManager.Instance?.AlleyIncidentOccurred == true;
+        foreach (var obj in nightObjects)
+            if (obj != null) obj.SetActive(!foragerIsGone || obj != alleyForager.gameObject);
+        if (foragerIsGone) alleyForager.gameObject.SetActive(false);
         foreach (var obj in dayObjects)   if (obj != null) obj.SetActive(false);
 
         // Сброс объектов для новой ночи
@@ -86,7 +91,8 @@ public class NightManager : MonoBehaviour
         }
         if (_allHomeless != null)
         {
-            foreach (var h in _allHomeless) if (h != null) h.ResetForNewNight();
+            foreach (var h in _allHomeless)
+                if (h != null && (!foragerIsGone || h != alleyForager)) h.ResetForNewNight();
         }
 
         SetAmbient(nightAmbientColor);

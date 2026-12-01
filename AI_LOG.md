@@ -7,3 +7,7 @@
 - Added Editor validation and Windows build entry points, plus EditMode and PlayMode regression tests. Cached-reference compiler checks and static GUID scans ran. The installed Editor rejects headless startup with license error 198, so native import, tests and Windows build remain unverified.
 - The five separately named narrative and design attachments were unavailable. The current English story follows the supplied brief. Compare the authored cards and endings against those documents when they are available.
 - Human review needs an ordinary seven-day paid run, an unpaid run, confirmation that the inspector and cooking interactions are reachable in the authored layout, both target resolutions, and frame-time measurements.
+
+## Narrative pass
+
+Read all five supplied design references. Moved the story into one asset shared by both presets, restored the canon sequence, and documented the staging and the shared bakery dream.

@@ -72,11 +72,11 @@ public class CookingStation : MonoBehaviour, IInteractable
 
     public string Prompt(PlayerController player)
     {
-        if (_storyProcessing) return $"Sealed parcel · {Mathf.RoundToInt(CookProgress * 100f)}%";
+        if (_storyProcessing) return $"Unmarked batch / {Mathf.RoundToInt(CookProgress * 100f)}%";
         if (IsCooking) return $"{stationName} · {Mathf.RoundToInt(CookProgress * 100f)}%";
         if (IsReady) return $"E  Collect {CurrentIngredient.ingredientName}";
         if (CanProcessStory && player.HeldIngredient == null && player.HeldPlate == null)
-            return "E  Process the sealed parcel";
+            return "E  Finish the unmarked batch";
         return $"E  Use {stationName}";
     }
 
@@ -176,7 +176,7 @@ public class CookingStation : MonoBehaviour, IInteractable
         if (StoryManager.Instance?.TryProcessStoryBatch(PlayerEconomy.Instance) == true)
         {
             AudioManager.Instance?.Play("cook_done");
-            NotificationManager.Instance?.ShowCustom("Sealed batch added to your cupboard.", Color.yellow);
+            NotificationManager.Instance?.ShowCustom("Unmarked batch added to your cupboard.", Color.yellow);
         }
         _storyProcessing = false;
         StopCooking();

@@ -14,9 +14,9 @@ public class EndingScreen : MonoBehaviour
     public static EndingScreen Instance { get; private set; }
 
     private const string PaidMessage =
-        "Señor P. took the keys and the restaurant. Angelo went home to Felicia and Beatrice.";
+        "Señor P. took the restaurant. Felicia and Beatrice were alive when Angelo got home.";
     private const string UnpaidMessage =
-        "Angelo came home to a table laid for three. By morning, the other places were still empty.";
+        "Angelo returned home and found Felicia and Beatrice dead.";
 
     // ── Настройки внешнего вида ───────────────────────────────────────────────
     [Header("Внешний вид")]
@@ -65,7 +65,10 @@ public class EndingScreen : MonoBehaviour
         if (_showing) return;
         _showing = true;
         _titleLabel.text = paid ? "DEBT PAID" : "DEBT UNPAID";
-        _messageLabel.text = (paid ? PaidMessage : UnpaidMessage) + "\n\n" + summary;
+        var narrative = CampaignConfig.Active.Narrative;
+        string ending = paid ? narrative?.paidEnding : narrative?.unpaidEnding;
+        if (string.IsNullOrWhiteSpace(ending)) ending = paid ? PaidMessage : UnpaidMessage;
+        _messageLabel.text = ending + "\n\n" + summary;
         _titleLabel.color = paid ? victoryColor : defeatColor;
         ModalPause.Acquire(this);
         StartCoroutine(ShowRoutine());
@@ -190,7 +193,7 @@ public class EndingScreen : MonoBehaviour
 
         // Сообщение
         _messageLabel = MakeText(column, "Message", messageFontSize, FontStyles.Normal, new Color(0.85f, 0.85f, 0.85f));
-        _messageLabel.GetComponent<RectTransform>().sizeDelta = new Vector2(1100f, 320f);
+        _messageLabel.GetComponent<RectTransform>().sizeDelta = new Vector2(1200f, 360f);
 
         // Разделитель
         var divider = MakeRect(column, "Divider");

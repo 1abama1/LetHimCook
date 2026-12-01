@@ -1,5 +1,10 @@
 # Changelog
 
+## Narrative alignment
+
+- Adapted the seven-day story from the pitch, world document and checkpoint guide. Restored Lorenzo's backstory, the two Day 4 scenes, Felicia and Beatrice's visits, the bakery dream and the two canon endings.
+- Made the alley forager disappear after the incident. The grinder scene unlocks the unmarked batch during preparation.
+
 ## Startup fixes
 
 - Corrected both campaign presets to load Corbo's root GameObject and added an Editor check for the imported model.

@@ -1,5 +1,6 @@
 using System.Collections;
 using System.Collections.Generic;
+using System.Globalization;
 using TMPro;
 using UnityEngine;
 using UnityEngine.EventSystems;
@@ -49,7 +50,8 @@ public class StoryManager : MonoBehaviour
     public int CustomersServed { get; private set; }
     public int SatisfactionTotal { get; private set; }
     public float Paranoia { get; private set; }
-    public bool StoryBatchAvailable => _flags.Contains("turning_point") && !_flags.Contains("batch_processed");
+    public bool AlleyIncidentOccurred => HasFlag("alley_death");
+    public bool StoryBatchAvailable => HasFlag("grinder_choice") && !HasFlag("batch_processed");
     public bool TutorialActive => CurrentDay == 1 && !_tutorialSkipped;
     public bool HasFlag(string flag) => _flags.Contains(flag);
 
@@ -153,19 +155,28 @@ public class StoryManager : MonoBehaviour
     public IEnumerator ShowBriefing(int day)
     {
         RefreshDebt(PlayerEconomy.Instance?.Money ?? 0);
-        var events = CampaignConfig.Active.StoryEventSchedule;
-        var story = System.Array.Find(events, entry => entry.day == day);
+        var story = CampaignConfig.Active.Narrative?.FindEvent(day);
         if (story == null || string.IsNullOrWhiteSpace(story.eventId) || !_flags.Add(story.eventId)) yield break;
         AddParanoia(story.paranoia);
-        string body = story.body.Replace("{debt}", totalDebt.ToString("N0"));
-        if (day == 5 && HasFlag("customer_sick"))
-            body += "\n“You heard about the customer who fell ill?” Felicia asks.";
+        string body = HasFlag(story.alternateOnFlag) && !string.IsNullOrWhiteSpace(story.alternateBody)
+            ? story.alternateBody : story.body;
+        body = body.Replace("{debt}", totalDebt.ToString("N0", CultureInfo.InvariantCulture));
         string tutorial = day == 1
             ? "\n\nWASD move / Shift sprint / Ctrl crouch / E interact\nF hide / G light / Tab inventory / R recipes / B market / Esc pause"
             : "";
         yield return ShowNotice(story.title, body + tutorial, "Continue",
             day == 1 ? "Skip tutorial" : null, () => _tutorialSkipped = true);
         if (day == 1) onStoryFinished.Invoke();
+    }
+
+    public IEnumerator ShowMorningBriefing(int day)
+    {
+        var story = CampaignConfig.Active.Narrative?.FindEvent(day);
+        if (story == null || string.IsNullOrWhiteSpace(story.morningEventId)
+            || HasFlag(story.morningEventId) || !HasFlag(story.eventId)) yield break;
+
+        yield return ShowNotice(story.morningTitle, story.morningBody);
+        _flags.Add(story.morningEventId);
     }
 
     public IEnumerator ShowDaySummary()
@@ -183,8 +194,9 @@ public class StoryManager : MonoBehaviour
         int cash = PlayerEconomy.Instance?.Money ?? 0;
         _pay = false;
         bool canPay = cash >= totalDebt;
+        string demand = CampaignConfig.Active.Narrative?.settlement ?? "Señor P. has returned.";
         yield return ShowNotice("THE DEADLINE",
-            $"Señor P. has returned.\n\nCash ${cash:N0}    Debt ${totalDebt:N0}",
+            $"{demand}\n\nCash ${cash:N0}    Debt ${totalDebt:N0}",
             canPay ? $"Pay ${totalDebt:N0}" : "Face Señor P.", canPay ? "Refuse" : null);
         if (_pay) PlayerEconomy.Instance?.SettleDebt();
     }
@@ -271,7 +283,10 @@ public class StoryManager : MonoBehaviour
         _title.color = new Color(0.86f, 0.72f, 0.51f);
         SetRect(_title.rectTransform, Vector2.one * 0.5f, new Vector2(1250f, 110f), new Vector2(0f, 210f));
         _body = AddLabel(scrim, "Body", 31f);
-        SetRect(_body.rectTransform, Vector2.one * 0.5f, new Vector2(1080f, 285f), new Vector2(0f, 20f));
+        _body.enableAutoSizing = true;
+        _body.fontSizeMin = 24f;
+        _body.fontSizeMax = 31f;
+        SetRect(_body.rectTransform, Vector2.one * 0.5f, new Vector2(1120f, 310f), new Vector2(0f, 20f));
         _continue = AddButton(scrim, "Continue", -135f);
         _alternate = AddButton(scrim, "Alternate", 135f);
         _canvas.gameObject.SetActive(false);

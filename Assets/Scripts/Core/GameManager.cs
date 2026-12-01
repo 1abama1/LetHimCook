@@ -145,6 +145,8 @@ public class GameManager : MonoBehaviour
         playerTransform?.GetComponent<FlashlightController>()?.TurnOff();
         if (ShopUI.Instance == null) new GameObject("ShopSystem").AddComponent<ShopUI>();
         yield return Reveal();
+        if (StoryManager.Instance != null)
+            yield return StoryManager.Instance.ShowMorningBriefing(Day);
         if (ShopUI.Instance != null) yield return ShopUI.Instance.ShowShopCoroutine();
     }
 

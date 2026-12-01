@@ -1,0 +1,60 @@
+%YAML 1.1
+%TAG !u! tag:unity3d.com,2011:
+--- !u!114 &11400000
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 0}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: 72a25f10ddc64f36b4e218b46fe603c9, type: 3}
+  m_Name: NaplesNarrative
+  m_EditorClassIdentifier: Assembly-CSharp::CampaignNarrative
+  settlement: "SEÑOR P.: Seven days are up, Angelo. Have you brought my money?"
+  paidEnding: "Señor P. counts the $3,000, then holds out his hand. \"The restaurant is mine now.\" Angelo leaves the keys on the counter.\n\nAt home, Felicia opens the door. Beatrice calls to him from the kitchen. Angelo steps inside."
+  unpaidEnding: "Señor P. leaves without his money. Angelo hurries home and finds Felicia and Beatrice dead.\n\nBeatrice had asked him to bake with her in France. He had told her the bread would be warm by breakfast."
+  events:
+  - day: 1
+    eventId: debt
+    title: "NAPLES, 1950"
+    body: "Lorenzo died in a bank robbery Angelo survived. Angelo Del Cuoco left crime behind, opened a restaurant, married Felicia and had a daughter, Beatrice.\n\nTonight, Señor P. comes to collect. \"Seven days. ${debt}. Think of your family, Angelo.\""
+    paranoia: 0
+  - day: 2
+    eventId: shortage
+    title: "AFTER CLOSING"
+    body: "Angelo adds up a day's honest work. Once he has paid for tomorrow's ingredients, there is almost nothing left for Señor P.\n\nThe shops throw food out at closing. Tonight, Angelo takes a sack into the alley."
+    paranoia: 3
+  - day: 3
+    eventId: consequences
+    title: "THE HEALTH INSPECTOR"
+    body: "Inspector Corbo introduces himself at the serving window. \"I'll be checking your stock and the kitchen.\" Angelo looks at the crate he brought in from the alley."
+    paranoia: 9
+    alternateOnFlag: customer_sick
+    alternateBody: "A customer has fallen ill. Inspector Corbo comes to the serving window. \"Show me what went into that dish.\"\n\nAngelo looks at the crate he brought in from the alley."
+  - day: 4
+    eventId: alley_death
+    title: "THE ALLEY"
+    body: "Last night Angelo and the man who forages near the restaurant reached for the same food. The man fought to keep it. Angelo shoved him. He fell and did not get back up.\n\nAngelo waited for him to move. When he realised the man was dead, he hid the body."
+    paranoia: 18
+    morningEventId: grinder_choice
+    morningTitle: "THE GRINDER"
+    morningBody: "At dawn, Angelo brings the remains to the kitchen. What happened in the alley was an accident. Turning on the grinder is his choice.\n\nHe sets one unmarked batch by the boiler before opening the window."
+  - day: 5
+    eventId: family
+    title: "FELICIA AT THE WINDOW"
+    body: "FELICIA: Beatrice saved your place at the table again.\nANGELO: Tell her I'll be home after closing.\nFELICIA: She asked you to tell her yourself.\n\nFelicia waits. Angelo keeps his hands under the counter."
+    paranoia: 10
+    alternateOnFlag: customer_sick
+    alternateBody: "FELICIA: I heard someone fell ill. What happened?\nANGELO: I've got it under control.\nFELICIA: Then come home and tell Beatrice that yourself. She keeps saving you a place.\n\nAngelo keeps his hands under the counter."
+  - day: 6
+    eventId: lorenzo
+    title: "BREAD IN FRANCE"
+    body: "Beatrice comes with Felicia while the window is still shut.\n\nBEATRICE: When I open my bakery in France, will you bake with me?\nANGELO: I'll be up before you. The bread will be warm by breakfast.\n\nHe remembers promising Lorenzo they would both make it home from the bank."
+    paranoia: 12
+  - day: 7
+    eventId: deadline
+    title: "THE LAST SERVICE"
+    body: "Angelo opens the window one last time. The kitchen still smells of bread.\n\nSeñor P. will come when the sign turns to CLOSED. Angelo counts the cash again."
+    paranoia: 15

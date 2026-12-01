@@ -31,7 +31,7 @@ public class ParanoiaPresentation : MonoBehaviour
         _color.saturation.overrideState = true;
         _color.colorFilter.overrideState = true;
 
-        var overlay = new GameObject("Lorenzo apparition", typeof(Canvas));
+        var overlay = new GameObject("Alley apparition", typeof(Canvas));
         overlay.transform.SetParent(transform, false);
         _overlay = overlay.GetComponent<Canvas>();
         _overlay.renderMode = RenderMode.ScreenSpaceOverlay;
@@ -58,7 +58,7 @@ public class ParanoiaPresentation : MonoBehaviour
         _color.saturation.value = -_strength * visual * 42f;
         _color.colorFilter.value = Color.Lerp(Color.white, new Color(0.75f, 0.85f, 1f), _strength * visual);
         AudioManager.Instance?.ApplyParanoia(_strength);
-        if (!_shown && strength >= 0.5f && visual > 0.25f && _apparition.sprite != null)
+        if (!_shown && story.AlleyIncidentOccurred && strength >= 0.5f && visual > 0.25f && _apparition.sprite != null)
         {
             _shown = true;
             StartCoroutine(ShowApparition(visual));

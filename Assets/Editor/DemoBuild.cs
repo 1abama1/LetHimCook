@@ -68,11 +68,23 @@ namespace LetHimCook.Editor
             var inspector = config.InspectorModel;
             if (inspector == null || !AssetDatabase.IsMainAsset(inspector))
                 throw new InvalidOperationException($"Campaign asset {path} must reference Corbo's root GameObject asset.");
-            if (config.StoryEventSchedule.Length != config.TotalDays
-                || !config.StoryEventSchedule.Select(story => story.day).OrderBy(day => day)
-                    .SequenceEqual(Enumerable.Range(1, config.TotalDays))
-                || config.StoryEventSchedule.Select(story => story.eventId).Distinct().Count() != config.TotalDays)
+            var narrative = config.Narrative;
+            if (narrative == null || string.IsNullOrWhiteSpace(narrative.settlement)
+                || string.IsNullOrWhiteSpace(narrative.paidEnding) || string.IsNullOrWhiteSpace(narrative.unpaidEnding))
+                throw new InvalidOperationException($"Campaign asset {path} needs a narrative and both ending texts.");
+
+            var events = narrative.events;
+            if (events == null || events.Length != config.TotalDays
+                || events.Any(story => story == null || string.IsNullOrWhiteSpace(story.eventId)
+                    || string.IsNullOrWhiteSpace(story.title) || string.IsNullOrWhiteSpace(story.body))
+                || !events.Select(story => story.day).OrderBy(day => day).SequenceEqual(Enumerable.Range(1, config.TotalDays))
+                || events.Select(story => story.eventId).Distinct().Count() != config.TotalDays)
                 throw new InvalidOperationException($"Campaign asset {path} needs a unique story event for each day.");
+
+            var turningPoint = narrative.FindEvent(4);
+            if (turningPoint.eventId != "alley_death" || turningPoint.morningEventId != "grinder_choice"
+                || string.IsNullOrWhiteSpace(turningPoint.morningTitle) || string.IsNullOrWhiteSpace(turningPoint.morningBody))
+                throw new InvalidOperationException($"Campaign asset {path} needs both Day 4 story scenes.");
         }
 
         static void ValidateScene(Scene scene)
@@ -104,7 +116,8 @@ namespace LetHimCook.Editor
             Single<PlayerEconomy>(roots, scene.path);
             Single<ScreenFader>(roots, scene.path);
             Single<DayManager>(roots, scene.path);
-            Single<NightManager>(roots, scene.path);
+            var night = Single<NightManager>(roots, scene.path);
+            Require(night.AlleyForager, "NightManager story forager");
             Single<EndingScreen>(roots, scene.path);
             Single<DialogueSystem>(roots, scene.path);
 

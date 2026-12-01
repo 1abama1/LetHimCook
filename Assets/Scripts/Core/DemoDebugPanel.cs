@@ -46,8 +46,7 @@ public class DemoDebugPanel : MonoBehaviour
 
     System.Collections.IEnumerator PreviewStory(int day)
     {
-        var stories = CampaignConfig.Active.StoryEventSchedule;
-        var story = System.Array.Find(stories, item => item.day == day);
+        var story = CampaignConfig.Active.Narrative?.FindEvent(day);
         if (story == null) yield break;
         ModalPause.Acquire(this);
         yield return StoryManager.Instance.ShowNotice(story.title, story.body);

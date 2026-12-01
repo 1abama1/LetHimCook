@@ -60,8 +60,21 @@ public class DemoSceneTests
 
     static IEnumerator ReachService()
     {
+        int day = (int)Read(Manager, "Day");
         Call(Manager, "AdvancePhase");
+        if (day == 4)
+        {
+            yield return WaitUntil(() => State == "MorningPreparation" && ButtonNamed("Continue") != null,
+                "Day 4 grinder scene");
+            var story = Find("StoryManager");
+            Assert.That(Read(story, "StoryBatchAvailable"), Is.False, "The batch is locked until the grinder scene");
+            ButtonNamed("Continue").onClick.Invoke();
+            Assert.That(Read(Manager, "IsWorldAvailable"), Is.False, "Morning remains paused for the market");
+        }
+
         yield return WaitUntil(() => Find("ShopUI") != null && (bool)Read(Find("ShopUI"), "IsShopping"), "Morning market");
+        if (day == 4)
+            Assert.That(Read(Find("StoryManager"), "StoryBatchAvailable"), Is.True, "The grinder scene unlocks the batch");
         Call(Find("ShopUI"), "OnContinuePressed");
         yield return WaitUntil(() => State == "MorningPreparation" && (bool)Read(Manager, "IsWorldAvailable"), "Preparation");
         Call(Manager, "AdvancePhase");
@@ -196,6 +209,10 @@ public class DemoSceneTests
         for (int day = 1; day <= 7; day++)
         {
             Assert.That(Read(manager, "Day"), Is.EqualTo(day));
+            var forager = (Component)Read(Find("NightManager"), "AlleyForager");
+            Assert.That(forager, Is.Not.Null);
+            Assert.That(forager.gameObject.activeInHierarchy, Is.EqualTo(day < 4),
+                $"The forager's presence on night {day} follows the alley incident");
             yield return ReachService();
             Call(manager, "AdvancePhase");
             yield return WaitUntil(() => State == "DaySummary" && ButtonNamed("Continue") != null, "Daily summary");

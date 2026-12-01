@@ -17,7 +17,7 @@ PASS indicates completed verification for the stated check. NOT RUN indicates ru
 | B · Police escape and arrest | NOT RUN | Complete a search, evade pursuit, then repeat a separate night and allow arrest. |
 | C · Fresh versus risky food | NOT RUN | Compare feedback, cash and reputation. Observe the sickness path. |
 | D · Corbo | NOT RUN | Observe suspicion, wait out a visit, bribe with sufficient cash, and test insufficient cash and a fine. |
-| E · Narrative and paranoia | NOT RUN | Reach Day 4, optionally use the boiler, then reach Felicia's scene and observe effects. |
+| E · Narrative and paranoia | NOT RUN | Reach Day 4, confirm the forager is absent, acknowledge the grinder scene, and try the optional boiler interaction. Continue through the family visits. |
 | F · Natural paid ending | NOT RUN | Earn and pay $3,000 through seven days with QA controls closed. |
 | G · Natural unpaid ending | NOT RUN | Complete seven days below the target. |
 | H · Restart and return to menu | NOT RUN | Check state reset after both endings and after pause. |

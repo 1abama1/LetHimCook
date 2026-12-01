@@ -15,12 +15,12 @@ MonoBehaviour:
   nodes:
   - id: homeless_negotiate
     lines:
-    - speakerName: Bum
-      text: Yo, what do you want?
+    - speakerName: Man in the alley
+      text: "I've been looking since the shops closed. I still need enough for supper."
       voiceClip: {fileID: 8300000, guid: 54d75881d2ddd1f48b8b06507e0dc3ed, type: 3}
       portrait: {fileID: 21300000, guid: 6bbd32c4356466847b308217649a08df, type: 3}
     choices:
-    - buttonLabel: Sell me some ingredients.
+    - buttonLabel: Can you spare anything?
       nextDialogueId: homeless_deal
       callbackMethod: 
     - buttonLabel: Nothing.
@@ -29,19 +29,19 @@ MonoBehaviour:
     autoAdvance: 0
   - id: homeless_deal
     lines:
-    - speakerName: Bum
-      text: Okay, take it, just don't touch me.
+    - speakerName: Man in the alley
+      text: "Here. We both have to make it till morning."
       voiceClip: {fileID: 8300000, guid: 54d75881d2ddd1f48b8b06507e0dc3ed, type: 3}
       portrait: {fileID: 21300000, guid: 6bbd32c4356466847b308217649a08df, type: 3}
     choices:
-    - buttonLabel: Deal.
+    - buttonLabel: Thank you.
       nextDialogueId: 
       callbackMethod: OnNegotiateSuccess
     autoAdvance: 0
   - id: homeless_hostile
     lines:
-    - speakerName: Bum
-      text: WTF ARE YOU DOING?!
+    - speakerName: Man in the alley
+      text: "Leave that alone. I need it to eat."
       voiceClip: {fileID: 8300000, guid: 54d75881d2ddd1f48b8b06507e0dc3ed, type: 3}
       portrait: {fileID: 21300000, guid: 6bbd32c4356466847b308217649a08df, type: 3}
     choices: []

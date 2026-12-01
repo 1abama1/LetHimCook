@@ -7428,6 +7428,7 @@ MonoBehaviour:
   m_Script: {fileID: 11500000, guid: 1393391d16aa0844cb4fc41c6102be35, type: 3}
   m_Name: 
   m_EditorClassIdentifier: Assembly-CSharp::NightManager
+  alleyForager: {fileID: 1985099376}
   nightObjects:
   - {fileID: 489122972}
   - {fileID: 645504679}

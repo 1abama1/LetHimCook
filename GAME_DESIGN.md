@@ -18,12 +18,12 @@ Each dumpster has one completed search per night. Search results include ingredi
 
 ## Campaign beats
 
-1. Señor P. presents the debt and the deadline.
-2. A supply shortage makes scavenging relevant.
-3. Complaints bring Corbo to the restaurant.
-4. A confrontation ends off screen, leaving a sealed parcel. An optional, one-time boiler interaction adds a contaminated, processed batch and raises paranoia.
-5. Felicia brings news of Beatrice. A prior sickness can change her dialogue.
-6. Angelo remembers Lorenzo and speaks with Beatrice.
-7. The final shift ends with Señor P.'s demand.
+1. In 1950 Naples, Angelo Del Cuoco is trying to live honestly after Lorenzo died during a bank robbery. Señor P. arrives at Angelo's restaurant and gives him seven days to find $3,000.
+2. The till falls short after provisions. Angelo starts looking through discarded food in the alley.
+3. Inspector Corbo checks the kitchen and serving window. Prior customer sickness changes the conversation.
+4. Angelo recalls the fight over food that ended in the accidental death of the man who forages nearby. He hides the body. The man disappears from later nights. In a separate dawn scene, Angelo deliberately switches on the grinder. The remaining unmarked batch becomes available through the boiler.
+5. Felicia comes to the window. She asks Angelo to keep his promise to come home. She brings up an illness if one has occurred.
+6. Beatrice and Felicia visit. Beatrice asks Angelo to bake with her in France, echoing his own hope for a life beyond the restaurant and the memory of Lorenzo.
+7. Señor P. arrives after the last service. Depending on the payment decision, Angelo either loses the restaurant and returns to his family or goes home to find Felicia and Beatrice dead.
 
-The paid ending deducts $3,000, Señor P. takes the restaurant, and Angelo rejoins his family. The unpaid ending implies loss through the scene at Angelo's table. Both endings show cash, receipts, expenses, service count, satisfaction, reputation and paranoia. The story is presented through in-engine cards and the established alley dialogue UI.
+Both endings use restrained scenes and show cash, receipts, expenses, service count, satisfaction, reputation and paranoia. Both presets read the same narrative asset.

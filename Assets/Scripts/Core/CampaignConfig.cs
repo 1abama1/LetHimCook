@@ -1,15 +1,5 @@
 using UnityEngine;
 
-[System.Serializable]
-public class CampaignStoryEvent
-{
-    public int day;
-    public string eventId;
-    public string title;
-    [TextArea(2, 5)] public string body;
-    public float paranoia;
-}
-
 [CreateAssetMenu(menuName = "Let Him Cook/Campaign")]
 public class CampaignConfig : ScriptableObject
 {
@@ -64,7 +54,7 @@ public class CampaignConfig : ScriptableObject
     public GameObject InspectorModel => inspectorModelAsset as GameObject;
     public RuntimeAnimatorController InspectorAnimator;
     public Sprite Apparition;
-    public CampaignStoryEvent[] StoryEventSchedule = System.Array.Empty<CampaignStoryEvent>();
+    public CampaignNarrative Narrative;
 
     public float Difficulty(int day) => Mathf.InverseLerp(1f, TotalDays, day);
 }
