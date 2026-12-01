@@ -2,6 +2,7 @@ using UnityEngine;
 using UnityEngine.UI;
 using TMPro;
 using System.Collections.Generic;
+using System.Text;
 using UnityEngine.InputSystem;
 
 public class RecipeBookUI : MonoBehaviour
@@ -10,8 +11,6 @@ public class RecipeBookUI : MonoBehaviour
 
     [Header("Visual Settings")]
     public Sprite recipeSprite; // Фон книги
-    [TextArea(10, 20)]
-    public string recipesText = "1. BURGER: Bun + Patty(Fried)\n2. VODKA: VODKA(that's all u need)\n3. SALAD: Cucumber + Tomato";
     public Color panelColor = new Color(1f, 1f, 1f, 1f);
     public Color accentColor = new Color(1f, 0.84f, 0.25f); // Gold
     public TMP_FontAsset customFont;                       // Опциональный шрифт
@@ -22,7 +21,7 @@ public class RecipeBookUI : MonoBehaviour
     private Image _recipeImage;
     private TMP_Text _recipesContent;
     private TMP_Text _debtTitle;
-    private Transform _inventoryGrid;
+    private bool _inventory;
     private bool _isOpen;
 
     void Awake()
@@ -40,31 +39,42 @@ public class RecipeBookUI : MonoBehaviour
         RefreshFonts();
     }
 
+    void OnDestroy()
+    {
+        ModalPause.Release(this);
+        if (Instance == this) Instance = null;
+    }
+
     void Update()
     {
-        if (Keyboard.current == null) return;
-
-        if (Keyboard.current.tabKey.wasPressedThisFrame)
-        {
-            Toggle();
-        }
-
-        if (_isOpen && Keyboard.current.escapeKey.wasPressedThisFrame)
+        var keyboard = Keyboard.current;
+        if (keyboard == null) return;
+        if (_isOpen && keyboard.escapeKey.wasPressedThisFrame)
         {
             Close();
+            return;
         }
+
+        if (keyboard.tabKey.wasPressedThisFrame) TogglePage(true);
+        if (keyboard.rKey.wasPressedThisFrame) TogglePage(false);
     }
 
-    public void Toggle()
+    private void TogglePage(bool inventory)
     {
-        if (_isOpen) Close();
-        else Open();
+        if (_isOpen && _inventory == inventory) { Close(); return; }
+        if (!_isOpen && (ModalPause.WasBlockedThisFrame || GameManager.Instance?.IsWorldAvailable != true)) return;
+        _inventory = inventory;
+        if (inventory) StoryManager.Instance?.RecordInventoryOpened();
+        Open();
     }
+
+    public void Toggle() => TogglePage(false);
 
     public void Open()
     {
         _isOpen = true;
-        if (_root != null) _root.SetActive(true);
+        ModalPause.Acquire(this);
+        _root.SetActive(true);
         RefreshFonts();
         RefreshData();
         AudioManager.Instance?.Play("ui_open");
@@ -73,6 +83,7 @@ public class RecipeBookUI : MonoBehaviour
     public void Close()
     {
         _isOpen = false;
+        ModalPause.Release(this);
         if (_root != null) _root.SetActive(false);
     }
 
@@ -92,7 +103,47 @@ public class RecipeBookUI : MonoBehaviour
             _recipeImage.gameObject.SetActive(true);
         }
 
-        _recipesContent.text = recipesText;
+        _recipeImage.enabled = !_inventory && recipeSprite != null;
+        var content = new StringBuilder();
+        if (_inventory)
+        {
+            content.AppendLine("INVENTORY").AppendLine();
+            var economy = PlayerEconomy.Instance;
+            if (economy != null)
+            {
+                foreach (var stack in economy.inventory)
+                {
+                    if (stack?.ingredient == null || stack.amount <= 0) continue;
+                    var portion = stack.Portion;
+                    string status = portion.processed == IngredientData.ProcessType.None ? "" : " · ready";
+                    content.AppendLine($"{stack.ingredient.ingredientName} ×{stack.amount} · {portion.freshness}%{status}");
+                }
+                content.AppendLine($"Salvage ×{economy.JunkLoot}");
+            }
+        }
+        else
+        {
+            content.AppendLine("RECIPES").AppendLine();
+            var definitions = Resources.LoadAll<IngredientData>("Ingredients");
+            var manager = RecipeManager.Instance;
+            if (manager != null)
+            {
+                foreach (var recipe in manager.allRecipes)
+                {
+                    if (recipe?.requiredIngredientNames == null) continue;
+                    var requirements = new List<string>();
+                    foreach (string name in recipe.requiredIngredientNames)
+                    {
+                        var definition = System.Array.Find(definitions, entry => entry.ingredientName == name);
+                        string process = definition != null && definition.requiredProcess != IngredientData.ProcessType.None
+                            ? $" ({definition.requiredProcess})" : "";
+                        requirements.Add(name + process);
+                    }
+                    content.AppendLine($"{recipe.recipeName} · ${recipe.basePayment}").AppendLine(string.Join(" + ", requirements)).AppendLine();
+                }
+            }
+        }
+        _recipesContent.text = content.ToString();
     }
 
     private void BuildUI()
@@ -138,7 +189,7 @@ public class RecipeBookUI : MonoBehaviour
         StoryManager.ApplyFont(_debtTitle);
         _debtTitle.fontSize = 28f;
         _debtTitle.alignment = TextAlignmentOptions.Center;
-        _debtTitle.color = accentColor;
+        _debtTitle.color = new Color(0.27f, 0.2f, 0.09f);
         var hRt = headerGo.GetComponent<RectTransform>();
         hRt.anchorMin = new Vector2(0, 0.9f);
         hRt.anchorMax = new Vector2(1, 1);
@@ -160,7 +211,9 @@ public class RecipeBookUI : MonoBehaviour
         textGo.transform.SetParent(recipeGo.transform, false);
         _recipesContent = textGo.AddComponent<TextMeshProUGUI>();
         StoryManager.ApplyFont(_recipesContent);
-        _recipesContent.fontSize = 22f;
+        _recipesContent.enableAutoSizing = true;
+        _recipesContent.fontSizeMin = 12f;
+        _recipesContent.fontSizeMax = 25f;
         _recipesContent.color = new Color(0.15f, 0.15f, 0.15f); // Темный текст для "бумаги"
         _recipesContent.alignment = TextAlignmentOptions.TopLeft;
         _recipesContent.textWrappingMode = TextWrappingModes.Normal;
@@ -175,10 +228,10 @@ public class RecipeBookUI : MonoBehaviour
         hintGo.transform.SetParent(_panel.transform, false);
         var hint = hintGo.AddComponent<TextMeshProUGUI>();
         StoryManager.ApplyFont(hint);
-        hint.text = "[Tab] to close";
+        hint.text = "Tab inventory  ·  R recipes  ·  Esc close";
         hint.fontSize = 14f;
         hint.alignment = TextAlignmentOptions.Right;
-        hint.color = new Color(1, 1, 1, 0.5f);
+        hint.color = new Color(0.27f, 0.2f, 0.09f);
         var hintRt = hintGo.GetComponent<RectTransform>();
         hintRt.anchorMin = hintRt.anchorMax = new Vector2(1, 0);
         hintRt.pivot = new Vector2(1, 0);

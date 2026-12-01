@@ -32,28 +32,16 @@ public class IngredientSelectUI : MonoBehaviour
         Debug.Log("[IngredientSelectUI] Awake: Initialization complete.");
     }
 
+    void OnDestroy()
+    {
+        ModalPause.Release(this);
+        if (Instance == this) Instance = null;
+    }
+
     void Update()
     {
-        if (IsOpen)
-        {
-            if (Keyboard.current != null && Keyboard.current.escapeKey.wasPressedThisFrame)
-                Close();
-
-            // ДЕБАГ: Проверяем, что видит мышь
-            if (Pointer.current != null && Pointer.current.press.wasPressedThisFrame)
-            {
-                var eventData = new PointerEventData(EventSystem.current);
-                eventData.position = Pointer.current.position.ReadValue();
-                var results = new System.Collections.Generic.List<RaycastResult>();
-                EventSystem.current.RaycastAll(eventData, results);
-                
-                Debug.Log($"[IngredientSelectUI] Клик! Попали в {results.Count} объектов:");
-                for (int i = 0; i < results.Count; i++)
-                {
-                    Debug.Log($"--- [{i}] {results[i].gameObject.name} (Layer: {LayerMask.LayerToName(results[i].gameObject.layer)})");
-                }
-            }
-        }
+        var keyboard = Keyboard.current;
+        if (IsOpen && keyboard != null && keyboard.escapeKey.wasPressedThisFrame) Close();
     }
 
     // ── Public API ────────────────────────────────────────────────────────────
@@ -69,6 +57,7 @@ public class IngredientSelectUI : MonoBehaviour
         RefreshGrid();
         _root.SetActive(true);
         IsOpen = true;
+        ModalPause.Acquire(this);
         Debug.Log("[IngredientSelectUI] UI is now OPEN.");
     }
 
@@ -76,6 +65,7 @@ public class IngredientSelectUI : MonoBehaviour
     {
         if (_root != null) _root.SetActive(false);
         IsOpen = false;
+        ModalPause.Release(this);
         _pendingPlayer = null;
     }
 
@@ -108,7 +98,7 @@ public class IngredientSelectUI : MonoBehaviour
         foreach (var stack in PlayerEconomy.Instance.inventory)
         {
             if (stack == null || stack.ingredient == null || stack.amount <= 0) continue;
-            CreateButton(stack.ingredient, stack.amount);
+            CreateButton(stack);
             any = true;
             buttonsCreated++;
         }
@@ -130,14 +120,17 @@ public class IngredientSelectUI : MonoBehaviour
         }
     }
 
-    private void CreateButton(IngredientData ingredient, int count)
+    private void CreateButton(IngredientStack stack)
     {
+        var ingredient = stack.ingredient;
+        int count = stack.amount;
+        var portion = stack.Portion;
         // ── Card root ─────────────────────────────────────────────────────────
         var card    = new GameObject("Card_" + ingredient.ingredientName, typeof(RectTransform));
         card.transform.SetParent(_grid, false);
 
         var cardImg = card.AddComponent<Image>();
-        cardImg.color = ingredient.IsSafe ? new Color(0.15f, 0.25f, 0.18f, 1f) : new Color(0.28f, 0.15f, 0.15f, 1f);
+        cardImg.color = !portion.IsUnsafe ? new Color(0.15f, 0.25f, 0.18f, 1f) : new Color(0.28f, 0.15f, 0.15f, 1f);
 
         var le = card.AddComponent<LayoutElement>();
         le.preferredWidth  = 120f;
@@ -152,11 +145,7 @@ public class IngredientSelectUI : MonoBehaviour
         cols.pressedColor     = new Color(0.75f, 0.75f, 0.75f);
         btn.colors = cols;
 
-        var captured = ingredient;
-        btn.onClick.AddListener(() => {
-            Debug.Log($"[IngredientSelectUI] Button Clicked: {captured.ingredientName}");
-            OnSelect(captured);
-        });
+        btn.onClick.AddListener(() => OnSelect(stack));
 
         // ── Icon ──────────────────────────────────────────────────────────────
         var iconGo  = new GameObject("Icon", typeof(RectTransform));
@@ -195,7 +184,10 @@ public class IngredientSelectUI : MonoBehaviour
         typeGo.transform.SetParent(card.transform, false);
         var typeTmp = typeGo.AddComponent<TextMeshProUGUI>();
         StoryManager.ApplyFont(typeTmp);
-        typeTmp.text          = ingredient.IsSafe ? "<color=#55FF55>Fresh</color>" : "<color=#FF5555>Spoiled</color>";
+        string status = portion.processed != IngredientData.ProcessType.None ? "Ready"
+            : portion.freshness >= 80 ? "Fresh" : portion.freshness >= 50 ? "Acceptable"
+            : portion.freshness >= 20 ? "Spoiled" : "Rotten";
+        typeTmp.text = $"{status} {portion.freshness}%";
         typeTmp.fontSize      = 11f;
         typeTmp.alignment     = TextAlignmentOptions.Center;
         typeTmp.raycastTarget = false;
@@ -235,41 +227,14 @@ public class IngredientSelectUI : MonoBehaviour
         cr.offsetMin = cr.offsetMax = Vector2.zero;
     }
 
-    private void OnSelect(IngredientData ingredient)
+    private void OnSelect(IngredientStack stack)
     {
-        Debug.Log($"[IngredientSelectUI] Processing selection: {ingredient.ingredientName}");
-        if (_pendingPlayer == null) { 
-            Debug.LogError("[IngredientSelectUI] OnSelect: PendingPlayer is NULL!"); 
-            Close(); 
-            return; 
-        }
-
-        var economy = PlayerEconomy.Instance;
-        if (economy == null) {
-            Debug.LogError("[IngredientSelectUI] OnSelect: Economy is NULL!");
-            return;
-        }
-
-        int count = economy.GetIngredientCount(ingredient);
-        Debug.Log($"[IngredientSelectUI] Current count in economy: {count}");
-
-        if (count <= 0)
+        var player = _pendingPlayer;
+        if (!IsOpen || player == null || player.HeldIngredient != null || player.HeldPlate != null) return;
+        if (PlayerEconomy.Instance != null && PlayerEconomy.Instance.TryTakeIngredient(stack, out var portion))
         {
-            Debug.LogWarning($"[IngredientSelectUI] Selection failed: {ingredient.ingredientName} no longer in inventory.");
-            RefreshGrid();
-            return;
-        }
-
-        bool removed = economy.RemoveIngredientOfType(ingredient);
-        Debug.Log($"[IngredientSelectUI] Removed from economy: {removed}");
-
-        if (removed)
-        {
-            var copy = Instantiate(ingredient);
-            _pendingPlayer.GiveIngredient(copy);
-            Debug.Log($"[IngredientSelectUI] Ingredient {ingredient.ingredientName} given to player.");
-            AudioManager.Instance?.PlayAt("cabinet_open", _pendingPlayer.transform.position);
             Close();
+            player.GiveIngredient(portion);
         }
     }
 

@@ -36,6 +36,7 @@ public class NightManager : MonoBehaviour
     public UnityEvent onNightEnd;
 
     private bool _isNight;
+    private Coroutine _ambientTransition;
     private Color _savedAmbient;
     private bool  _savedFog;
     private float _savedFogDensity;
@@ -53,8 +54,8 @@ public class NightManager : MonoBehaviour
     void Start()
     {
         // Кэшируем все баки и бомжи до того, как они будут деактивированы фазой дня
-        _allDumpsters = FindObjectsByType<Dumpster>(FindObjectsSortMode.None);
-        _allHomeless  = FindObjectsByType<HomelessNPC>(FindObjectsSortMode.None);
+        _allDumpsters = FindObjectsByType<Dumpster>(FindObjectsInactive.Include, FindObjectsSortMode.None);
+        _allHomeless  = FindObjectsByType<HomelessNPC>(FindObjectsInactive.Include, FindObjectsSortMode.None);
 
         // Сохраняем дневные настройки
         _savedAmbient   = RenderSettings.ambientLight;
@@ -66,13 +67,7 @@ public class NightManager : MonoBehaviour
         if (GameManager.Instance != null)
         {
             GameManager.Instance.onNightBegin.AddListener(OnNightBegin);
-            GameManager.Instance.onDayBegin.AddListener(OnDayBegin);
 
-            // Запускаем с текущей фазы
-            if (GameManager.Instance.currentPhase == GamePhase.Night)
-                OnNightBegin();
-            else
-                OnDayBegin();
         }
     }
 
@@ -94,7 +89,7 @@ public class NightManager : MonoBehaviour
             foreach (var h in _allHomeless) if (h != null) h.ResetForNewNight();
         }
 
-        StartCoroutine(TransitionAmbient(dayAmbientColor, nightAmbientColor));
+        SetAmbient(nightAmbientColor);
 
         if (useNightFog)
         {
@@ -116,7 +111,7 @@ public class NightManager : MonoBehaviour
         foreach (var obj in nightObjects) if (obj != null) obj.SetActive(false);
         foreach (var obj in dayObjects)   if (obj != null) obj.SetActive(true);
 
-        StartCoroutine(TransitionAmbient(nightAmbientColor, dayAmbientColor));
+        SetAmbient(dayAmbientColor);
 
         RenderSettings.fogDensity = dayFogDensity;
 
@@ -125,16 +120,27 @@ public class NightManager : MonoBehaviour
     }
 
     // ─── Плавный переход освещения ────────────────────────────────────────────
+    void SetAmbient(Color color)
+    {
+        if (_ambientTransition != null) StopCoroutine(_ambientTransition);
+        _ambientTransition = StartCoroutine(TransitionAmbient(RenderSettings.ambientLight, color));
+    }
+
     IEnumerator TransitionAmbient(Color from, Color to)
     {
         float t = 0f;
         while (t < ambientTransitionTime)
         {
-            t += Time.deltaTime;
+            t += Time.unscaledDeltaTime;
             RenderSettings.ambientLight = Color.Lerp(from, to, t / ambientTransitionTime);
             yield return null;
         }
         RenderSettings.ambientLight = to;
+    }
+
+    void OnDestroy()
+    {
+        if (Instance == this) Instance = null;
     }
 
     public bool IsNight => _isNight;

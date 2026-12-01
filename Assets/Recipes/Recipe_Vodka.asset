@@ -16,8 +16,7 @@ MonoBehaviour:
   icon: {fileID: 1491337500, guid: 651e9a5c0345d534fa1fbeac892a1bd4, type: 3}
   requiredIngredientNames:
   - Vodka
-  basePayment: 20
-  spoiledBonusPayment: 10
+  basePayment: 72
   clientSatisfactionFresh: 65
-  clientSatisfactionSpoiled: 100
+  clientSatisfactionSpoiled: 35
   cookTimeSeconds: 8

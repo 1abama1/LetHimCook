@@ -63,7 +63,7 @@ public class PauseMenu : MonoBehaviour
     public void Pause()
     {
         _isPaused       = true;
-        Time.timeScale  = 0f;
+        ModalPause.Acquire(this);
         ShowPanel(true);
         AudioManager.Instance?.SetMusicVolume(0.15f);
     }
@@ -71,7 +71,7 @@ public class PauseMenu : MonoBehaviour
     public void Resume()
     {
         _isPaused       = false;
-        Time.timeScale  = 1f;
+        ModalPause.Release(this);
         ShowPanel(false);
         float vol = PlayerPrefs.GetFloat("MusicVolume", 0.4f);
         AudioManager.Instance?.SetMusicVolume(vol);
@@ -112,16 +112,18 @@ public class PauseMenu : MonoBehaviour
     // ─── Кнопки ──────────────────────────────────────────────────────────────
     void Restart()
     {
-        Time.timeScale = 1f;
+        ModalPause.Release(this);
         UnityEngine.SceneManagement.SceneManager.LoadScene(gameScene);
     }
 
     void GoToMainMenu()
     {
-        Time.timeScale = 1f;
+        ModalPause.Release(this);
         UnityEngine.SceneManagement.SceneManager.LoadScene(mainMenuScene);
     }
 
     // Привяжите к кнопке паузы через инспектор
+    void OnDestroy() => ModalPause.Release(this);
+
     public void OnPauseButtonPressed() => TogglePause();
 }

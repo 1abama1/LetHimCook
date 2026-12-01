@@ -44,6 +44,10 @@ public class HomelessNPC : MonoBehaviour, IInteractable
 
     // ── IInteractable ─────────────────────────────────────────────────────────
 
+    public bool CanInteract(PlayerController player) => GameManager.Instance?.State == CampaignState.NightScavenging
+        && state != HomelessState.Dead;
+    public string Prompt(PlayerController player) => "E  Talk to the stranger";
+
     public void Interact(PlayerController player)
     {
         if (state == HomelessState.Dead || _lootTaken) return;
@@ -121,7 +125,7 @@ public class HomelessNPC : MonoBehaviour, IInteractable
         {
             if (ing != null) 
             { 
-                PlayerEconomy.Instance?.AddIngredient(ing);
+                PlayerEconomy.Instance?.AddScavengedIngredient(ing);
                 lootText += $"- {ing.ingredientName}\n";
                 itemsFound++;
             }
@@ -134,7 +138,7 @@ public class HomelessNPC : MonoBehaviour, IInteractable
             {
                 if (ing != null) 
                 { 
-                    PlayerEconomy.Instance?.AddIngredient(ing);
+                    PlayerEconomy.Instance?.AddScavengedIngredient(ing);
                     lootText += $"- {ing.ingredientName} (Bonus)\n";
                     itemsFound++;
                 }

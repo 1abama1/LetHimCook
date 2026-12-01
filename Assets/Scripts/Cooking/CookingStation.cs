@@ -23,10 +23,13 @@ public class CookingStation : MonoBehaviour, IInteractable
     public UnityEvent                 onIngredientTaken;
 
     // ── State ──────────────────────────────────────────────
-    public IngredientData CurrentIngredient { get; private set; }
+    private IngredientPortion _portion;
+    private bool _storyProcessing;
+    public IngredientData CurrentIngredient => _portion.definition;
+    public bool IsUnsafe => CurrentIngredient != null && _portion.IsUnsafe;
     public bool           IsCooking         { get; private set; }
     public bool           IsReady           { get; private set; }
-    public float          CookProgress      => IsCooking ? 1f - (_timer / _duration) : (IsReady ? 1f : 0f);
+    public float          CookProgress      => IsCooking ? Mathf.Clamp01(1f - (_timer / _duration)) : (IsReady ? 1f : 0f);
 
     [Header("Visuals")]
     public Transform itemAnchor;
@@ -41,13 +44,10 @@ public class CookingStation : MonoBehaviour, IInteractable
     private float _timer;
     private float _duration;
     private bool  _ingredientHidden;
-    private InspectorAI _inspector;
 
     // ── Init ───────────────────────────────────────────────
     void Start()
     {
-        _inspector = FindFirstObjectByType<InspectorAI>();
-
         if (progressBar == null)
         {
             var go = new GameObject($"{stationName}_Bar");
@@ -65,6 +65,21 @@ public class CookingStation : MonoBehaviour, IInteractable
         RefreshVisual();
     }
 
+    private bool CanProcessStory => stationType == IngredientData.ProcessType.Boil
+        && StoryManager.Instance?.StoryBatchAvailable == true;
+
+    public bool CanInteract(PlayerController player) => GameManager.Instance?.currentPhase == GamePhase.Day;
+
+    public string Prompt(PlayerController player)
+    {
+        if (_storyProcessing) return $"Sealed parcel · {Mathf.RoundToInt(CookProgress * 100f)}%";
+        if (IsCooking) return $"{stationName} · {Mathf.RoundToInt(CookProgress * 100f)}%";
+        if (IsReady) return $"E  Collect {CurrentIngredient.ingredientName}";
+        if (CanProcessStory && player.HeldIngredient == null && player.HeldPlate == null)
+            return "E  Process the sealed parcel";
+        return $"E  Use {stationName}";
+    }
+
     // ── IInteractable ──────────────────────────────────────
     public void Interact(PlayerController player)
     {
@@ -73,9 +88,9 @@ public class CookingStation : MonoBehaviour, IInteractable
         {
             if (IsReady && CurrentIngredient != null)
             {
-                if (player.HeldPlate.TryAddIngredient(CurrentIngredient))
+                if (player.HeldPlate.TryAddIngredient(_portion))
                 {
-                    CurrentIngredient = null;
+                    _portion = default;
                     IsReady = false;
                     ResetBar();
                     RefreshVisual();
@@ -89,15 +104,24 @@ public class CookingStation : MonoBehaviour, IInteractable
         if (player.HeldIngredient != null)
         {
             if (!IsCooking && CurrentIngredient == null)
-                PlaceIngredient(player.TakeIngredient());
+            {
+                if (PlaceIngredient(player.HeldPortion)) player.TakePortion();
+                else NotificationManager.Instance?.ShowCustom("Use the station required by this ingredient.", Color.yellow);
+            }
+            return;
+        }
+
+        if (CurrentIngredient == null && !IsCooking && CanProcessStory)
+        {
+            StartCoroutine(ProcessStory());
             return;
         }
 
         // ── Пустые руки ───────────────────────────────────
         if (IsReady && CurrentIngredient != null)
         {
-            player.GiveIngredient(CurrentIngredient);
-            CurrentIngredient = null;
+            player.GiveIngredient(_portion);
+            _portion = default;
             IsReady = false;
             ResetBar();
             RefreshVisual();
@@ -108,36 +132,54 @@ public class CookingStation : MonoBehaviour, IInteractable
         // Можно подобрать ещё не готовый ингредиент (отмена готовки)
         if (!IsCooking && CurrentIngredient != null)
         {
-            player.GiveIngredient(CurrentIngredient);
-            CurrentIngredient = null;
+            player.GiveIngredient(_portion);
+            _portion = default;
             ResetBar();
             RefreshVisual();
         }
     }
 
     // ── Placement ─────────────────────────────────────────
-    public bool PlaceIngredient(IngredientData ingredient)
+    public bool PlaceIngredient(IngredientPortion portion)
     {
-        if (IsCooking || ingredient == null) return false;
-
-        if (ingredient.requiredProcess != stationType)
-        {
-            Debug.Log($"[{stationName}] {ingredient.ingredientName} нужна обработка: {ingredient.requiredProcess}");
+        var ingredient = portion.definition;
+        if (IsCooking || CurrentIngredient != null || ingredient == null
+            || stationType == IngredientData.ProcessType.None
+            || ingredient.requiredProcess != stationType || portion.processed != IngredientData.ProcessType.None)
             return false;
-        }
 
-        CurrentIngredient = ingredient;
+        _portion = portion;
         _ingredientHidden = false;
-        IsReady           = false;
-        _duration         = ingredient.cookedVersion != null ? 8f : 5f;
-
-        RefreshVisual(); // Показываем положенный ингредиент
-
-        Debug.Log($"[{stationName}] Начинаем готовить {ingredient.ingredientName}");
+        IsReady = false;
+        _duration = Mathf.Max(0.25f, ingredient.processingSeconds);
+        IsCooking = true;
+        _timer = _duration;
+        RefreshVisual();
         onIngredientPlaced?.Invoke(ingredient);
         AudioManager.Instance?.Play("cook_start");
         StartCoroutine(CookRoutine());
         return true;
+    }
+
+    IEnumerator ProcessStory()
+    {
+        IsCooking = true;
+        _storyProcessing = true;
+        _duration = _timer = 6f;
+        AudioManager.Instance?.Play("cook_start");
+        while (_timer > 0f)
+        {
+            _timer -= Time.deltaTime;
+            progressBar?.UpdateProgress(CookProgress);
+            yield return null;
+        }
+        if (StoryManager.Instance?.TryProcessStoryBatch(PlayerEconomy.Instance) == true)
+        {
+            AudioManager.Instance?.Play("cook_done");
+            NotificationManager.Instance?.ShowCustom("Sealed batch added to your cupboard.", Color.yellow);
+        }
+        _storyProcessing = false;
+        StopCooking();
     }
 
     // ── Cook loop ─────────────────────────────────────────
@@ -150,10 +192,6 @@ public class CookingStation : MonoBehaviour, IInteractable
         {
             if (CurrentIngredient == null) { StopCooking(); yield break; }
 
-            if (!_ingredientHidden && CurrentIngredient.IsSpoiled)
-                if (_inspector != null && _inspector.IsWatchingStation(this))
-                    _inspector.AddSuspicion(15f * Time.deltaTime);
-
             _timer -= Time.deltaTime;
             progressBar?.UpdateProgress(CookProgress);
             yield return null;
@@ -165,20 +203,30 @@ public class CookingStation : MonoBehaviour, IInteractable
         // Трансформация
         if (CurrentIngredient.cookedVersion != null)
         {
-            CurrentIngredient = CurrentIngredient.cookedVersion;
+            _portion.definition = CurrentIngredient.cookedVersion;
             RefreshVisual(); // Обновляем визуал на приготовленный!
         }
 
+        _portion.processed = stationType;
         IsReady = true;
         progressBar?.UpdateProgress(1f);
         Debug.Log($"[{stationName}] {CurrentIngredient.ingredientName} готово!");
+        StoryManager.Instance?.RecordPreparation();
         onIngredientReady?.Invoke(CurrentIngredient);
         AudioManager.Instance?.Play("cook_done");
     }
 
+    public void StoreRemainingIngredient()
+    {
+        if (CurrentIngredient != null) PlayerEconomy.Instance?.AddIngredient(_portion);
+        ResetStation();
+    }
+
     public void ResetStation()
     {
-        CurrentIngredient = null;
+        StopAllCoroutines();
+        _storyProcessing = false;
+        _portion = default;
         IsReady = false;
         IsCooking = false;
         _ingredientHidden = false;
@@ -206,6 +254,8 @@ public class CookingStation : MonoBehaviour, IInteractable
             if (prefab != null)
             {
                 _currentVisual = Instantiate(prefab, anchor);
+                foreach (var collider in _currentVisual.GetComponentsInChildren<Collider>()) collider.enabled = false;
+                if (_currentVisual.TryGetComponent(out Rigidbody body)) body.isKinematic = true;
                 
                 Vector3 baseOffset = itemAnchor == null ? new Vector3(0, 0.8f, 0) : Vector3.zero;
                 
@@ -238,7 +288,7 @@ public class CookingStation : MonoBehaviour, IInteractable
     // ── Inspector helpers ──────────────────────────────────
     public void HideIngredient()
     {
-        if (CurrentIngredient == null || !CurrentIngredient.IsSpoiled) return;
+        if (!IsUnsafe) return;
         _ingredientHidden = true;
         if (_currentVisual != null) _currentVisual.SetActive(false);
     }

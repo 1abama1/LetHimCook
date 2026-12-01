@@ -12,6 +12,10 @@ public class BatteryPickup : MonoBehaviour, IInteractable
     [Tooltip("Анимация / частицы при подборе")]
     public GameObject pickupFX;
 
+    public bool CanInteract(PlayerController player) => GameManager.Instance?.State == CampaignState.NightScavenging
+        && player.GetComponent<FlashlightController>() != null;
+    public string Prompt(PlayerController player) => "E  Pick up battery";
+
     public void Interact(PlayerController player)
     {
         FlashlightController flashlight = player.GetComponent<FlashlightController>();
@@ -20,7 +24,7 @@ public class BatteryPickup : MonoBehaviour, IInteractable
         flashlight.AddBattery(chargeAmount);
 
         if (pickupFX != null)
-            Instantiate(pickupFX, transform.position, Quaternion.identity);
+            Destroy(Instantiate(pickupFX, transform.position, Quaternion.identity), 3f);
 
         gameObject.SetActive(false);
     }

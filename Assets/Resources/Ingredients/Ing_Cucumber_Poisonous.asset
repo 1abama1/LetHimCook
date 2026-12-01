@@ -15,6 +15,7 @@ MonoBehaviour:
   ingredientName: Cucumber
   sprite: {fileID: 1908451323, guid: 23acb5e69fadc1d42903b0881498b56b, type: 3}
   rotLevel: 95
+  initialContamination: 45
   cookedVersion: {fileID: 0}
   requiredProcess: 0
   baseValue: 1

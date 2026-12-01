@@ -30,14 +30,21 @@ public class LightFlicker : MonoBehaviour
     {
         if (targetLight == null) return;
 
+        float intensity = Mathf.Clamp01(PlayerPrefs.GetFloat("HorrorIntensity", 1f));
+        if (intensity <= 0.05f)
+        {
+            targetLight.intensity = baseIntensity;
+            return;
+        }
+
         // Редкое полное гашение
-        if (Random.value < offChance)
+        if (Random.value < offChance * intensity)
         {
             targetLight.intensity = 0f;
             return;
         }
 
         float noise = Mathf.PerlinNoise(_noiseOffset + Time.time * flickerSpeed, 0f);
-        targetLight.intensity = baseIntensity + (noise - 0.5f) * 2f * flickerAmount;
+        targetLight.intensity = baseIntensity + (noise - 0.5f) * 2f * flickerAmount * intensity;
     }
 }

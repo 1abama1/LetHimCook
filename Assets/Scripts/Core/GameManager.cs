@@ -1,373 +1,220 @@
 using System.Collections;
 using UnityEngine;
 using UnityEngine.Events;
-using UnityEngine.UI;
 
 public enum GamePhase { Night, Day }
+public enum CampaignState
+{
+    MainMenu, Prologue, NightScavenging, MorningPreparation, RestaurantOpen,
+    DaySummary, StoryEvent, DebtSettlement, Ending
+}
 
 public class GameManager : MonoBehaviour
 {
     public static GameManager Instance { get; private set; }
 
-    [Header("Economy Reference")]
     public PlayerEconomy playerEconomy;
-
-    [Header("Phase Settings")]
     public GamePhase currentPhase = GamePhase.Night;
-    public float dayDurationSeconds  = 180f;
-    public float nightDurationSeconds = 120f;
-
-    [Header("Teleport Points")]
-    [Tooltip("Координаты точки спавна днём")]
     public Vector3 daySpawnPosition;
-    [Tooltip("Поворот игрока днём (Euler)")]
     public Vector3 daySpawnRotation;
-
-    [Tooltip("Координаты точки спавна ночью")]
     public Vector3 nightSpawnPosition;
-    [Tooltip("Поворот игрока ночью (Euler)")]
     public Vector3 nightSpawnRotation;
-
-    [Header("Player")]
-    [Tooltip("Перетащи сюда объект игрока из иерархии")]
     public Transform playerTransform;
-
-    [Header("Transition")]
-    [Tooltip("Скорость затемнения/осветления экрана")]
     public float fadeDuration = 0.6f;
-    [Tooltip("Пауза на чёрном экране между телепортом (сек)")]
     public float holdBlackDuration = 0.3f;
 
-    [Header("Events")]
-    public UnityEvent onNightBegin;
-    public UnityEvent onDayBegin;
-    public UnityEvent onArrest;
-    public UnityEvent onInspectorFine;
+    public UnityEvent onNightBegin = new();
+    public UnityEvent onDayBegin = new();
+    public UnityEvent onArrest = new();
+    public UnityEvent onInspectorFine = new();
 
     [HideInInspector] public float phaseTimer;
-    private bool _phaseActive;
-    private bool _transitioning;
+    public CampaignState State { get; private set; } = CampaignState.Prologue;
+    public int Day { get; private set; } = 1;
+    public bool IsTransitioning { get; private set; }
+    public bool IsWorldAvailable => !IsTransitioning && State is
+        CampaignState.NightScavenging or CampaignState.MorningPreparation or CampaignState.RestaurantOpen;
 
-    // ─────────────────────────────────────────────────────────────────────────
     void Awake()
     {
-        if (Instance != null && Instance != this) { Destroy(gameObject); return; }
+        if (Instance != null && Instance != this) { Destroy(this); return; }
         Instance = this;
-
     }
 
-    void Start()
+    void OnDestroy()
     {
-        FindPlayer();
+        ModalPause.Release(this);
+        if (Instance == this) Instance = null;
+    }
 
-        // Если есть StoryManager — только телепортируем, он сам запустит BeginPhase
+    IEnumerator Start()
+    {
+        yield return null;
+        playerEconomy ??= PlayerEconomy.Instance;
+        if (playerTransform == null)
+            playerTransform = GameObject.FindGameObjectWithTag("Player")?.transform;
+
+#if UNITY_EDITOR || DEVELOPMENT_BUILD
+        gameObject.AddComponent<DemoDebugPanel>();
+#endif
+        InspectorAI.Install(this);
+        NightReturn.Install(nightSpawnPosition);
+        if (NotificationManager.Instance == null) gameObject.AddComponent<NotificationManager>();
+        IsTransitioning = true;
+        ModalPause.Acquire(this);
+        ScreenFader.Instance?.SetTransparent();
         if (StoryManager.Instance != null)
-        {
-            TeleportPlayer(currentPhase);
-        }
-        else
-        {
-            BeginPhase(currentPhase);
-        }
+            yield return StoryManager.Instance.ShowBriefing(Day);
+        yield return EnterNight();
+        FinishTransition();
     }
 
     void Update()
     {
-        if (!_phaseActive || _transitioning) return;
-        
-        // 1. Не тикаем таймером фазы, если игра завершена
-        if (StoryManager.Instance != null && StoryManager.Instance.IsGameEnded)
-        {
-            _phaseActive = false;
-            return;
-        }
-
-        // 2. БЛОКИРОВКА: Не уменьшаем таймер фазы, пока открыты итоги дня
-        if (StoryManager.Instance != null && StoryManager.Instance.IsShowingSummary)
-        {
-            return; 
-        }
-
-        phaseTimer -= Time.deltaTime;
-        if (phaseTimer <= 0f) TransitionPhase();
+        if (!IsWorldAvailable || ModalPause.IsPaused) return;
+        phaseTimer = Mathf.Max(0f, phaseTimer - Time.deltaTime);
+        if (phaseTimer == 0f) AdvancePhase();
     }
 
-    // ─────────────────────────────────────────────────────────────────────────
-    //  Запуск фазы (без анимации — внутренний)
-    // ─────────────────────────────────────────────────────────────────────────
-    public void BeginPhase(GamePhase phase)
+    public void AdvancePhase()
     {
-        currentPhase  = phase;
-        _phaseActive  = true;
-
-        TeleportPlayer(phase);
-
-        if (phase == GamePhase.Night)
-        {
-            phaseTimer = nightDurationSeconds;
-            ResetAllCops();
-            onNightBegin?.Invoke();
-        }
-        else
-        {
-            phaseTimer = dayDurationSeconds;
-            onDayBegin?.Invoke();
-        }
+        if (!IsWorldAvailable || ModalPause.IsPaused) return;
+        IsTransitioning = true;
+        ModalPause.Acquire(this);
+        StartCoroutine(Advance());
     }
 
-    // ─────────────────────────────────────────────────────────────────────────
-    //  Переход с затемнением
-    // ─────────────────────────────────────────────────────────────────────────
-    void TransitionPhase()
+    IEnumerator Advance()
     {
-        if (_transitioning) return;
-
-        // Если игра закончилась, больше не переключаем фазы
-        if (StoryManager.Instance != null && StoryManager.Instance.IsGameEnded)
-            return;
-
-        // Если это был День 3 (последний), то мы НЕ переходим к следующему дню автоматически.
-        // Мы ждем, пока StoryManager вызовет концовку.
-        if (currentPhase == GamePhase.Day && StoryManager.Instance != null)
+        switch (State)
         {
-            if (StoryManager.Instance.CurrentDay >= StoryManager.Instance.totalDays)
-            {
-                // Финальный день закончен. Переходим в Ночь (формально), 
-                // но StoryManager в onNightBegin поймает это и завершит игру.
-                // Просто убедимся, что мы не уходим в бесконечный цикл.
-            }
-        }
+            case CampaignState.NightScavenging:
+                yield return EnterPreparation();
+                break;
+            case CampaignState.MorningPreparation:
+                State = CampaignState.RestaurantOpen;
+                phaseTimer = CampaignConfig.Active.DayDuration;
+                if (Day >= 3) InspectorAI.BeginVisits(Day);
+                onDayBegin.Invoke();
+                break;
+            case CampaignState.RestaurantOpen:
+                State = CampaignState.DaySummary;
+                DayManager.Instance?.CloseRestaurant();
+                InspectorAI.EndVisits();
+                if (StoryManager.Instance != null)
+                    yield return StoryManager.Instance.ShowDaySummary();
+                if (Day >= CampaignConfig.Active.TotalDays)
+                {
+                    State = CampaignState.DebtSettlement;
+                    if (StoryManager.Instance != null)
+                        yield return StoryManager.Instance.ShowDebtSettlement();
+                    State = CampaignState.Ending;
+                    StoryManager.Instance?.ShowEnding();
+                    FinishTransition();
+                    yield break;
+                }
 
-        GamePhase next = (currentPhase == GamePhase.Night) ? GamePhase.Day : GamePhase.Night;
-        StartCoroutine(FadeTransition(next));
+                Day++;
+                State = CampaignState.StoryEvent;
+                if (StoryManager.Instance != null)
+                    yield return StoryManager.Instance.ShowBriefing(Day);
+                playerEconomy?.AgeInventory();
+                yield return EnterNight();
+                break;
+        }
+        FinishTransition();
     }
 
-    IEnumerator FadeTransition(GamePhase next)
+    IEnumerator EnterNight()
     {
-        _transitioning = true;
-        _phaseActive   = false;
+        yield return FadeAndTeleport(GamePhase.Night);
+        State = CampaignState.NightScavenging;
+        phaseTimer = CampaignConfig.Active.NightDuration;
+        playerEconomy?.BeginNight();
+        onNightBegin.Invoke();
+        foreach (var cop in FindObjectsByType<CopNPC>(FindObjectsSortMode.None)) cop.ResetForNewNight();
+        yield return Reveal();
+    }
 
-        // ── Fade to black ──────────────────────────────────────────────────
+    IEnumerator EnterPreparation()
+    {
+        yield return FadeAndTeleport(GamePhase.Day);
+        State = CampaignState.MorningPreparation;
+        phaseTimer = CampaignConfig.Active.PreparationDuration;
+        NightManager.Instance?.OnDayBegin();
+        playerTransform?.GetComponent<FlashlightController>()?.TurnOff();
+        if (ShopUI.Instance == null) new GameObject("ShopSystem").AddComponent<ShopUI>();
+        yield return Reveal();
+        if (ShopUI.Instance != null) yield return ShopUI.Instance.ShowShopCoroutine();
+    }
+
+    IEnumerator FadeAndTeleport(GamePhase phase)
+    {
         if (ScreenFader.Instance != null)
             yield return ScreenFader.Instance.FadeToBlack(fadeDuration);
-
-        // ── Телепорт пока экран чёрный ─────────────────────────────────────
-        currentPhase = next;
-        yield return StartCoroutine(TeleportPlayerCoroutine(next));
-
-        yield return new WaitForSeconds(holdBlackDuration);
-
-        // ── Запускаем новую фазу (события, таймер) ─────────────────────────
-        _phaseActive = true;
-        if (next == GamePhase.Night)
+        currentPhase = phase;
+        if (playerTransform != null)
         {
-            phaseTimer = nightDurationSeconds;
-            ResetAllSuspicion();
-            onNightBegin?.Invoke();
-        }
-        else
-        {
-            phaseTimer = dayDurationSeconds;
-            ResetAllSuspicion();
-            onDayBegin?.Invoke();
-
-            // Создаем ShopUI программно, если его еще нет
-            if (ShopUI.Instance == null)
+            Vector3 position = phase == GamePhase.Night ? nightSpawnPosition : daySpawnPosition;
+            Quaternion rotation = Quaternion.Euler(phase == GamePhase.Night ? nightSpawnRotation : daySpawnRotation);
+            if (playerTransform.TryGetComponent(out Rigidbody body))
             {
-                GameObject shopGo = new GameObject("ShopSystem");
-                shopGo.AddComponent<ShopUI>();
+                body.linearVelocity = Vector3.zero;
+                body.angularVelocity = Vector3.zero;
+                body.position = position;
+                body.rotation = rotation;
             }
-
-            // Показываем магазин и ждем, пока игрок закончит покупки
-            if (ShopUI.Instance != null)
-            {
-                yield return StartCoroutine(ShopUI.Instance.ShowShopCoroutine());
-            }
+            else playerTransform.SetPositionAndRotation(position, rotation);
+            playerTransform.GetComponent<PlayerController>()?.ResetPhaseInput();
+            Physics.SyncTransforms();
         }
+        yield return new WaitForSecondsRealtime(holdBlackDuration);
+    }
 
-        // Ждем, пока StoryManager показывает итоги дня
-        while (StoryManager.Instance != null && StoryManager.Instance.IsShowingSummary)
-        {
-            yield return null;
-        }
-
-        // Если игра завершена в onNightBegin, прекращаем переход, оставляем чёрный экран
-        if (StoryManager.Instance != null && StoryManager.Instance.IsGameEnded)
-        {
-            _transitioning = false;
-            yield break;
-        }
-
-        // ── Fade from black ────────────────────────────────────────────────
+    IEnumerator Reveal()
+    {
         if (ScreenFader.Instance != null)
             yield return ScreenFader.Instance.FadeFromBlack(fadeDuration);
-
-        _transitioning = false;
     }
 
-    // ─────────────────────────────────────────────────────────────────────────
-    //  Арест — мгновенный скип ночи (тоже с затемнением)
-    // ─────────────────────────────────────────────────────────────────────────
+    void FinishTransition()
+    {
+        IsTransitioning = false;
+        ModalPause.Release(this);
+    }
+
     public void TriggerArrest()
     {
-        onArrest?.Invoke();
-        
-        int fine = 10;
-        PlayerEconomy eco = playerEconomy != null ? playerEconomy : PlayerEconomy.Instance;
-        if (eco != null)
-        {
-            eco.SpendMoney(fine);
-            eco.LoseAllNightResources();
-        }
-
-        if (currentPhase == GamePhase.Night && !_transitioning)
-        {
-            Debug.Log("[GameManager] Игрок арестован! Скипаем ночь.");
-            _phaseActive = false;
-            StartCoroutine(ArrestSequence(fine));
-        }
+        if (State != CampaignState.NightScavenging || !IsWorldAvailable || ModalPause.IsPaused) return;
+        IsTransitioning = true;
+        ModalPause.Acquire(this);
+        int paid = playerEconomy != null ? playerEconomy.ApplyFine(CampaignConfig.Active.ArrestFine) : 0;
+        playerEconomy?.LoseAllNightResources();
+        onArrest.Invoke();
+        StartCoroutine(ArrestSequence(paid));
     }
 
-    private System.Collections.IEnumerator ArrestSequence(int fine)
+    IEnumerator ArrestSequence(int paid)
     {
-        _transitioning = true; // Блокируем другие переходы
-
-        var go = new GameObject("BustedUI");
-        var canvas = go.AddComponent<Canvas>();
-        canvas.renderMode = RenderMode.ScreenSpaceOverlay;
-        canvas.sortingOrder = 9999;
-        
-        var txtGo = new GameObject("Text");
-        txtGo.transform.SetParent(go.transform, false);
-        var rt = txtGo.AddComponent<RectTransform>();
-        rt.anchoredPosition = new Vector2(0, 0);
-        rt.sizeDelta = new Vector2(1000, 400);
-        
-        var tmp = txtGo.AddComponent<TMPro.TextMeshProUGUI>();
-        StoryManager.ApplyFont(tmp);
-        tmp.text = $"BUSTED!\n<color=red>-${fine}</color>";
-        tmp.fontSize = 120;
-        tmp.alignment = TMPro.TextAlignmentOptions.Center;
-        tmp.fontStyle = TMPro.FontStyles.Bold;
-
-        // Даем игроку 2.5 секунды осознать штраф
-        yield return new WaitForSeconds(2.5f);
-
-        // Удаляем надпись ДО того, как появится магазин или остановится время
-        if (go != null) Destroy(go);
-
-        // Разблокируем переход и сразу запускаем затемнение и следующий день
-        _transitioning = false;
-        StartCoroutine(FadeTransition(GamePhase.Day));
+        if (StoryManager.Instance != null)
+            yield return StoryManager.Instance.ShowNotice("BUSTED", $"Police confiscated tonight's finds. Fine paid ${paid}.");
+        yield return Advance();
     }
+
+#if UNITY_EDITOR || DEVELOPMENT_BUILD
+    public void DebugSetDay(int day)
+    {
+        if (!IsWorldAvailable || ModalPause.IsPaused) return;
+        Day = Mathf.Clamp(day, 1, CampaignConfig.Active.TotalDays);
+        StoryManager.Instance?.RefreshCash();
+    }
+#endif
 
     public void TriggerInspectorFine(int amount)
     {
-        onInspectorFine?.Invoke();
-        PlayerEconomy eco = playerEconomy != null ? playerEconomy : PlayerEconomy.Instance;
-        eco?.SpendMoney(amount);
+        if (State != CampaignState.RestaurantOpen) return;
+        int paid = playerEconomy != null ? playerEconomy.ApplyFine(amount) : 0;
+        onInspectorFine.Invoke();
+        NotificationManager.Instance?.ShowCustom($"Corbo issued a fine. Paid ${paid}.", Color.yellow);
     }
-
-    private void ResetAllSuspicion()
-    {
-        var cops = FindObjectsByType<CopNPC>(FindObjectsSortMode.None);
-        foreach (var c in cops) if (c != null) c.ResetSuspicion();
-
-        var inspectors = FindObjectsByType<InspectorAI>(FindObjectsSortMode.None);
-        foreach (var i in inspectors) if (i != null) i.ResetSuspicion();
-    }
-
-    private void ResetAllCops()
-    {
-        var cops = FindObjectsByType<CopNPC>(FindObjectsSortMode.None);
-        foreach (var c in cops)
-            if (c != null) c.ResetForNewNight();
-    }
-
-    // ─────────────────────────────────────────────────────────────────────────
-    //  Телепортация
-    // ─────────────────────────────────────────────────────────────────────────
-    private void FindPlayer()
-    {
-        // Приоритет: прямая ссылка из инспектора
-        if (playerTransform != null)
-        {
-            return; // уже есть
-        }
-        // Запасной вариант: поиск по тегу
-        GameObject go = GameObject.FindGameObjectWithTag("Player");
-        if (go != null) playerTransform = go.transform;
-    }
-
-    /// <summary>
-    /// Корутина телепорта через Rigidbody — сбрасывает velocity и
-    /// устанавливает позицию/ротацию через rb.position / rb.rotation.
-    /// Fallback (без Rigidbody) через Transform.SetPositionAndRotation.
-    /// </summary>
-    private IEnumerator TeleportPlayerCoroutine(GamePhase phase)
-    {
-        FindPlayer();
-        if (playerTransform == null)
-        {
-            Debug.LogWarning("[GameManager] Игрок не найден! Назначь playerTransform в инспекторе.");
-            yield break;
-        }
-
-        Vector3    targetPos = (phase == GamePhase.Day) ? daySpawnPosition  : nightSpawnPosition;
-        Quaternion targetRot = (phase == GamePhase.Day)
-            ? Quaternion.Euler(daySpawnRotation)
-            : Quaternion.Euler(nightSpawnRotation);
-
-        yield return new WaitForFixedUpdate(); // убеждаемся, что FixedUpdate этого кадра завершён
-
-        if (playerTransform.TryGetComponent(out Rigidbody rb))
-        {
-            rb.linearVelocity  = Vector3.zero;
-            rb.angularVelocity = Vector3.zero;
-            rb.position        = targetPos;
-            rb.rotation        = targetRot;
-        }
-        else
-        {
-            playerTransform.SetPositionAndRotation(targetPos, targetRot);
-        }
-
-        Physics.SyncTransforms();
-        yield return null; // даём физике зафиксировать новую позицию
-
-        Debug.Log($"[GameManager] Игрок телепортирован (Coroutine) в {targetPos}");
-    }
-
-    /// <summary>Синхронная версия для Start() (без анимации, без coroutine).</summary>
-    private void TeleportPlayer(GamePhase phase)
-    {
-        FindPlayer();
-        if (playerTransform == null)
-        {
-            Debug.LogWarning("[GameManager] Игрок не найден! Назначь playerTransform в инспекторе.");
-            return;
-        }
-
-        Vector3    targetPos = (phase == GamePhase.Day) ? daySpawnPosition  : nightSpawnPosition;
-        Quaternion targetRot = (phase == GamePhase.Day)
-            ? Quaternion.Euler(daySpawnRotation)
-            : Quaternion.Euler(nightSpawnRotation);
-
-        if (playerTransform.TryGetComponent(out Rigidbody rb))
-        {
-            rb.linearVelocity  = Vector3.zero;
-            rb.angularVelocity = Vector3.zero;
-            rb.position        = targetPos;
-            rb.rotation        = targetRot;
-        }
-        else
-        {
-            playerTransform.SetPositionAndRotation(targetPos, targetRot);
-        }
-
-        Physics.SyncTransforms();
-        Debug.Log($"[GameManager] Игрок телепортирован (Sync) в {targetPos}");
-    }
-
-    // ─────────────────────────────────────────────────────────────────────────
 }

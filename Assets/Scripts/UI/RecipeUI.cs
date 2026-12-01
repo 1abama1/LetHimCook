@@ -40,14 +40,14 @@ public class RecipeUI : MonoBehaviour
     // ─── Callbacks ────────────────────────────────────────────────────────────
     void OnRecipeAssigned(RecipeData recipe)
     {
-        if (recipePanel != null) recipePanel.SetActive(true);
-        if (dishNameText != null) dishNameText.text = recipe.recipeName;
+        if (recipePanel != null) recipePanel.SetActive(recipe != null);
+        if (dishNameText != null) dishNameText.text = recipe != null ? recipe.recipeName : "";
 
         // Очищаем строки
         foreach (var row in _rows) Destroy(row);
         _rows.Clear(); _rowLabels.Clear(); _rowChecks.Clear();
 
-        if (ingredientListRoot == null || recipe.requiredIngredientNames == null) return;
+        if (ingredientListRoot == null || recipe?.requiredIngredientNames == null) return;
 
         foreach (var ingName in recipe.requiredIngredientNames)
         {

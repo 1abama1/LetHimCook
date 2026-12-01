@@ -20,16 +20,19 @@ public class IngredientCabinet : MonoBehaviour, IInteractable
         }
     }
 
+    public bool CanInteract(PlayerController player) => GameManager.Instance?.currentPhase != GamePhase.Night;
+    public string Prompt(PlayerController player) => player.HeldPlate != null ? "Set down the plate to open the cupboard"
+        : player.HeldIngredient != null ? "E  Return ingredient to cupboard" : "E  Open ingredient cupboard";
+
     public void Interact(PlayerController player)
     {
-        // Нельзя открыть меню с занятыми руками
-        if (player.HeldIngredient != null || player.HeldPlate != null)
+        if (player.HeldPlate != null) return;
+        if (player.HeldIngredient != null)
         {
-            Debug.Log("[Cabinet] Руки заняты — сначала освободи.");
+            PlayerEconomy.Instance?.AddIngredient(player.TakePortion());
             return;
         }
 
-        // Повторное нажатие E — закрывает меню
         IngredientSelectUI.Instance?.Toggle(player);
         AudioManager.Instance?.PlayAt("cabinet_open", transform.position);
     }

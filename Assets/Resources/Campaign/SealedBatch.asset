@@ -1,0 +1,32 @@
+%YAML 1.1
+%TAG !u! tag:unity3d.com,2011:
+--- !u!114 &11400000
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 0}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: adbeb561656d5d7429cccfd2bc55dd66, type: 3}
+  m_Name: SealedBatch
+  m_EditorClassIdentifier: Assembly-CSharp::IngredientData
+  ingredientName: Patty
+  sprite: {fileID: -1793555019, guid: f1064969f10238345b5fb187ddc6791e, type: 3}
+  rotLevel: 35
+  initialContamination: 65
+  dailyFreshnessLoss: 10
+  cookedVersion: {fileID: 0}
+  requiredProcess: 2
+  baseValue: 0
+  tintColor: {r: 0.4196079, g: 0.5568628, b: 0.1372549, a: 1}
+  rotParticlePrefab: {fileID: 0}
+  modelPrefab: {fileID: 5546137365737195193, guid: d92b24065230aff44acc5984fdc28643, type: 3}
+  countertopOffset: {x: 0, y: 0, z: 0}
+  countertopRotation: {x: 0, y: 0, z: 0}
+  plateOffset: {x: 0, y: 0, z: 0}
+  plateRotation: {x: 0, y: 0, z: 0}
+  playerHoldOffset: {x: 0, y: 0, z: 0}
+  playerHoldRotation: {x: 0, y: 0, z: 0}
+  visualScale: 100

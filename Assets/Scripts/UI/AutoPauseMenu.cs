@@ -1,316 +1,128 @@
-using UnityEngine;
-using UnityEngine.UI;
-using UnityEngine.EventSystems;
-using UnityEngine.SceneManagement;
 using TMPro;
+using UnityEngine;
+using UnityEngine.EventSystems;
+using UnityEngine.InputSystem;
+using UnityEngine.SceneManagement;
+using UnityEngine.UI;
 
 public class AutoPauseMenu : MonoBehaviour
 {
-    private static AutoPauseMenu _instance;
+    private GameObject _root;
+    private GameObject _main;
+    private CanvasGroup _settings;
+    private Button _resume;
+    private bool _paused;
 
     [RuntimeInitializeOnLoadMethod(RuntimeInitializeLoadType.AfterSceneLoad)]
-    static void AutoCreate()
+    static void EnsurePauseMenu()
     {
-        if (Application.isPlaying && _instance == null)
-        {
-            var go = new GameObject("AutoPauseMenu");
-            DontDestroyOnLoad(go);
-            go.AddComponent<AutoPauseMenu>();
-        }
+        SceneManager.sceneLoaded -= OnSceneLoaded;
+        SceneManager.sceneLoaded += OnSceneLoaded;
+        OnSceneLoaded(SceneManager.GetActiveScene(), LoadSceneMode.Single);
     }
 
-    private GameObject _pauseCanvasGo;
-    private GameObject _mainPanel;
-    private GameObject _settingsPanel;
-    private bool _isPaused = false;
-    private float _savedTimeScale = 1f;
-
-    void Awake()
+    static void OnSceneLoaded(Scene scene, LoadSceneMode mode)
     {
-        if (_instance != null && _instance != this)
-        {
-            Destroy(gameObject);
-            return;
-        }
-        _instance = this;
+        if (GameManager.Instance != null && FindFirstObjectByType<AutoPauseMenu>() == null)
+            new GameObject("Pause menu").AddComponent<AutoPauseMenu>();
     }
 
     void Start()
     {
-        BuildUI();
-        _pauseCanvasGo.SetActive(false);
-    }
+        _root = new GameObject("Pause canvas", typeof(Canvas), typeof(CanvasScaler), typeof(GraphicRaycaster));
+        _root.transform.SetParent(transform, false);
+        var canvas = _root.GetComponent<Canvas>();
+        canvas.renderMode = RenderMode.ScreenSpaceOverlay;
+        canvas.sortingOrder = 1100;
+        var scaler = _root.GetComponent<CanvasScaler>();
+        scaler.uiScaleMode = CanvasScaler.ScaleMode.ScaleWithScreenSize;
+        scaler.referenceResolution = new Vector2(1920, 1080);
+        scaler.matchWidthOrHeight = 0.5f;
 
-    // Check if any game UI (shop, story summary) is currently blocking
-    bool IsGameUIBlocking()
-    {
-        if (ShopUI.Instance != null && ShopUI.Instance.IsShopping) return true;
-        if (StoryManager.Instance != null && StoryManager.Instance.IsShowingSummary) return true;
-        return false;
+        _main = new GameObject("Pause panel", typeof(RectTransform), typeof(Image));
+        _main.transform.SetParent(_root.transform, false);
+        var rect = (RectTransform)_main.transform;
+        rect.anchorMin = Vector2.zero;
+        rect.anchorMax = Vector2.one;
+        rect.offsetMin = rect.offsetMax = Vector2.zero;
+        _main.GetComponent<Image>().color = new Color(0.04f, 0.06f, 0.045f, 0.95f);
+
+        _resume = AddButton("Resume", 175, Toggle);
+        AddButton("Settings", 95, OpenSettings);
+        AddButton("Restart campaign", 15, () => Load(SceneManager.GetActiveScene().name));
+        AddButton("Main menu", -65, () => Load("MainMenu"));
+        AddButton("Quit", -145, Application.Quit);
+        _settings = MainMenuSettingsPanel.Create(_root.transform, StoryManager.Instance?.globalFont).Group;
+        _settings.GetComponent<MainMenuSettingsPanel>().BackButton.onClick.AddListener(CloseSettings);
+        _root.SetActive(false);
     }
 
     void Update()
     {
-        if (UnityEngine.InputSystem.Keyboard.current != null && 
-            UnityEngine.InputSystem.Keyboard.current.escapeKey.wasPressedThisFrame)
+        if (Keyboard.current?.escapeKey.wasPressedThisFrame != true) return;
+        if (_paused && !_main.activeSelf) CloseSettings();
+        else if (_paused || (!ModalPause.WasBlockedThisFrame && GameManager.Instance?.IsWorldAvailable == true)) Toggle();
+    }
+
+    void OnDestroy() => ModalPause.Release(this);
+
+    public void Toggle()
+    {
+        if (_root == null || (!_paused && (ModalPause.IsPaused || GameManager.Instance?.IsWorldAvailable != true))) return;
+        _paused = !_paused;
+        _root.SetActive(_paused);
+        if (_paused)
         {
-            if (_isPaused)
-            {
-                if (_settingsPanel.activeSelf)
-                    CloseSettings();
-                else
-                    ResumeGame();
-            }
-            else
-            {
-                if (!IsGameUIBlocking())
-                    PauseGame();
-            }
+            ModalPause.Acquire(this);
+            CloseSettings();
         }
-    }
-
-    void PauseGame()
-    {
-        _isPaused = true;
-        _savedTimeScale = Time.timeScale;
-        Time.timeScale = 0f;
-        _pauseCanvasGo.SetActive(true);
-        _mainPanel.SetActive(true);
-        _settingsPanel.SetActive(false);
-        
-        Cursor.lockState = CursorLockMode.None;
-        Cursor.visible = true;
-    }
-
-    void ResumeGame()
-    {
-        _isPaused = false;
-        Time.timeScale = _savedTimeScale;
-        _pauseCanvasGo.SetActive(false);
+        else ModalPause.Release(this);
     }
 
     void OpenSettings()
     {
-        _mainPanel.SetActive(false);
-        _settingsPanel.SetActive(true);
+        _main.SetActive(false);
+        _settings.alpha = 1f;
+        _settings.interactable = _settings.blocksRaycasts = true;
+        EventSystem.current?.SetSelectedGameObject(_settings.GetComponent<MainMenuSettingsPanel>().MusicSlider.gameObject);
     }
 
     void CloseSettings()
     {
-        _settingsPanel.SetActive(false);
-        _mainPanel.SetActive(true);
+        _main.SetActive(true);
+        _settings.alpha = 0f;
+        _settings.interactable = _settings.blocksRaycasts = false;
+        EventSystem.current?.SetSelectedGameObject(_resume.gameObject);
     }
 
-    void QuitGame()
+    void Load(string scene)
     {
-        Time.timeScale = 1f;
-        Application.Quit();
-        #if UNITY_EDITOR
-        UnityEditor.EditorApplication.isPlaying = false;
-        #endif
+        ModalPause.Release(this);
+        SceneManager.LoadScene(scene);
     }
 
-    void BuildUI()
+    Button AddButton(string caption, float y, UnityEngine.Events.UnityAction action)
     {
-        _pauseCanvasGo = new GameObject("PauseCanvas");
-        _pauseCanvasGo.transform.SetParent(this.transform);
-        
-        var canvas = _pauseCanvasGo.AddComponent<Canvas>();
-        canvas.renderMode = RenderMode.ScreenSpaceOverlay;
-        canvas.sortingOrder = 999;
-        
-        var scaler = _pauseCanvasGo.AddComponent<CanvasScaler>();
-        scaler.uiScaleMode = CanvasScaler.ScaleMode.ScaleWithScreenSize;
-        scaler.referenceResolution = new Vector2(1920, 1080);
-        
-        _pauseCanvasGo.AddComponent<GraphicRaycaster>();
+        var go = new GameObject(caption, typeof(RectTransform), typeof(Image), typeof(Button));
+        go.transform.SetParent(_main.transform, false);
+        var rect = (RectTransform)go.transform;
+        rect.sizeDelta = new Vector2(390f, 60f);
+        rect.anchoredPosition = new Vector2(0f, y);
+        go.GetComponent<Image>().color = new Color(0.16f, 0.26f, 0.15f);
+        var button = go.GetComponent<Button>();
+        button.onClick.AddListener(action);
 
-        if (FindFirstObjectByType<EventSystem>() == null)
-        {
-            var esGo = new GameObject("EventSystem");
-            DontDestroyOnLoad(esGo);
-            esGo.AddComponent<EventSystem>();
-            esGo.AddComponent<StandaloneInputModule>();
-        }
-
-        // Main Panel
-        _mainPanel = CreatePanel(_pauseCanvasGo.transform, new Color(0, 0, 0, 0.85f));
-        CreateText(_mainPanel.transform, "PAUSE", new Vector2(0, 300), 80);
-        
-        CreateButton(_mainPanel.transform, "RESUME", new Vector2(0, 50), () => ResumeGame());
-        CreateButton(_mainPanel.transform, "SETTINGS", new Vector2(0, -50), () => OpenSettings());
-        CreateButton(_mainPanel.transform, "QUIT GAME", new Vector2(0, -150), () => QuitGame());
-
-        CreateControlsText(_mainPanel.transform);
-
-        // Settings Panel
-        _settingsPanel = CreatePanel(_pauseCanvasGo.transform, new Color(0.1f, 0.1f, 0.1f, 0.95f));
-        CreateText(_settingsPanel.transform, "SETTINGS", new Vector2(0, 300), 80);
-        
-        CreateText(_settingsPanel.transform, "MUSIC VOLUME", new Vector2(0, 100), 40);
-        var musicSlider = CreateSlider(_settingsPanel.transform, new Vector2(0, 50));
-        musicSlider.value = AudioManager.Instance != null ? AudioManager.Instance.MusicVolume : 0.5f;
-        musicSlider.onValueChanged.AddListener(v => {
-            if (AudioManager.Instance != null) AudioManager.Instance.SetMusicVolume(v);
-        });
-
-        CreateText(_settingsPanel.transform, "MASTER VOLUME", new Vector2(0, -50), 40);
-        var masterSlider = CreateSlider(_settingsPanel.transform, new Vector2(0, -100));
-        masterSlider.value = AudioListener.volume;
-        masterSlider.onValueChanged.AddListener(v => {
-            AudioListener.volume = v;
-        });
-
-        CreateButton(_settingsPanel.transform, "BACK", new Vector2(0, -250), () => CloseSettings());
-
-        _settingsPanel.SetActive(false);
-    }
-
-    GameObject CreatePanel(Transform parent, Color color)
-    {
-        var go = new GameObject("Panel");
-        go.transform.SetParent(parent, false);
-        var rt = go.AddComponent<RectTransform>();
-        rt.anchorMin = Vector2.zero;
-        rt.anchorMax = Vector2.one;
-        rt.offsetMin = Vector2.zero;
-        rt.offsetMax = Vector2.zero;
-        go.AddComponent<Image>().color = color;
-        return go;
-    }
-
-    void CreateText(Transform parent, string text, Vector2 pos, float fontSize)
-    {
-        var go = new GameObject("Text");
-        go.transform.SetParent(parent, false);
-        var rt = go.AddComponent<RectTransform>();
-        rt.anchoredPosition = pos;
-        rt.sizeDelta = new Vector2(800, 100);
-        
-        var txt = go.AddComponent<TextMeshProUGUI>();
-        txt.text = text;
-        txt.fontSize = fontSize;
-        txt.alignment = TextAlignmentOptions.Center;
-        txt.color = Color.white;
-
-        if (StoryManager.Instance != null && StoryManager.Instance.globalFont != null)
-        {
-            txt.font = StoryManager.Instance.globalFont;
-        }
-    }
-
-    void CreateControlsText(Transform parent)
-    {
-        var go = new GameObject("ControlsText");
-        go.transform.SetParent(parent, false);
-        var rt = go.AddComponent<RectTransform>();
-        rt.anchorMin = new Vector2(0, 0);
-        rt.anchorMax = new Vector2(0, 0);
-        rt.pivot = new Vector2(0, 0);
-        rt.anchoredPosition = new Vector2(50, 50);
-        rt.sizeDelta = new Vector2(600, 400);
-        
-        var txt = go.AddComponent<TextMeshProUGUI>();
-        txt.text = "CONTROLS\nWASD - Move\nLShift - Sprint\nLCtrl - Crouch\nF - Hide\nE - Interact\nQ - Kill\n1,2 / Mouse - Dialogue Choice";
-        txt.fontSize = 28f;
-        txt.alignment = TextAlignmentOptions.BottomLeft;
-        txt.color = new Color(1f, 1f, 1f, 0.7f);
-
-        if (StoryManager.Instance != null && StoryManager.Instance.globalFont != null)
-        {
-            txt.font = StoryManager.Instance.globalFont;
-        }
-    }
-
-    void CreateButton(Transform parent, string text, Vector2 pos, UnityEngine.Events.UnityAction action)
-    {
-        var go = new GameObject("Button");
-        go.transform.SetParent(parent, false);
-        var rt = go.AddComponent<RectTransform>();
-        rt.anchoredPosition = pos;
-        rt.sizeDelta = new Vector2(350, 70);
-
-        var img = go.AddComponent<Image>();
-        img.color = new Color(0.2f, 0.2f, 0.2f, 1f);
-
-        var btn = go.AddComponent<Button>();
-        btn.onClick.AddListener(action);
-
-        var cb = btn.colors;
-        cb.highlightedColor = new Color(0.4f, 0.4f, 0.4f, 1f);
-        btn.colors = cb;
-
-        var txtGo = new GameObject("Text");
-        txtGo.transform.SetParent(go.transform, false);
-        var txtRt = txtGo.AddComponent<RectTransform>();
-        txtRt.anchorMin = Vector2.zero;
-        txtRt.anchorMax = Vector2.one;
-        txtRt.offsetMin = txtRt.offsetMax = Vector2.zero;
-        
-        var txt = txtGo.AddComponent<TextMeshProUGUI>();
-        txt.text = text;
-        txt.fontSize = 35f;
-        txt.alignment = TextAlignmentOptions.Center;
-        txt.color = Color.white;
-
-        if (StoryManager.Instance != null && StoryManager.Instance.globalFont != null)
-        {
-            txt.font = StoryManager.Instance.globalFont;
-        }
-    }
-
-    Slider CreateSlider(Transform parent, Vector2 pos)
-    {
-        var go = new GameObject("Slider");
-        go.transform.SetParent(parent, false);
-        var rt = go.AddComponent<RectTransform>();
-        rt.anchoredPosition = pos;
-        rt.sizeDelta = new Vector2(400, 20);
-
-        var bg = new GameObject("Background");
-        bg.transform.SetParent(go.transform, false);
-        var bgRt = bg.AddComponent<RectTransform>();
-        bgRt.anchorMin = new Vector2(0, 0f);
-        bgRt.anchorMax = new Vector2(1, 1f);
-        bgRt.offsetMin = bgRt.offsetMax = Vector2.zero;
-        bg.AddComponent<Image>().color = new Color(0.3f, 0.3f, 0.3f, 1f);
-
-        var fillArea = new GameObject("FillArea");
-        fillArea.transform.SetParent(go.transform, false);
-        var faRt = fillArea.AddComponent<RectTransform>();
-        faRt.anchorMin = new Vector2(0, 0f);
-        faRt.anchorMax = new Vector2(1, 1f);
-        faRt.offsetMin = faRt.offsetMax = Vector2.zero;
-
-        var fill = new GameObject("Fill");
-        fill.transform.SetParent(fillArea.transform, false);
-        var fillRt = fill.AddComponent<RectTransform>();
-        fillRt.anchorMin = Vector2.zero;
-        fillRt.anchorMax = Vector2.one;
-        fillRt.offsetMin = fillRt.offsetMax = Vector2.zero;
-        fill.AddComponent<Image>().color = new Color(0.2f, 0.8f, 0.3f, 1f);
-
-        var handleArea = new GameObject("HandleArea");
-        handleArea.transform.SetParent(go.transform, false);
-        var haRt = handleArea.AddComponent<RectTransform>();
-        haRt.anchorMin = Vector2.zero;
-        haRt.anchorMax = Vector2.one;
-        haRt.offsetMin = haRt.offsetMax = Vector2.zero;
-
-        var handle = new GameObject("Handle");
-        handle.transform.SetParent(handleArea.transform, false);
-        var hRt = handle.AddComponent<RectTransform>();
-        hRt.sizeDelta = new Vector2(20, 40);
-        hRt.anchorMin = new Vector2(0, 0.5f);
-        hRt.anchorMax = new Vector2(0, 0.5f);
-        handle.AddComponent<Image>().color = Color.white;
-
-        var slider = go.AddComponent<Slider>();
-        slider.fillRect = fillRt;
-        slider.handleRect = hRt;
-        slider.minValue = 0f;
-        slider.maxValue = 1f;
-
-        return slider;
+        var label = new GameObject("Label", typeof(RectTransform));
+        label.transform.SetParent(go.transform, false);
+        var text = label.AddComponent<TextMeshProUGUI>();
+        StoryManager.ApplyFont(text);
+        text.text = caption;
+        text.fontSize = 25f;
+        text.alignment = TextAlignmentOptions.Center;
+        text.rectTransform.anchorMin = Vector2.zero;
+        text.rectTransform.anchorMax = Vector2.one;
+        text.rectTransform.offsetMin = text.rectTransform.offsetMax = Vector2.zero;
+        text.raycastTarget = false;
+        return button;
     }
 }

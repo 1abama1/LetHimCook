@@ -1,4 +1,5 @@
 using UnityEngine;
+using System.Collections;
 using System.Collections.Generic;
 
 public class Dumpster : MonoBehaviour, IInteractable
@@ -21,6 +22,21 @@ public class Dumpster : MonoBehaviour, IInteractable
     public int freshFoodChance = 15;
 
     public GameObject searchParticlePrefab;
+    public float searchDuration = 1.8f;
+    [Range(0f, 1f)] public float batteryChance = 0.18f;
+    private WorldSpaceBar _progressBar;
+    private bool _searching;
+
+    public bool CanInteract(PlayerController player) => !alreadySearched && !_searching
+        && GameManager.Instance?.State == CampaignState.NightScavenging;
+    public string Prompt(PlayerController player) => "E  Search dumpster";
+
+    void OnDisable()
+    {
+        StopAllCoroutines();
+        _searching = false;
+        _progressBar?.UpdateProgress(0f);
+    }
 
     public void ResetForNewNight()
     {
@@ -29,19 +45,51 @@ public class Dumpster : MonoBehaviour, IInteractable
 
     public void Interact(PlayerController player)
     {
-        if (alreadySearched) return;
+        if (!CanInteract(player)) return;
+        _searching = true;
+        StartCoroutine(Search(player));
+    }
 
+    IEnumerator Search(PlayerController player)
+    {
+        if (_progressBar == null)
+        {
+            var go = new GameObject("Search progress");
+            go.transform.SetParent(transform, false);
+            go.transform.localPosition = new Vector3(0f, 1.5f, 0f);
+            _progressBar = go.AddComponent<WorldSpaceBar>();
+        }
+        float elapsed = 0f;
+        while (elapsed < searchDuration)
+        {
+            if (player == null || GameManager.Instance?.IsWorldAvailable != true
+                || (player.transform.position - transform.position).sqrMagnitude > 9f)
+            {
+                _searching = false;
+                _progressBar.UpdateProgress(0f);
+                yield break;
+            }
+            elapsed += Time.deltaTime;
+            _progressBar.UpdateProgress(elapsed / searchDuration);
+            yield return null;
+        }
+        _searching = false;
+        _progressBar.UpdateProgress(0f);
         alreadySearched = true;
+        StoryManager.Instance?.RecordScavenging();
         AudioManager.Instance?.PlayAt("dumpster_open", transform.position);
 
-        int count = Random.Range(minSpoiled, maxSpoiled + 1);
+        int low = Mathf.Max(1, minSpoiled);
+        int high = Mathf.Max(low, maxSpoiled);
+        int count = Random.Range(low, high + 1);
+        float difficulty = CampaignConfig.Active.Difficulty(GameManager.Instance?.Day ?? 1);
         Dictionary<string, int> foundItems = new Dictionary<string, int>();
 
         // Берём ингредиенты из пула, или фоллбэк на дефолтный
         for (int i = 0; i < count; i++)
         {
             IngredientData data = null;
-            if (freshIngredientPool != null && freshIngredientPool.Count > 0 && Random.Range(0, 100) < freshFoodChance)
+            if (freshIngredientPool != null && freshIngredientPool.Count > 0 && Random.Range(0, 100) < freshFoodChance * Mathf.Lerp(1f, 0.6f, difficulty))
             {
                 data = freshIngredientPool[Random.Range(0, freshIngredientPool.Count)];
             }
@@ -52,7 +100,7 @@ public class Dumpster : MonoBehaviour, IInteractable
 
             if (data != null)
             {
-                PlayerEconomy.Instance?.AddIngredient(data);
+                PlayerEconomy.Instance?.AddScavengedIngredient(data);
                 string name = data.ingredientName;
                 if (foundItems.ContainsKey(name))
                     foundItems[name]++;
@@ -77,23 +125,23 @@ public class Dumpster : MonoBehaviour, IInteractable
             foundItems["Junk"] = amount;
         }
 
-        string lootText = "You searched the dumpster and found:\n";
-        if (foundItems.Count > 0)
+        if (Random.value < batteryChance)
         {
-            foreach (var pair in foundItems)
+            var flashlight = player.GetComponent<FlashlightController>();
+            if (flashlight != null && flashlight.BatteryPercent < 0.99f)
             {
-                lootText += $"- {pair.Key} x{pair.Value}\n";
+                flashlight.AddBattery(30f);
+                foundItems["Battery"] = 1;
             }
         }
-        else
-        {
-            lootText = "You searched the dumpster, but found nothing.";
-        }
 
-        DialogueSystem.Instance?.ShowDynamicDialogue("Dumpster", lootText, lootPortrait);
-        
+        var loot = new List<string>();
+        foreach (var pair in foundItems) loot.Add($"{pair.Key} ×{pair.Value}");
+        NotificationManager.Instance?.ShowCustom(loot.Count > 0
+            ? $"Found {string.Join(" · ", loot)}" : "The dumpster is empty.", Color.white);
+
         if (searchParticlePrefab != null)
-            Instantiate(searchParticlePrefab, transform.position, Quaternion.identity);
+            Destroy(Instantiate(searchParticlePrefab, transform.position, Quaternion.identity), 3f);
 
         Debug.Log($"[Dumpster] Нашёл {count} ингредиентов.");
     }

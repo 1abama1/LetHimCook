@@ -2383,31 +2383,11 @@ MonoBehaviour:
   m_Script: {fileID: 11500000, guid: 94f273ca86f899b4e8e8188f0d2006d1, type: 3}
   m_Name: 
   m_EditorClassIdentifier: Assembly-CSharp::PlayerEconomy
-  startingMoney: 100
-  freshIngredientCostPerUnit: 10
   defaultFreshIngredient: {fileID: 11400000, guid: a21130231df0c2f4397f386e7ff476c9, type: 2}
   defaultSpoiledIngredient: {fileID: 11400000, guid: 225d34694fcc05b45a6e5c397c2c7916, type: 2}
   _money: 0
-  _junkLoot: 3
-  inventory:
-  - ingredient: {fileID: 11400000, guid: a21130231df0c2f4397f386e7ff476c9, type: 2}
-    amount: 5
-  - ingredient: {fileID: 11400000, guid: d3db5e5a813c3794baee205b2ec1f103, type: 2}
-    amount: 5
-  - ingredient: {fileID: 11400000, guid: 5b5cccf825ce78340a0b71110f7e7173, type: 2}
-    amount: 5
-  - ingredient: {fileID: 11400000, guid: 225d34694fcc05b45a6e5c397c2c7916, type: 2}
-    amount: 5
-  - ingredient: {fileID: 11400000, guid: eee66a7d94b778041900d0259543b552, type: 2}
-    amount: 5
-  - ingredient: {fileID: 11400000, guid: 2bed5ed9f0a5287499ac689519c7a093, type: 2}
-    amount: 5
-  - ingredient: {fileID: 11400000, guid: 12fa0c733599b6e49bc4f8b93eae4dce, type: 2}
-    amount: 5
-  - ingredient: {fileID: 11400000, guid: 7f69be37ec8d04b4c8100b2de7562441, type: 2}
-    amount: 5
-  - ingredient: {fileID: 11400000, guid: 93199ea49d0bfde43a5ddd45f46329f9, type: 2}
-    amount: 5
+  _junkLoot: 0
+  inventory: []
   onMoneyChanged:
     m_PersistentCalls:
       m_Calls: []
@@ -6817,7 +6797,7 @@ MonoBehaviour:
   obstacleLayer:
     serializedVersion: 2
     m_Bits: 256
-  suspicionBuildTime: 0.5
+  suspicionBuildTime: 1.25
   chaseSpeed: 4
   arrestRange: 0.8
   onCopSpotPlayer:
@@ -6994,10 +6974,6 @@ MonoBehaviour:
   m_Script: {fileID: 11500000, guid: 50e5669787913c34bb97698b6306beb6, type: 3}
   m_Name: 
   m_EditorClassIdentifier: Assembly-CSharp::EndingScreen
-  victoryTitle: JUST IN TIME
-  victoryMessage: You and your bums will be in safe
-  defeatTitle: FRESH MEAT
-  defeatMessage: You wiil be with bums
   titleFontSize: 72
   messageFontSize: 28
   victoryColor: {r: 1, g: 0.85, b: 0.25, a: 1}
@@ -7231,6 +7207,21 @@ MonoBehaviour:
   m_Name: 
   m_EditorClassIdentifier: Assembly-CSharp::AudioManager
   sfxList:
+  - key: step_walk
+    clip: {fileID: 8300000, guid: ebfa8741512c951468d6027aaaa17231, type: 3}
+    volume: 0.32
+    pitchVariance: 1.08
+    loop: 0
+  - key: step_sprint
+    clip: {fileID: 8300000, guid: ebfa8741512c951468d6027aaaa17231, type: 3}
+    volume: 0.48
+    pitchVariance: 1.08
+    loop: 0
+  - key: step_sneak
+    clip: {fileID: 8300000, guid: ebfa8741512c951468d6027aaaa17231, type: 3}
+    volume: 0.16
+    pitchVariance: 1.08
+    loop: 0
   - key: attack
     clip: {fileID: 8300000, guid: e36210d6b7217664e917697af93df20d, type: 3}
     volume: 0.7
@@ -7279,6 +7270,7 @@ MonoBehaviour:
   poolSize: 16
   nightMusic: {fileID: 8300000, guid: 4a7c295cb0fb93248bae91c126f79105, type: 3}
   dayMusic: {fileID: 8300000, guid: c95d248d80908bc4a808064fcd2f03ac, type: 3}
+  alleyAmbience: {fileID: 8300000, guid: 4a7c295cb0fb93248bae91c126f79105, type: 3}
   musicVolume: 0.4
 --- !u!114 &882663138
 MonoBehaviour:
@@ -7318,8 +7310,6 @@ MonoBehaviour:
   m_EditorClassIdentifier: Assembly-CSharp::GameManager
   playerEconomy: {fileID: 320077705}
   currentPhase: 0
-  dayDurationSeconds: 250
-  nightDurationSeconds: 90
   daySpawnPosition: {x: 50.55, y: 0.49183, z: -47.63}
   daySpawnRotation: {x: 0, y: 0, z: 0}
   nightSpawnPosition: {x: 36.678, y: 0.88983, z: -47.76}
@@ -7394,9 +7384,6 @@ MonoBehaviour:
   m_Script: {fileID: 11500000, guid: f913376add79abb429ce922331e248aa, type: 3}
   m_Name: 
   m_EditorClassIdentifier: Assembly-CSharp::DayManager
-  autoAssignRecipe: 0
-  freshIngredientsBudget: 3
-  autoSellJunk: 0
   tutorialPointerPrefab: {fileID: 0}
   onDayStart:
     m_PersistentCalls:
@@ -7420,7 +7407,6 @@ MonoBehaviour:
   - {fileID: 11400000, guid: 727e1bc0df4a5484692aa8704e62a522, type: 2}
   - {fileID: 11400000, guid: dd24fec0f75575e46a2c5b2f49307d2a, type: 2}
   - {fileID: 11400000, guid: e8aadaa7f986332439f403b6ebdc1e62, type: 2}
-  currentRecipe: {fileID: 0}
   onRecipeAssigned:
     m_PersistentCalls:
       m_Calls: []
@@ -7474,12 +7460,6 @@ MonoBehaviour:
   m_Script: {fileID: 11500000, guid: cae49584b6ef2494998e801e680cb0ad, type: 3}
   m_Name: 
   m_EditorClassIdentifier: Assembly-CSharp::StoryManager
-  totalDebt: 1000
-  totalDays: 3
-  backstoryText: "You\u2019re a chef. Chef Tony. One day, your restaurant got some
-    unwanted 'protection' from the mafia. Now you owe them 1000$ if you don't want
-    to kick the bucket, you should give them this money in 3 days. Well... time to
-    go dumpster diving, you budgeting genius.\n\n\n\n\n\n\nPress SPACE to continue"
   globalFont: {fileID: 11400000, guid: dc36b3fdc14f47ebb36fd484a67e268a, type: 2}
   onStoryFinished:
     m_PersistentCalls:
@@ -7548,7 +7528,7 @@ MonoBehaviour:
   m_PrefabInstance: {fileID: 0}
   m_PrefabAsset: {fileID: 0}
   m_GameObject: {fileID: 882663136}
-  m_Enabled: 1
+  m_Enabled: 0
   m_EditorHideFlags: 0
   m_Script: {fileID: 11500000, guid: 4af3a851eb84d28439bd35c38f124190, type: 3}
   m_Name: 
@@ -7683,7 +7663,7 @@ MonoBehaviour:
   obstacleLayer:
     serializedVersion: 2
     m_Bits: 256
-  suspicionBuildTime: 0.5
+  suspicionBuildTime: 1.25
   chaseSpeed: 4
   arrestRange: 0.8
   onCopSpotPlayer:
@@ -10019,7 +9999,7 @@ MonoBehaviour:
   m_Script: {fileID: 11500000, guid: c22a1f405a91d494ab2e8f1ba8772633, type: 3}
   m_Name: 
   m_EditorClassIdentifier: Assembly-CSharp::CookingStation
-  stationName: Cutting Board
+  stationName: boiler
   stationType: 3
   progressBar: {fileID: 0}
   progressBarOffset: {x: 0, y: 1.2, z: 0}
@@ -11837,7 +11817,7 @@ MonoBehaviour:
   m_Script: {fileID: 11500000, guid: c22a1f405a91d494ab2e8f1ba8772633, type: 3}
   m_Name: 
   m_EditorClassIdentifier: Assembly-CSharp::CookingStation
-  stationName: Cutting Board
+  stationName: cutting board
   stationType: 1
   progressBar: {fileID: 0}
   progressBarOffset: {x: 0, y: 1.2, z: 0}
@@ -13703,7 +13683,7 @@ MonoBehaviour:
   m_Script: {fileID: 11500000, guid: c22a1f405a91d494ab2e8f1ba8772633, type: 3}
   m_Name: 
   m_EditorClassIdentifier: Assembly-CSharp::CookingStation
-  stationName: FryPan
+  stationName: fryer
   stationType: 2
   progressBar: {fileID: 0}
   progressBarOffset: {x: 0, y: 1.2, z: 0}
@@ -13762,7 +13742,7 @@ MonoBehaviour:
   m_Script: {fileID: 11500000, guid: c22a1f405a91d494ab2e8f1ba8772633, type: 3}
   m_Name: 
   m_EditorClassIdentifier: Assembly-CSharp::CookingStation
-  stationName: Cutting Board
+  stationName: cutting board
   stationType: 1
   progressBar: {fileID: 0}
   progressBarOffset: {x: 0, y: 1.2, z: 0}
@@ -14815,10 +14795,6 @@ PrefabInstance:
       propertyPath: holdAnchor
       value: 
       objectReference: {fileID: 860051808}
-    - target: {fileID: 9104876178185532314, guid: 523dadb5454150547b87485435f03206, type: 3}
-      propertyPath: ingredientVisualPrefab
-      value: 
-      objectReference: {fileID: 3395049335260978685, guid: f265961c91e838d4a8b805997a4b1f78, type: 3}
     - target: {fileID: 9104876178185532314, guid: 523dadb5454150547b87485435f03206, type: 3}
       propertyPath: interactableLayer.m_Bits
       value: 192

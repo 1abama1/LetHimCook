@@ -1,0 +1,74 @@
+%YAML 1.1
+%TAG !u! tag:unity3d.com,2011:
+--- !u!114 &11400000
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 0}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: e897fb9dbe0a4ebcae1cfdf23a1588dd, type: 3}
+  m_Name: Showcase
+  m_EditorClassIdentifier: Assembly-CSharp::CampaignConfig
+  StartingMoney: 100
+  NightDuration: 35
+  PreparationDuration: 20
+  DayDuration: 120
+  CustomerSpawnRate: 10
+  FirstCustomerDelay: 2
+  MaxCustomers: 3
+  CustomerPatience: 41
+  ArrestFine: 35
+  JunkSalePrice: 8
+  IngredientUnitPrice: 9
+  StartingReputation: 50
+  StartingParanoia: 0
+  StarterStockPerIngredient: 3
+  StoryIngredient: {fileID: 11400000, guid: af2e8cfca606474ca4366a7a7b1c4e6d, type: 2}
+  InspectorModel: {fileID: 100100000, guid: 045308fbf2a943c4bbb4c8320fc5a344, type: 3}
+  InspectorAnimator: {fileID: 9100000, guid: b17182f38c2ee9148b031c957fb3c53a, type: 2}
+  Apparition: {fileID: 21300000, guid: 6bbd32c4356466847b308217649a08df, type: 3}
+  StartingInventory:
+  - {fileID: 11400000, guid: a21130231df0c2f4397f386e7ff476c9, type: 2}
+  - {fileID: 11400000, guid: eee66a7d94b778041900d0259543b552, type: 2}
+  - {fileID: 11400000, guid: 7f69be37ec8d04b4c8100b2de7562441, type: 2}
+  - {fileID: 11400000, guid: 5b5cccf825ce78340a0b71110f7e7173, type: 2}
+  - {fileID: 11400000, guid: 12fa0c733599b6e49bc4f8b93eae4dce, type: 2}
+  StoryEventSchedule:
+  - day: 1
+    eventId: debt
+    title: "NAPLES, EARLY 1950s"
+    body: "Señor P. sets a ledger on the counter. “You have seven days, Angelo Del Cuoco. Bring me ${debt}.”\n\nSearch the alley, then buy provisions when morning comes. Serve from the kitchen window."
+    paranoia: 0
+  - day: 2
+    eventId: shortage
+    title: "DAY 2 · SHORTAGE"
+    body: "Angelo opens an empty crate. “We sell what we can find.”\n\nScavenged food can be cheap and risky. Watch freshness in the cupboard, and sell scrap at the morning market."
+    paranoia: 3
+  - day: 3
+    eventId: consequences
+    title: "DAY 3 · CONSEQUENCES"
+    body: "A customer stops outside the window. “Corbo has been asking what goes into your pans.”\n\nKeep risky food out of sight while he visits. His fines come straight from the till."
+    paranoia: 9
+  - day: 4
+    eventId: turning_point
+    title: "DAY 4 · THE BACK DOOR"
+    body: "There is an argument in the yard. The kitchen light goes out. When it comes back, a sealed parcel rests beside the boiler. Angelo washes his hands.\n\nUse the boiler with empty hands to process the parcel, or leave it alone."
+    paranoia: 18
+  - day: 5
+    eventId: family
+    title: "DAY 5 · FELICIA"
+    body: "Felicia keeps her voice down. “Beatrice asks when you are coming home.” Outside, Corbo is back at the door."
+    paranoia: 10
+  - day: 6
+    eventId: lorenzo
+    title: "DAY 6 · THE EMPTY CHAIR"
+    body: "For a moment the empty chair looks occupied. Lorenzo used to stay until the pans cooled. When Angelo looks again, Beatrice is standing in the doorway. “Will you eat with us tonight?”"
+    paranoia: 12
+  - day: 7
+    eventId: deadline
+    title: "DAY 7 · THE LAST SERVICE"
+    body: "“I will be back when you close,” says Señor P. Angelo turns the sign and listens for the bell at the window."
+    paranoia: 15

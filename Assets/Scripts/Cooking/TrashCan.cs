@@ -45,6 +45,9 @@ public class TrashCan : MonoBehaviour, IInteractable
     }
 
     // ── IInteractable ──────────────────────────────────────────────
+    public bool CanInteract(PlayerController player) => player.HeldIngredient != null || player.HeldPlate?.Contents.Count > 0;
+    public string Prompt(PlayerController player) => "E  Discard food";
+
     public void Interact(PlayerController player)
     {
         bool didTrash = false;
@@ -60,11 +63,9 @@ public class TrashCan : MonoBehaviour, IInteractable
         else if (player.HeldPlate != null)
         {
             Plate plate = player.HeldPlate;
-            if (plate.ingredients.Count > 0)
+            if (plate.Contents.Count > 0)
             {
-                string contents = string.Join(", ", plate.ingredients.ConvertAll(i => i.ingredientName));
                 plate.Clear();
-                Debug.Log($"[TrashCan] Тарелка очищена: [{contents}]");
                 didTrash = true;
             }
             else

@@ -16,6 +16,7 @@ public class RestaurantReputation : MonoBehaviour
     {
         if (Instance != null && Instance != this) { Destroy(gameObject); return; }
         Instance = this;
+        reputation = CampaignConfig.Active.StartingReputation;
     }
 
     void Start()
@@ -32,16 +33,10 @@ public class RestaurantReputation : MonoBehaviour
         reputation = Mathf.Clamp(reputation + amount, 0, 100);
         onReputationChanged?.Invoke(reputation);
 
-        if (reputation <= 0)
-        {
-            TriggerGameOver();
-        }
     }
 
-    void TriggerGameOver()
+    void OnDestroy()
     {
-        Debug.Log("Game Over! Репутация упала до 0.");
-        onGameOver?.Invoke();
-        // Здесь можно добавить вызов UI-экрана Game Over
+        if (Instance == this) Instance = null;
     }
 }

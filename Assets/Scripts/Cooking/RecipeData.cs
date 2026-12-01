@@ -9,7 +9,7 @@ public class RecipeData : ScriptableObject
     public string[] requiredIngredientNames;
 
     public int basePayment = 20;
-    public int spoiledBonusPayment = 5;
+    public string Id => name;
 
     [Range(0, 100)] public int clientSatisfactionFresh   = 90;
     [Range(0, 100)] public int clientSatisfactionSpoiled = 40;

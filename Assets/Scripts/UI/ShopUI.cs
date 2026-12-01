@@ -26,6 +26,11 @@ public class ShopUI : MonoBehaviour
     private TMP_Text _emptyInventoryLabel;
 
     private bool _isShopping;
+    private bool _shopRoutineRunning;
+    private TMP_Text _status;
+    private Button _continueButton;
+    private Button _quantityButton;
+    private int _quantity = 1;
     public bool IsShopping => _isShopping;
     private readonly List<IngredientData> _purchasableIngredients = new List<IngredientData>();
     private readonly HashSet<string> _scannedNames = new HashSet<string>();
@@ -90,7 +95,6 @@ public class ShopUI : MonoBehaviour
         }
 
         Instance = this;
-        DontDestroyOnLoad(gameObject);
 
         BuildUI();
         _root.SetActive(false);
@@ -110,74 +114,48 @@ public class ShopUI : MonoBehaviour
             }
         }
 
-        // 1. Resources search (All ingredients in Assets/Resources/Ingredients)
-        var loaded = Resources.LoadAll<IngredientData>("Ingredients");
-        foreach (var ing in loaded)
-            TryAdd(ing);
-
-        // Fallback: also search root Resources or subfolders
-        var loadedAll = Resources.LoadAll<IngredientData>("");
-        foreach (var ing in loadedAll)
-            TryAdd(ing);
-
-        // 2. Dumpsters search
-        var dumpsters = FindObjectsByType<Dumpster>(FindObjectsSortMode.None);
-        foreach (var d in dumpsters)
-        {
-            if (d == null) continue;
-            if (d.freshIngredientPool != null)
-            {
-                foreach (var ing in d.freshIngredientPool)
-                    TryAdd(ing);
-            }
-        }
-
-        // 3. Homeless search
-        var homeless = FindObjectsByType<HomelessNPC>(FindObjectsSortMode.None);
-        foreach (var h in homeless)
-        {
-            if (h == null) continue;
-            if (h.ingredientLoot != null)
-            {
-                foreach (var ing in h.ingredientLoot)
-                    TryAdd(ing);
-            }
-            if (h.bonusKillLoot != null)
-            {
-                foreach (var ing in h.bonusKillLoot)
-                    TryAdd(ing);
-            }
-        }
-
-        // 4. PlayerEconomy search (in case any fresh ingredients are already in inventory or defaults)
-        if (PlayerEconomy.Instance != null)
-        {
-            TryAdd(PlayerEconomy.Instance.defaultFreshIngredient);
-            if (PlayerEconomy.Instance.inventory != null)
-            {
-                foreach (var stack in PlayerEconomy.Instance.inventory)
-                {
-                    if (stack != null && stack.ingredient != null)
-                        TryAdd(stack.ingredient);
-                }
-            }
-        }
+        foreach (var ingredient in CampaignConfig.Active.StartingInventory) TryAdd(ingredient);
 
         // Sort alphabetically to keep layout consistent
         _purchasableIngredients.Sort((a, b) => a.ingredientName.CompareTo(b.ingredientName));
         Debug.Log($"[ShopUI] ScanForIngredients found {_purchasableIngredients.Count} fresh items for sale.");
     }
 
+    void OnDestroy()
+    {
+        ModalPause.Release(this);
+        if (Instance == this) Instance = null;
+    }
+
+    void Update()
+    {
+        var keyboard = UnityEngine.InputSystem.Keyboard.current;
+        if (keyboard == null) return;
+        if (_isShopping && keyboard.escapeKey.wasPressedThisFrame)
+        {
+            OnContinuePressed();
+            return;
+        }
+        if (!_shopRoutineRunning && keyboard.bKey.wasPressedThisFrame && !ModalPause.WasBlockedThisFrame
+            && GameManager.Instance?.IsWorldAvailable == true && GameManager.Instance.currentPhase == GamePhase.Day)
+            StartCoroutine(ShowShopCoroutine());
+    }
+
     public IEnumerator ShowShopCoroutine()
     {
+        if (_shopRoutineRunning) yield break;
+        _shopRoutineRunning = true;
         _isShopping = true;
-        Time.timeScale = 0f;
+        _quantity = 1;
+        _status.text = "";
+        ModalPause.Acquire(this);
 
         EnsureEventSystem();
         ScanForIngredients();
 
         _root.SetActive(true);
         RefreshUI();
+        EventSystem.current?.SetSelectedGameObject(_continueButton.gameObject);
 
         // Perform layout rebuild once upon opening
         Canvas.ForceUpdateCanvases();
@@ -195,7 +173,8 @@ public class ShopUI : MonoBehaviour
 
         yield return AnimateShop(false);
         _root.SetActive(false);
-        Time.timeScale = 1f;
+        _shopRoutineRunning = false;
+        ModalPause.Release(this);
     }
 
     public void OnContinuePressed()
@@ -208,7 +187,7 @@ public class ShopUI : MonoBehaviour
 
     public void OnSellJunkPressed()
     {
-        if (PlayerEconomy.Instance != null && PlayerEconomy.Instance.JunkLoot > 0)
+        if (_isShopping && PlayerEconomy.Instance != null && PlayerEconomy.Instance.JunkLoot > 0)
         {
             int amount = PlayerEconomy.Instance.JunkLoot;
             PlayerEconomy.Instance.SellJunkLoot();
@@ -220,27 +199,19 @@ public class ShopUI : MonoBehaviour
 
     public void BuyIngredient(IngredientData ingredient)
     {
-        if (PlayerEconomy.Instance == null || ingredient == null) return;
-
-        int cost = PlayerEconomy.Instance.freshIngredientCostPerUnit;
-        if (PlayerEconomy.Instance.Money >= cost)
+        var economy = PlayerEconomy.Instance;
+        if (!_isShopping || economy == null || ingredient == null || !_purchasableIngredients.Contains(ingredient)) return;
+        int unitPrice = economy.freshIngredientCostPerUnit;
+        if (!economy.BuyIngredient(ingredient, _quantity, unitPrice))
         {
-            bool success = PlayerEconomy.Instance.BuySingleIngredient(ingredient, cost);
-            if (success)
-            {
-                AudioManager.Instance?.Play("buy_ingredients");
-                RefreshUI();
-                Debug.Log($"[ShopUI] Purchased 1x {ingredient.ingredientName} for ${cost}");
-            }
-            else
-            {
-                AudioManager.Instance?.Play("error");
-            }
-        }
-        else
-        {
+            _status.text = "Not enough cash.";
             AudioManager.Instance?.Play("error");
+            return;
         }
+        StoryManager.Instance?.RecordPurchase();
+        _status.text = $"Bought {_quantity} × {ingredient.ingredientName} for "+(char)36+(_quantity * unitPrice);
+        AudioManager.Instance?.Play("buy_ingredients");
+        RefreshUI();
     }
 
     private void RefreshUI()
@@ -249,7 +220,7 @@ public class ShopUI : MonoBehaviour
 
         int money = PlayerEconomy.Instance.Money;
         int junkCount = PlayerEconomy.Instance.JunkLoot;
-        int junkValue = junkCount * 3;
+        int junkValue = junkCount * CampaignConfig.Active.JunkSalePrice;
 
         _moneyLabel.text = $"<color=#{ToHex(Gold)}>${money}</color>";
         _junkLabel.text = $"{junkCount}";
@@ -267,7 +238,8 @@ public class ShopUI : MonoBehaviour
             Hex("2A3136FF")
         );
 
-        int cost = PlayerEconomy.Instance.freshIngredientCostPerUnit;
+        int cost = PlayerEconomy.Instance.freshIngredientCostPerUnit * _quantity;
+        _quantityButton.GetComponentInChildren<TMP_Text>().text = $"Quantity ×{_quantity}";
 
         // 1. Update Market Cards from pool
         for (int i = 0; i < _purchasableIngredients.Count; i++)
@@ -313,7 +285,7 @@ public class ShopUI : MonoBehaviour
                     view = CreateInventoryCardView();
                     _inventoryCardPool.Add(view);
                 }
-                BindInventoryCard(view, stack.ingredient, stack.amount);
+                BindInventoryCard(view, stack);
                 invIdx++;
             }
         }
@@ -461,7 +433,7 @@ public class ShopUI : MonoBehaviour
         view.priceTmp.text = $"${cost}";
         view.priceTmp.color = canAfford ? Gold : Red;
 
-        view.button.interactable = canAfford;
+        view.button.interactable = _isShopping;
         view.buyImg.color = canAfford ? GreenDark : Hex("39444AFF");
         if (view.buyOutline != null)
             view.buyOutline.effectColor = canAfford ? Hex("4FE6A4AA") : Hex("56616899");
@@ -561,14 +533,18 @@ public class ShopUI : MonoBehaviour
         return view;
     }
 
-    private void BindInventoryCard(InventoryCardView view, IngredientData ingredient, int count)
+    private void BindInventoryCard(InventoryCardView view, IngredientStack stack)
     {
-        Color stateColor = ingredient.IsSafe ? Green : Red;
+        var ingredient = stack.ingredient;
+        var portion = stack.Portion;
+        int count = stack.amount;
+        bool safe = !portion.IsUnsafe;
+        Color stateColor = safe ? Green : Red;
 
         view.card.name = "InvCard_" + ingredient.ingredientName;
-        view.cardImg.color = ingredient.IsSafe ? Hex("172821FF") : Hex("2B1B1DFF");
+        view.cardImg.color = safe ? Hex("172821FF") : Hex("2B1B1DFF");
         if (view.cardOutline != null)
-            view.cardOutline.effectColor = ingredient.IsSafe ? Hex("2A5C45FF") : Hex("613A3AFF");
+            view.cardOutline.effectColor = safe ? Hex("2A5C45FF") : Hex("613A3AFF");
 
         view.accentImg.color = stateColor;
 
@@ -584,7 +560,7 @@ public class ShopUI : MonoBehaviour
         }
 
         view.nameTmp.text = ingredient.ingredientName;
-        view.typeTmp.text = ingredient.IsSafe ? "FRESH" : "SPOILED";
+        view.typeTmp.text = $"{portion.freshness}% {(safe ? "SAFE" : "RISKY")}";
         view.typeTmp.color = stateColor;
         view.cntTmp.text = $"x{count}";
 
@@ -594,7 +570,7 @@ public class ShopUI : MonoBehaviour
     private void BuildUI()
     {
         GameObject canvasGo = new GameObject("[ShopCanvas]");
-        DontDestroyOnLoad(canvasGo);
+        canvasGo.transform.SetParent(transform, false);
 
         _canvas = canvasGo.AddComponent<Canvas>();
         _canvas.renderMode = RenderMode.ScreenSpaceOverlay;
@@ -879,17 +855,6 @@ public class ShopUI : MonoBehaviour
         footerImg.color = Hex("0D1418FF");
         footerImg.raycastTarget = false;
 
-        TMP_Text footerHint = CreateText(
-            "FooterHint",
-            footer.transform,
-            "Shopping pauses the game. Review your stock before continuing.",
-            11f,
-            TextMuted,
-            TextAlignmentOptions.Left,
-            new Vector2(0.03f, 0.18f),
-            new Vector2(0.59f, 0.82f)
-        );
-
         GameObject contGo = CreateRect("ContinueBtn", footer.transform,
             new Vector2(0.67f, 0.18f), new Vector2(0.965f, 0.82f));
         Image contImg = contGo.AddComponent<Image>();
@@ -898,7 +863,23 @@ public class ShopUI : MonoBehaviour
 
         Button contBtn = contGo.AddComponent<Button>();
         contBtn.targetGraphic = contImg;
+        _continueButton = contBtn;
         contBtn.onClick.AddListener(OnContinuePressed);
+        var quantity = CreateRect("Quantity", footer.transform, new Vector2(0f, 0.5f), new Vector2(0f, 0.5f));
+        var quantityRect = quantity.GetComponent<RectTransform>();
+        quantityRect.anchoredPosition = new Vector2(130f, 0f);
+        quantityRect.sizeDelta = new Vector2(220f, 44f);
+        var quantityImage = quantity.AddComponent<Image>();
+        quantityImage.color = PanelBgSoft;
+        _quantityButton = quantity.AddComponent<Button>();
+        _quantityButton.targetGraphic = quantityImage;
+        _quantityButton.onClick.AddListener(() =>
+        {
+            _quantity = _quantity == 5 ? 1 : _quantity + 1;
+            RefreshUI();
+        });
+        _status = MakeFooterText(footer.transform, "Purchase status", new Vector2(0f, 0f), new Vector2(410f, 44f));
+        MakeFooterText(quantity.transform, "Quantity label", Vector2.zero, quantityRect.sizeDelta);
         ConfigureButtonColors(
             contBtn,
             GreenDark,
@@ -910,7 +891,7 @@ public class ShopUI : MonoBehaviour
         TMP_Text cntTxt = CreateText(
             "Txt",
             contGo.transform,
-            "START NEXT DAY   >",
+            "RETURN TO KITCHEN",
             15f,
             Color.white,
             TextAlignmentOptions.Center,
@@ -1125,6 +1106,20 @@ public class ShopUI : MonoBehaviour
         colors.colorMultiplier = 1f;
         colors.fadeDuration = 0.08f;
         button.colors = colors;
+    }
+
+    private TMP_Text MakeFooterText(Transform parent, string name, Vector2 position, Vector2 size)
+    {
+        var root = new GameObject(name, typeof(RectTransform));
+        root.transform.SetParent(parent, false);
+        var text = root.AddComponent<TextMeshProUGUI>();
+        StoryManager.ApplyFont(text);
+        text.rectTransform.anchoredPosition = position;
+        text.rectTransform.sizeDelta = size;
+        text.alignment = TextAlignmentOptions.Center;
+        text.fontSize = 22f;
+        text.raycastTarget = false;
+        return text;
     }
 
     private static void EnsureEventSystem()

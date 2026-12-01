@@ -15,6 +15,7 @@ MonoBehaviour:
   ingredientName: Bun
   sprite: {fileID: 184335729, guid: d1315c2a125e9ed45af819ed1b4e758c, type: 3}
   rotLevel: 85
+  initialContamination: 45
   cookedVersion: {fileID: 0}
   requiredProcess: 0
   baseValue: 2

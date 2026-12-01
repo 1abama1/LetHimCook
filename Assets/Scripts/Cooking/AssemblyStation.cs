@@ -18,6 +18,8 @@ public class AssemblyStation : MonoBehaviour, IInteractable
     public Plate PlateOnStation { get; private set; }
 
     // ── IInteractable ──────────────────────────────────────
+    public string Prompt(PlayerController player) => "E  Use assembly table";
+
     public void Interact(PlayerController player)
     {
         // ── Игрок держит тарелку ──────────────────────────
@@ -37,7 +39,7 @@ public class AssemblyStation : MonoBehaviour, IInteractable
         {
             if (PlateOnStation != null)
             {
-                PlateOnStation.TryAddIngredient(player.TakeIngredient());
+                if (PlateOnStation.TryAddIngredient(player.HeldPortion)) player.TakePortion();
             }
             else
             {

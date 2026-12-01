@@ -30,6 +30,9 @@ public class ClientSpawner : MonoBehaviour
     private float _spawnTimer;
     private float _cleanupTimer = 1.5f;
     private bool _isDayPhase;
+    private int _orderSequence;
+    private readonly List<ClientNPC> _spawnedClients = new();
+    public ClientNPC WindowCustomer => _queue.Count > 0 && _queue[0] != null && _queue[0].IsAtWindow ? _queue[0] : null;
 
     // ──────────────────────────────────────────────────────────────
     void Start()
@@ -38,7 +41,7 @@ public class ClientSpawner : MonoBehaviour
         {
             GameManager.Instance.onDayBegin.AddListener(OnDayBegin);
             GameManager.Instance.onNightBegin.AddListener(OnNightBegin);
-            _isDayPhase = GameManager.Instance.currentPhase == GamePhase.Day;
+            _isDayPhase = GameManager.Instance.State == CampaignState.RestaurantOpen;
         }
         _spawnTimer = spawnInterval;
     }
@@ -55,13 +58,16 @@ public class ClientSpawner : MonoBehaviour
             CleanDeadClients();
         }
 
-        if (_queue.Count >= maxClients) return;
+        if (_queue.Count >= CampaignConfig.Active.MaxCustomers) return;
 
         _spawnTimer -= Time.deltaTime;
         if (_spawnTimer <= 0f)
         {
             SpawnClient();
-            _spawnTimer = spawnInterval;
+            float reputation = RestaurantReputation.Instance != null ? RestaurantReputation.Instance.reputation : 50f;
+            float difficulty = CampaignConfig.Active.Difficulty(GameManager.Instance?.Day ?? 1);
+            _spawnTimer = CampaignConfig.Active.CustomerSpawnRate
+                * Mathf.Lerp(1.2f, 0.85f, reputation / 100f) * Mathf.Lerp(1.1f, 0.82f, difficulty);
         }
     }
 
@@ -83,7 +89,9 @@ public class ClientSpawner : MonoBehaviour
     // ──────────────────────────────────────────────────────────────
     void SpawnClient()
     {
-        if (clientPrefabs == null || clientPrefabs.Count == 0 || spawnPoint == null) return;
+        if (clientPrefabs == null || clientPrefabs.Count == 0 || spawnPoint == null || windowPoint == null || exitPoint == null) return;
+        var recipe = RecipeManager.Instance?.SelectOrder(_orderSequence);
+        if (recipe == null) return;
 
         // Выбираем случайный префаб из списка
         GameObject prefab = clientPrefabs[Random.Range(0, clientPrefabs.Count)];
@@ -95,7 +103,10 @@ public class ClientSpawner : MonoBehaviour
         ClientNPC npc = go.GetComponent<ClientNPC>();
         if (npc == null) { Destroy(go); return; }
 
-        npc.Init(this);
+        float difficulty = CampaignConfig.Active.Difficulty(GameManager.Instance?.Day ?? 1);
+        npc.Init(this, ++_orderSequence, recipe, CampaignConfig.Active.CustomerPatience - difficulty * 9f);
+        _spawnedClients.RemoveAll(client => client == null);
+        _spawnedClients.Add(npc);
         _queue.Add(npc);
         RefreshQueuePositions();
 
@@ -145,15 +156,30 @@ public class ClientSpawner : MonoBehaviour
     public Transform WindowPoint => windowPoint;
     public Transform ExitPoint   => exitPoint;
 
+#if UNITY_EDITOR || DEVELOPMENT_BUILD
+    public void DebugSpawn()
+    {
+        if (_isDayPhase && _queue.Count < CampaignConfig.Active.MaxCustomers) SpawnClient();
+    }
+#endif
+
     public void ClearQueue()
     {
+        _isDayPhase = false;
         _queue.Clear();
+        foreach (var client in _spawnedClients)
+        {
+            if (client == null) continue;
+            client.gameObject.SetActive(false);
+            Destroy(client.gameObject);
+        }
+        _spawnedClients.Clear();
     }
 
     void OnDayBegin()
     {
         _isDayPhase = true;
-        _spawnTimer = spawnInterval;
+        _spawnTimer = CampaignConfig.Active.FirstCustomerDelay;
     }
 
     void OnNightBegin()

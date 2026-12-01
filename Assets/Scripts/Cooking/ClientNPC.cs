@@ -35,6 +35,7 @@ public class ClientNPC : MonoBehaviour
         WaitingInQueue,
         WalkingToWindow,
         AtWindow,
+        Reacting,
         WalkingToExit,
         Done
     }
@@ -43,6 +44,9 @@ public class ClientNPC : MonoBehaviour
     private Vector3       _queueTarget;
     private float         _currentPatience;
     private bool          _isServed;
+    private bool          _wrongDishReported;
+    private float         _reactionRemaining;
+    public long OrderId { get; private set; }
     private ClientSpawner _spawner;
     private Animator      _animator;
     private bool          _lastIsWalking;
@@ -58,16 +62,13 @@ public class ClientNPC : MonoBehaviour
     private Camera     _mainCamera;
 
     // ── Init ───────────────────────────────────────────────────────
-    public void Init(ClientSpawner spawner)
+    public void Init(ClientSpawner spawner, long orderId, RecipeData recipe, float patience)
     {
-        _spawner  = spawner;
+        _spawner = spawner;
+        OrderId = orderId;
         _animator = GetComponentInChildren<Animator>();
-
-        if (RecipeManager.Instance != null && RecipeManager.Instance.allRecipes.Count > 0)
-        {
-            int idx = Random.Range(0, RecipeManager.Instance.allRecipes.Count);
-            wantedRecipe = RecipeManager.Instance.allRecipes[idx];
-        }
+        wantedRecipe = recipe;
+        patienceTime = patience;
 
         _currentPatience = patienceTime;
         _mainCamera      = Camera.main;
@@ -282,6 +283,11 @@ public class ClientNPC : MonoBehaviour
                 TickPatience();
                 break;
 
+            case State.Reacting:
+                _reactionRemaining -= Time.deltaTime;
+                if (_reactionRemaining <= 0f) LeaveWindow();
+                break;
+
             case State.WalkingToExit:
                 if (_spawner == null) break;
                 Vector3 exitPos = _spawner.ExitPoint.position;
@@ -372,44 +378,45 @@ public class ClientNPC : MonoBehaviour
     public RecipeData WantedRecipe    => wantedRecipe;
     public bool       IsAtWindow      => _state == State.AtWindow;
 
-    public void ReceiveDish(RecipeData cookedRecipe, bool usedSpoiled)
+    public bool CanReceive(long orderId) => orderId == OrderId && OrderId > 0
+        && isActiveAndEnabled && _state == State.AtWindow && !_isServed && _currentPatience > 0f;
+
+    public void RecordWrongDish()
     {
-        if (_state != State.AtWindow || _isServed) return;
-        if (cookedRecipe != wantedRecipe) return;
-
-        _isServed = true;
-        HideUI();
-
-        if (usedSpoiled)
-        {
-            DialogueSystem.Instance?.StartDialogue("client_complaint", this, null);
-            RestaurantReputation.Instance?.ChangeReputation(-15f);
-        }
-        else
-        {
-            RestaurantReputation.Instance?.ChangeReputation(5f);
-        }
-
-        LeaveHappy();
+        if (_wrongDishReported) return;
+        _wrongDishReported = true;
+        RestaurantReputation.Instance?.ChangeReputation(-3f);
     }
 
-    // ── Leave methods ──────────────────────────────────────────────
-    void LeaveHappy()
+    public void CommitService() => _isServed = true;
+
+    public void ReactToService(bool sick, bool unsafeFood)
     {
-        _state = State.WalkingToExit;
-        HideUI();
-        _spawner?.OnClientLeft(this);
+        _state = State.Reacting;
+        _reactionRemaining = sick ? 1.4f : 0.45f;
+        _patienceSliderGO?.SetActive(false);
+        if (!sick && !unsafeFood) _orderBubbleGO?.SetActive(false);
+        else
+        {
+            var label = _orderBubbleGO?.GetComponentInChildren<TMP_Text>();
+            if (label != null) label.text = sick ? "I feel ill..." : "This tastes off.";
+            AudioManager.Instance?.Play("order_fail");
+        }
     }
 
     void LeaveAngry()
     {
         if (_isServed) return;
         _isServed = true;
-
         onClientAngry?.Invoke();
-        PlayerEconomy.Instance?.SpendMoney(10);
-        RestaurantReputation.Instance?.ChangeReputation(-10f);
+        RestaurantReputation.Instance?.ChangeReputation(-4f);
+        RecipeManager.Instance?.AssignRecipe(null);
+        NotificationManager.Instance?.ShowCustom("A customer left the window.", Color.yellow);
+        LeaveWindow();
+    }
 
+    void LeaveWindow()
+    {
         _state = State.WalkingToExit;
         HideUI();
         _spawner?.OnClientLeft(this);

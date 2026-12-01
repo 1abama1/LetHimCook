@@ -30,10 +30,16 @@ public class DialogueSystem : MonoBehaviour
 
     public void StartDialogue(string nodeId, MonoBehaviour npc, PlayerController player)
     {
+        if (_isActive || ModalPause.IsPaused) return;
         DialogueNode node = FindNode(nodeId);
-        if (node == null) return;
+        if (node == null)
+        {
+            NotificationManager.Instance?.ShowCustom("There is nothing more to say.", Color.white);
+            return;
+        }
 
         _isActive         = true;
+        ModalPause.Acquire(this);
         _currentNPC       = npc;
         _currentPlayer    = player;
 
@@ -44,6 +50,8 @@ public class DialogueSystem : MonoBehaviour
 
     public void ShowDynamicDialogue(string title, string text, Sprite portrait = null)
     {
+        if (_isActive || ModalPause.IsPaused) return;
+        ModalPause.Acquire(this);
         DialogueNode node = new DialogueNode();
         node.id = "dynamic";
         
@@ -54,7 +62,7 @@ public class DialogueSystem : MonoBehaviour
         node.lines.Add(line);
 
         DialogueChoice choice = new DialogueChoice();
-        choice.buttonLabel = "Take";
+        choice.buttonLabel = "Continue";
         choice.nextDialogueId = ""; // Закроет диалог
         node.choices.Add(choice);
 
@@ -86,12 +94,14 @@ public class DialogueSystem : MonoBehaviour
 
     IEnumerator AutoAdvance(float delay)
     {
-        yield return new WaitForSeconds(delay + autoAdvanceDelay);
+        yield return new WaitForSecondsRealtime(delay + autoAdvanceDelay);
         AdvanceLine();
     }
 
     public void AdvanceLine()
     {
+        if (!_isActive || _currentNode == null) return;
+        StopAllCoroutines();
         _currentLineIndex++;
         if (_currentLineIndex < _currentNode.lines.Count)
             ShowCurrentLine();
@@ -176,19 +186,29 @@ public class DialogueSystem : MonoBehaviour
 
     void EndDialogue()
     {
+        if (!_isActive) return;
+        StopAllCoroutines();
+        ModalPause.Release(this);
         _isActive = false;
         if (_currentPlayer != null) _currentPlayer.SetDialogueLock(false);
+        _currentPlayer = null;
         _currentNPC  = null;
         _currentNode = null;
         _validChoices.Clear();
         onDialogueEnd?.Invoke();
     }
 
+    void OnDestroy()
+    {
+        ModalPause.Release(this);
+        if (Instance == this) Instance = null;
+    }
+
     DialogueNode FindNode(string id)
     {
         foreach (var asset in dialogueAssets)
         {
-            DialogueNode node = asset.GetNode(id);
+            DialogueNode node = asset != null ? asset.GetNode(id) : null;
             if (node != null) return node;
         }
 
@@ -202,7 +222,7 @@ public class DialogueSystem : MonoBehaviour
         {
             var allIds = new System.Text.StringBuilder();
             foreach (var asset in dialogueAssets)
-                foreach (var node in asset.nodes)
+                foreach (var node in asset != null ? asset.nodes : new List<DialogueNode>())
                     allIds.Append(node.id).Append(", ");
 
             Debug.LogWarning($"[DialogueSystem] Узел с ID \"{id}\" не найден! " +

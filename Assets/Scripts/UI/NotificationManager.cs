@@ -48,6 +48,7 @@ public class NotificationManager : MonoBehaviour
 
     void OnDestroy()
     {
+        if (Instance == this) Instance = null;
         if (_economy != null)
         {
             _economy.onMoneyChanged.RemoveListener(OnMoneyChanged);
@@ -83,15 +84,15 @@ public class NotificationManager : MonoBehaviour
         switch (type)
         {
             case ResourceType.FreshIngredient:
-                resourceName = "Fresh Meat";
+                resourceName = "Safe stock";
                 textColor = new Color(0.3f, 0.75f, 1f); // Голубой
                 break;
             case ResourceType.SpoiledIngredient:
-                resourceName = "Spoiled Meat";
+                resourceName = "Risky stock";
                 textColor = new Color(0.7f, 0.5f, 0.3f); // Коричневый
                 break;
             case ResourceType.JunkLoot:
-                resourceName = "Valuable Junk";
+                resourceName = "Salvage";
                 textColor = new Color(0.95f, 0.8f, 0.2f); // Золотой
                 break;
         }

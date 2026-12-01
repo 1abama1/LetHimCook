@@ -70,7 +70,7 @@ public sealed class MainMenuSettingsPanel : MonoBehaviour
         Group.interactable = false;
         Group.blocksRaycasts = false;
 
-        RectTransform card = CreateRect("SettingsCard", transform, new Vector2(640f, 650f), Vector2.zero);
+        RectTransform card = CreateRect("SettingsCard", transform, new Vector2(640f, 950f), Vector2.zero);
         Image cardImage = card.gameObject.AddComponent<Image>();
         cardImage.color = CardColor;
 
@@ -79,58 +79,67 @@ public sealed class MainMenuSettingsPanel : MonoBehaviour
         outline.effectDistance = new Vector2(2f, -2f);
         outline.useGraphicAlpha = true;
 
-        RectTransform accent = CreateRect("Accent", card, new Vector2(5f, 590f), new Vector2(-302f, 0f));
+        RectTransform accent = CreateRect("Accent", card, new Vector2(5f, 900f), new Vector2(-302f, 0f));
         Image accentImage = accent.gameObject.AddComponent<Image>();
         accentImage.color = AccentColor;
         accentImage.raycastTarget = false;
 
-        TMP_Text eyebrow = CreateText(
-            "Eyebrow",
-            card,
-            "SYSTEM / CONFIGURATION",
-            13f,
-            MutedTextColor,
-            TextAlignmentOptions.MidlineLeft,
-            new Vector2(510f, 28f),
-            new Vector2(-20f, 274f));
-        eyebrow.characterSpacing = 3f;
-
-        TMP_Text title = CreateText(
-            "Title",
-            card,
-            "SETTINGS",
-            38f,
-            MainTextColor,
-            TextAlignmentOptions.MidlineLeft,
-            new Vector2(510f, 58f),
-            new Vector2(-20f, 232f));
+        TMP_Text title = CreateText("Title", card, "SETTINGS", 38f, MainTextColor,
+            TextAlignmentOptions.MidlineLeft, new Vector2(510f, 55f), new Vector2(-20f, 412f));
         title.fontStyle = FontStyles.Bold;
-        title.characterSpacing = 5f;
 
-        TMP_Text subtitle = CreateText(
-            "Subtitle",
-            card,
-            "Changes are saved automatically",
-            14f,
-            MutedTextColor,
-            TextAlignmentOptions.MidlineLeft,
-            new Vector2(510f, 28f),
-            new Vector2(-20f, 192f));
+        CreateSectionLabel(card, "AUDIO", 365f);
+        MusicSlider = CreateSliderRow(card, "MUSIC", 322f, out musicValueText);
+        masterSlider = CreateSliderRow(card, "MASTER", 272f, out masterValueText);
+        AddPreferenceSlider(card, "EFFECTS", 222f, "SfxVolume", 1f, value => AudioManager.Instance?.SetSfxVolume(value));
+        AddPreferenceSlider(card, "AMBIENCE", 172f, "AmbienceVolume", 0.6f, value => AudioManager.Instance?.SetAmbienceVolume(value));
 
-        CreateDivider(card, 158f);
+        CreateDivider(card, 136f);
+        CreateSectionLabel(card, "DISPLAY", 111f);
+        CreateResolutionRow(card, 68f);
+        fullscreenButton = CreateToggleRow(card, "FULLSCREEN", 18f, out fullscreenValueText);
+        vSyncButton = CreateToggleRow(card, "V-SYNC", -32f, out vSyncValueText);
+        var qualityButton = CreateToggleRow(card, "GRAPHICS", -82f, out var qualityValue);
+        int quality = Mathf.Clamp(PlayerPrefs.GetInt("GraphicsPreset", 2), 0, 2);
+        void ApplyQuality()
+        {
+            QualitySettings.SetQualityLevel(quality == 0 ? 0 : QualitySettings.names.Length - 1, true);
+            QualitySettings.shadows = quality == 0 ? ShadowQuality.Disable : ShadowQuality.All;
+            QualitySettings.shadowDistance = quality == 2 ? 50f : 22f;
+            qualityValue.text = quality == 0 ? "LOW" : quality == 1 ? "MEDIUM" : "HIGH";
+        }
+        ApplyQuality();
+        qualityButton.onClick.AddListener(() =>
+        {
+            quality = (quality + 1) % 3;
+            PlayerPrefs.SetInt("GraphicsPreset", quality);
+            PlayerPrefs.Save();
+            ApplyQuality();
+            QualitySettings.vSyncCount = PlayerPrefs.GetInt(VSyncKey, 1);
+        });
 
-        CreateSectionLabel(card, "AUDIO", 130f);
-        MusicSlider = CreateSliderRow(card, "MUSIC", 86f, out musicValueText);
-        masterSlider = CreateSliderRow(card, "MASTER", 22f, out masterValueText);
+        CreateDivider(card, -118f);
+        CreateSectionLabel(card, "ACCESSIBILITY", -145f);
+        AddPreferenceSlider(card, "HORROR FX", -190f, "HorrorIntensity", 1f, null);
+        AddPreferenceSlider(card, "CAMERA SHAKE", -240f, "CameraShake", 0.4f, null);
 
-        CreateDivider(card, -22f);
+        if (GameManager.Instance == null)
+        {
+            var campaignButton = CreateToggleRow(card, "CAMPAIGN", -300f, out var campaignValue);
+            void RefreshCampaign() => campaignValue.text = PlayerPrefs.GetInt("StandardCampaign", 0) == 1 ? "STANDARD" : "SHOWCASE";
+            RefreshCampaign();
+            campaignButton.onClick.AddListener(() =>
+            {
+                PlayerPrefs.SetInt("StandardCampaign", 1 - PlayerPrefs.GetInt("StandardCampaign", 0));
+                PlayerPrefs.Save();
+                RefreshCampaign();
+            });
+        }
 
-        CreateSectionLabel(card, "DISPLAY", -52f);
-        CreateResolutionRow(card, -100f);
-        fullscreenButton = CreateToggleRow(card, "FULLSCREEN", -164f, out fullscreenValueText);
-        vSyncButton = CreateToggleRow(card, "V-SYNC", -224f, out vSyncValueText);
+        CreateText("Controls", card, "WASD move · Shift sprint · Ctrl crouch · E use · F hide · G light\nTab inventory · R recipes · B market · Esc pause",
+            13f, MutedTextColor, TextAlignmentOptions.Center, new Vector2(560f, 55f), new Vector2(0f, -363f));
 
-        BackButton = CreateButton(card, "BackButton", "BACK", new Vector2(220f, 46f), new Vector2(-150f, -286f), TextAlignmentOptions.MidlineLeft);
+        BackButton = CreateButton(card, "BackButton", "BACK", new Vector2(220f, 46f), new Vector2(-150f, -427f), TextAlignmentOptions.MidlineLeft);
         BackButton.GetComponentInChildren<TMP_Text>().margin = new Vector4(18f, 0f, 8f, 0f);
 
         TMP_Text hint = CreateText(
@@ -141,12 +150,28 @@ public sealed class MainMenuSettingsPanel : MonoBehaviour
             MutedTextColor,
             TextAlignmentOptions.MidlineRight,
             new Vector2(230f, 30f),
-            new Vector2(155f, -286f));
+            new Vector2(155f, -427f));
         hint.characterSpacing = 2f;
 
         SetupResolutions();
         LoadAndApplyValues();
         BindEvents();
+    }
+
+    private void AddPreferenceSlider(Transform parent, string label, float y, string key, float fallback,
+        System.Action<float> apply)
+    {
+        var slider = CreateSliderRow(parent, label, y, out var valueText);
+        float initial = PlayerPrefs.GetFloat(key, fallback);
+        slider.SetValueWithoutNotify(initial);
+        valueText.text = $"{Mathf.RoundToInt(initial * 100f)}%";
+        slider.onValueChanged.AddListener(value =>
+        {
+            PlayerPrefs.SetFloat(key, value);
+            PlayerPrefs.Save();
+            valueText.text = $"{Mathf.RoundToInt(value * 100f)}%";
+            apply?.Invoke(value);
+        });
     }
 
     private void BindEvents()
@@ -182,12 +207,21 @@ public sealed class MainMenuSettingsPanel : MonoBehaviour
         UpdateMasterLabel(master);
         UpdateFullscreenLabel(fullscreen);
         UpdateVSyncLabel(vSync == 1);
+        int width = PlayerPrefs.GetInt("ResolutionWidth", Screen.width);
+        int height = PlayerPrefs.GetInt("ResolutionHeight", Screen.height);
+        int savedIndex = resolutions.FindIndex(item => item.x == width && item.y == height);
+        if (savedIndex >= 0)
+        {
+            resolutionIndex = savedIndex;
+            if (width != Screen.width || height != Screen.height) Screen.SetResolution(width, height, Screen.fullScreenMode);
+        }
         UpdateResolutionLabel();
     }
 
     private void OnMusicChanged(float value)
     {
         PlayerPrefs.SetFloat(MusicVolumeKey, value);
+        PlayerPrefs.Save();
         AudioManager.Instance?.SetMusicVolume(value);
         UpdateMusicLabel(value);
     }
@@ -195,6 +229,7 @@ public sealed class MainMenuSettingsPanel : MonoBehaviour
     private void OnMasterChanged(float value)
     {
         PlayerPrefs.SetFloat(MasterVolumeKey, value);
+        PlayerPrefs.Save();
         AudioListener.volume = value;
         UpdateMasterLabel(value);
     }
@@ -515,7 +550,7 @@ public sealed class MainMenuSettingsPanel : MonoBehaviour
         label.fontSize = fontSize;
         label.color = color;
         label.alignment = alignment;
-        label.enableWordWrapping = false;
+        label.textWrappingMode = TextWrappingModes.NoWrap;
         label.overflowMode = TextOverflowModes.Overflow;
         label.raycastTarget = false;
         return label;

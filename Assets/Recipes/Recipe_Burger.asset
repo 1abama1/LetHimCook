@@ -17,8 +17,7 @@ MonoBehaviour:
   requiredIngredientNames:
   - Patty
   - Bun
-  basePayment: 25
-  spoiledBonusPayment: 5
+  basePayment: 125
   clientSatisfactionFresh: 90
   clientSatisfactionSpoiled: 40
   cookTimeSeconds: 8

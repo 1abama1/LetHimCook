@@ -2,7 +2,7 @@ using UnityEngine;
 using UnityEngine.Events;
 using System.Collections;
 
-public enum CopState { Patrol, Suspicious, Chase, Arrest }
+public enum CopState { Patrol, Suspicious, Investigate, Chase, Search, ReturnToPatrol, Arrest }
 
 public class CopNPC : MonoBehaviour
 {
@@ -43,6 +43,9 @@ public class CopNPC : MonoBehaviour
     private readonly RaycastHit[] _visionHits = new RaycastHit[1];
     private float _visionCheckTimer;
     private bool _canSeePlayerCached;
+    private Vector3 _lastKnownPosition;
+    private float _searchRemaining;
+    private float _difficulty;
 
     private static readonly int IsWalkingHash = Animator.StringToHash("IsWalking");
     private static readonly int CopCheckHash = Animator.StringToHash("CopCheck");
@@ -62,9 +65,11 @@ public class CopNPC : MonoBehaviour
 
     void Update()
     {
+        if (GameManager.Instance?.State != CampaignState.NightScavenging
+            || GameManager.Instance?.IsWorldAvailable != true || ModalPause.IsPaused) return;
         if (_animator != null)
         {
-            bool isMoving = (_state == CopState.Patrol && !_isWaiting) || (_state == CopState.Chase);
+            bool isMoving = (_state == CopState.Patrol && !_isWaiting) || _state is CopState.Chase or CopState.Investigate or CopState.ReturnToPatrol;
             if (isMoving != _lastIsMoving)
             {
                 _lastIsMoving = isMoving;
@@ -75,7 +80,7 @@ public class CopNPC : MonoBehaviour
         if (copSpotlight != null)
         {
             if (_state == CopState.Patrol) copSpotlight.color = Color.white;
-            else if (_state == CopState.Suspicious) copSpotlight.color = Color.yellow;
+            else if (_state is CopState.Suspicious or CopState.Investigate or CopState.Search) copSpotlight.color = Color.yellow;
             else if (_state == CopState.Chase || _state == CopState.Arrest) copSpotlight.color = Color.red;
         }
 
@@ -84,6 +89,9 @@ public class CopNPC : MonoBehaviour
             case CopState.Patrol:     UpdatePatrol();     break;
             case CopState.Suspicious: UpdateSuspicious(); break;
             case CopState.Chase:      UpdateChase();      break;
+            case CopState.Investigate: UpdateInvestigation(); break;
+            case CopState.Search: UpdateSearch(); break;
+            case CopState.ReturnToPatrol: ReturnToPatrol(); break;
         }
     }
 
@@ -91,6 +99,15 @@ public class CopNPC : MonoBehaviour
     {
         if (patrolPoints == null || patrolPoints.Length == 0) return;
         if (CheckVisionThrottled()) { TransitionTo(CopState.Suspicious); return; }
+        if (_playerController != null && _playerController.IsSprinting && _player != null
+            && (_player.position - transform.position).sqrMagnitude < 12f
+            && HasLineOfSight(_player.position))
+        {
+            _lastKnownPosition = _player.position;
+            _searchRemaining = 3f;
+            TransitionTo(CopState.Investigate);
+            return;
+        }
         if (_isWaiting) return;
 
         Vector3 targetPos = patrolPoints[_currentPoint].position;
@@ -137,6 +154,9 @@ public class CopNPC : MonoBehaviour
         _suspicionTimer = 0f;
         _isWaiting = false;
         _currentPoint = 0;
+        _visionCheckTimer = 0f;
+        _canSeePlayerCached = false;
+        _difficulty = CampaignConfig.Active.Difficulty(GameManager.Instance?.Day ?? 1);
         _state = CopState.Patrol;
         onSuspicionChanged?.Invoke(0f);
 
@@ -156,12 +176,16 @@ public class CopNPC : MonoBehaviour
             if (_suspicionTimer == 0f && _animator != null)
                 _animator.SetTrigger(CopCheckHash);
 
-            _suspicionTimer += Time.deltaTime;
+            float visibility = _playerController != null && _playerController.IsSneaking ? 0.45f
+                : _playerController != null && _playerController.IsSprinting ? 1.45f : 1f;
+            _suspicionTimer += Time.deltaTime * visibility * Mathf.Lerp(0.65f, 1.2f, _difficulty);
+            _lastKnownPosition = _player.position;
             onSuspicionChanged?.Invoke(SuspicionPercent * 100f);
 
             if (_suspicionTimer >= suspicionBuildTime)
             {
                 onCopSpotPlayer?.Invoke();
+                NotificationManager.Instance?.ShowCustom("Police spotted you. Break line of sight.", Color.yellow);
                 TransitionTo(CopState.Chase);
             }
         }
@@ -171,27 +195,68 @@ public class CopNPC : MonoBehaviour
             _suspicionTimer = Mathf.Max(0f, _suspicionTimer);
             onSuspicionChanged?.Invoke(SuspicionPercent * 100f);
 
-            if (_suspicionTimer <= 0f) TransitionTo(CopState.Patrol);
+            if (_suspicionTimer <= 0f)
+            {
+                _searchRemaining = 2f;
+                TransitionTo(CopState.Investigate);
+            }
         }
     }
 
     void UpdateChase()
     {
-        if (_player == null) { TransitionTo(CopState.Patrol); return; }
-
-        if (_playerController != null && _playerController.IsHiding)
+        if (_player == null || !HasLineOfSight(_player.position)
+            || (_player.position - transform.position).sqrMagnitude > 150f)
         {
-            _suspicionTimer = 0f;
+            _searchRemaining = 3f;
+            TransitionTo(CopState.Investigate);
+            return;
+        }
+        _lastKnownPosition = _player.position;
+        MoveTowards(_lastKnownPosition, chaseSpeed);
+        if (HorizontalDistance(_lastKnownPosition) < arrestRange) Arrest();
+    }
+
+    void UpdateInvestigation()
+    {
+        if (CheckVisionThrottled()) { TransitionTo(CopState.Suspicious); return; }
+        _searchRemaining -= Time.deltaTime;
+        MoveTowards(_lastKnownPosition, patrolSpeed);
+        if (HorizontalDistance(_lastKnownPosition) > 0.35f && _searchRemaining > 0f) return;
+        _searchRemaining = 2f;
+        TransitionTo(CopState.Search);
+    }
+
+    void UpdateSearch()
+    {
+        if (CheckVisionThrottled()) { TransitionTo(CopState.Suspicious); return; }
+        _searchRemaining -= Time.deltaTime;
+        transform.Rotate(0f, 110f * Time.deltaTime, 0f);
+        if (_searchRemaining <= 0f)
+        {
+            ResetSuspicion();
+            _searchRemaining = 5f;
+            TransitionTo(CopState.ReturnToPatrol);
+        }
+    }
+
+    void ReturnToPatrol()
+    {
+        if (patrolPoints == null || patrolPoints.Length == 0)
+        {
             TransitionTo(CopState.Patrol);
             return;
         }
+        _searchRemaining -= Time.deltaTime;
+        var target = patrolPoints[_currentPoint].position;
+        MoveTowards(target, patrolSpeed);
+        if (HorizontalDistance(target) < 0.3f || _searchRemaining <= 0f) TransitionTo(CopState.Patrol);
+    }
 
-        MoveTowards(_player.position, chaseSpeed);
-
-        Vector3 playerPosSameHeight = new Vector3(_player.position.x, transform.position.y, _player.position.z);
-        Vector3 diff = transform.position - playerPosSameHeight;
-        if (diff.sqrMagnitude < arrestRange * arrestRange)
-            Arrest();
+    float HorizontalDistance(Vector3 target)
+    {
+        var offset = target - transform.position;
+        return Mathf.Sqrt(offset.x * offset.x + offset.z * offset.z);
     }
 
     void Arrest()
@@ -210,7 +275,8 @@ public class CopNPC : MonoBehaviour
 
         // Фонарик расширяет эффективный радиус зрения
         float mult   = _playerFlashlight != null ? _playerFlashlight.DetectionMult : 1f;
-        float range  = visionRange * mult;
+        float range = visionRange * mult * Mathf.Lerp(0.87f, 1.13f, _difficulty);
+        if (_playerController != null && _playerController.IsSneaking) range *= 0.65f;
         float distanceSq = toPlayer.sqrMagnitude;
         if (distanceSq > range * range) return false;
 
@@ -220,17 +286,15 @@ public class CopNPC : MonoBehaviour
         float cos = Mathf.Cos(visionAngle * Mathf.Deg2Rad);
         if (dot * dot < distanceSq * cos * cos) return false;
 
-        float distance = Mathf.Sqrt(distanceSq);
-        Vector3 direction = toPlayer / distance;
+        return HasLineOfSight(_player.position);
+    }
 
-        return Physics.RaycastNonAlloc(
-            transform.position,
-            direction,
-            _visionHits,
-            distance,
-            obstacleLayer,
-            QueryTriggerInteraction.Ignore
-        ) == 0;
+    bool HasLineOfSight(Vector3 target)
+    {
+        Vector3 origin = transform.position + Vector3.up * 0.6f;
+        Vector3 offset = target + Vector3.up * 0.5f - origin;
+        return Physics.RaycastNonAlloc(origin, offset.normalized, _visionHits, offset.magnitude,
+            obstacleLayer, QueryTriggerInteraction.Ignore) == 0;
     }
 
     void MoveTowards(Vector3 target, float speed)
@@ -240,7 +304,10 @@ public class CopNPC : MonoBehaviour
         Vector3 dir = (targetAtSameHeight - transform.position);
         if (dir.sqrMagnitude > 0.01f) transform.forward = dir.normalized;
 
-        transform.position = Vector3.MoveTowards(transform.position, targetAtSameHeight, speed * Time.deltaTime);
+        float step = speed * Time.deltaTime;
+        if (dir.sqrMagnitude > 0.001f && Physics.Raycast(transform.position + Vector3.up * 0.4f,
+            dir.normalized, step + 0.15f, obstacleLayer, QueryTriggerInteraction.Ignore)) return;
+        transform.position = Vector3.MoveTowards(transform.position, targetAtSameHeight, step);
     }
 
     void TransitionTo(CopState newState)

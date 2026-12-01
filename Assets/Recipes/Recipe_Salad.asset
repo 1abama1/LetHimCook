@@ -17,8 +17,7 @@ MonoBehaviour:
   requiredIngredientNames:
   - Tomato
   - Cucumber
-  basePayment: 15
-  spoiledBonusPayment: 3
-  clientSatisfactionFresh: 50
+  basePayment: 105
+  clientSatisfactionFresh: 88
   clientSatisfactionSpoiled: 20
   cookTimeSeconds: 5

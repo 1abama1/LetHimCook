@@ -13,7 +13,7 @@ public class SceneBootstrap : MonoBehaviour
     void Awake()
     {
         // Гарантируем что Time.timeScale нормальный после перезагрузки
-        Time.timeScale = 1f;
+        ModalPause.Reset();
     }
 
     void Start()
@@ -49,7 +49,7 @@ public class SceneBootstrap : MonoBehaviour
 
             CheckComponent<FootstepSystem>("FootstepSystem",     player);
             CheckComponent<FlashlightController>("FlashlightController", player);
-            CheckComponent<MurderSystem>("MurderSystem",         player);
+
         }
 
         // Ночная/дневная фаза

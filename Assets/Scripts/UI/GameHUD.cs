@@ -48,18 +48,17 @@ public class GameHUD : MonoBehaviour
     public Transform       choiceButtonContainer;
     public Button          choiceButtonPrefab;
 
-    private MurderSystem         _murderSystem;
+
     private FlashlightController _flashlight;
     private readonly List<Button> _choiceButtons = new List<Button>();
     private readonly List<Button> _choiceButtonPool = new List<Button>();
-    private readonly WaitForSeconds _typingWait = new WaitForSeconds(0.035f);
+    private readonly WaitForSecondsRealtime _typingWait = new WaitForSecondsRealtime(0.035f);
     private int                  _advanceCooldownFrames;
     private int                  _lastSecond = -1;
-    private GamePhase            _lastPhase = (GamePhase)(-1);
+    private CampaignState        _lastPhase = (CampaignState)(-1);
     private float                _lastSuspicion = -1f;
 
     private CopNPC[] _allCops;
-    private InspectorAI _inspector;
 
     private Coroutine _typewriterRoutine;
     private bool _isTyping;
@@ -75,7 +74,7 @@ public class GameHUD : MonoBehaviour
 
     void Start()
     {
-        _murderSystem = FindFirstObjectByType<MurderSystem>();
+        if (stealthKillUI != null) stealthKillUI.SetActive(false);
 
         GameObject p = GameObject.FindGameObjectWithTag("Player");
         if (p != null)
@@ -91,8 +90,7 @@ public class GameHUD : MonoBehaviour
             PlayerEconomy.Instance.onResourceChanged.AddListener(UpdateResource);
         }
 
-        _inspector = FindFirstObjectByType<InspectorAI>();
-        _allCops = FindObjectsByType<CopNPC>(FindObjectsSortMode.None);
+        _allCops = FindObjectsByType<CopNPC>(FindObjectsInactive.Include, FindObjectsSortMode.None);
 
         if (RestaurantReputation.Instance != null)
         {
@@ -117,6 +115,12 @@ public class GameHUD : MonoBehaviour
 
         // Initial pull — подписчик читает состояние сам, не зависит от SEO.
         UpdateMoney(PlayerEconomy.Instance?.Money ?? 0);
+        if (PlayerEconomy.Instance != null)
+        {
+            UpdateResource(ResourceType.FreshIngredient, PlayerEconomy.Instance.FreshIngredients);
+            UpdateResource(ResourceType.SpoiledIngredient, PlayerEconomy.Instance.SpoiledIngredients);
+            UpdateResource(ResourceType.JunkLoot, PlayerEconomy.Instance.JunkLoot);
+        }
         UpdateSuspicion();
         UpdateReputation(RestaurantReputation.Instance?.reputation ?? 50f);
         UpdateBattery(1f);
@@ -187,24 +191,24 @@ public class GameHUD : MonoBehaviour
                     phaseTimerText.text = $"{currentSecond / 60:D2}:{currentSecond % 60:D2}";
             }
 
-            if (GameManager.Instance.currentPhase != _lastPhase)
+            if (GameManager.Instance.State != _lastPhase)
             {
-                _lastPhase = GameManager.Instance.currentPhase;
+                _lastPhase = GameManager.Instance.State;
                 if (phaseLabel != null)
-                    phaseLabel.text = _lastPhase == GamePhase.Night ? "NIGHT" : "DAY";
+                    phaseLabel.text = _lastPhase switch
+                    {
+                        CampaignState.NightScavenging => "NIGHT",
+                        CampaignState.MorningPreparation => "PREPARATION",
+                        CampaignState.RestaurantOpen => "SERVICE",
+                        _ => ""
+                    };
+                SetBatteryGroupVisible(_lastPhase == CampaignState.NightScavenging);
             }
         }
 
         // Поиск максимального Suspicion среди копов и инспектора
         // Обновление Suspicion теперь происходит внутри UpdateSuspicion() без аргументов
         UpdateSuspicion();
-
-        if (_murderSystem != null && stealthKillUI != null)
-        {
-            float prog = _murderSystem.StealthKillProgress;
-            stealthKillUI.SetActive(prog > 0.01f);
-            if (stealthKillFill != null) stealthKillFill.fillAmount = prog;
-        }
 
         if (DialogueSystem.Instance != null && DialogueSystem.Instance.IsActive)
         {
@@ -264,13 +268,21 @@ public class GameHUD : MonoBehaviour
 
     void UpdateSuspicion()
     {
-        // Используем кешированную ссылку из Start() — никаких FindFirstObjectByType в Update.
-        float max = (_inspector != null) ? _inspector.suspicion : 0f;
-
-        if (Mathf.Abs(max - _lastSuspicion) > 0.5f)
+        float suspicion = 0f;
+        if (GameManager.Instance?.State == CampaignState.NightScavenging)
         {
-            _lastSuspicion = max;
-            if (suspicionFill != null) suspicionFill.fillAmount = max / 100f;
+            foreach (var cop in _allCops)
+                if (cop != null && cop.isActiveAndEnabled) suspicion = Mathf.Max(suspicion, cop.SuspicionPercent);
+        }
+        else if (InspectorAI.Current != null && InspectorAI.Current.Present)
+            suspicion = InspectorAI.Current.SuspicionPercent;
+
+        if (Mathf.Abs(suspicion - _lastSuspicion) <= 0.005f) return;
+        _lastSuspicion = suspicion;
+        if (suspicionFill != null)
+        {
+            suspicionFill.fillAmount = suspicion;
+            suspicionFill.color = Color.Lerp(lowSuspicionColor, highSuspicionColor, suspicion);
         }
     }
 

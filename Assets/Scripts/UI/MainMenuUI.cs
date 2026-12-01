@@ -3,7 +3,9 @@ using TMPro;
 using UnityEngine;
 using UnityEngine.EventSystems;
 using UnityEngine.SceneManagement;
+using UnityEngine.InputSystem;
 using UnityEngine.UI;
+using UnityEngine.Video;
 
 public class MainMenuUI : MonoBehaviour
 {
@@ -23,9 +25,14 @@ public class MainMenuUI : MonoBehaviour
     [Header("Scene")] public string gameScene = "Game";
     [Header("Animations")] public float fadeDuration = 0.4f;
 
+    private bool _loading;
+    private VideoPlayer[] _videos;
+
     private void Awake()
     {
-        Time.timeScale = 1f;
+        ModalPause.Reset();
+        _videos = FindObjectsByType<VideoPlayer>(FindObjectsSortMode.None);
+        foreach (var video in _videos) video.errorReceived += HandleVideoFailure;
 
         EnsureSettingsPanel();
 
@@ -33,14 +40,19 @@ public class MainMenuUI : MonoBehaviour
         HidePanel(creditsPanel);
         HidePanel(settingsPanel);
 
-        if (playButton != null) playButton.onClick.AddListener(OnPlay);
+        if (playButton != null)
+        {
+            playButton.onClick.AddListener(OnPlay);
+            var caption = playButton.GetComponentInChildren<TMP_Text>();
+            if (caption != null) caption.text = "NEW GAME";
+        }
         if (creditsButton != null) creditsButton.onClick.AddListener(() => SwitchTo(creditsPanel));
         if (settingsButton != null) settingsButton.onClick.AddListener(OpenSettings);
         if (quitButton != null) quitButton.onClick.AddListener(OnQuit);
         if (creditsBackButton != null) creditsBackButton.onClick.AddListener(() => SwitchTo(mainPanel));
         if (settingsBackButton != null) settingsBackButton.onClick.AddListener(CloseSettings);
 
-        if (musicSlider != null)
+        if (musicSlider != null && settingsPanel.GetComponent<MainMenuSettingsPanel>() == null)
         {
             musicSlider.minValue = 0f;
             musicSlider.maxValue = 1f;
@@ -56,6 +68,37 @@ public class MainMenuUI : MonoBehaviour
 
         if (EventSystem.current != null && playButton != null)
             EventSystem.current.SetSelectedGameObject(playButton.gameObject);
+    }
+
+    void Start()
+    {
+        if (EventSystem.current != null && playButton != null)
+            EventSystem.current.SetSelectedGameObject(playButton.gameObject);
+    }
+
+    void OnDestroy()
+    {
+        if (_videos == null) return;
+        foreach (var video in _videos)
+            if (video != null) video.errorReceived -= HandleVideoFailure;
+    }
+
+    static void HandleVideoFailure(VideoPlayer video, string message)
+    {
+        foreach (var image in FindObjectsByType<RawImage>(FindObjectsSortMode.None))
+        {
+            if (image.texture != video.targetTexture || image.texture == null) continue;
+            image.texture = null;
+            image.color = new Color(0.08f, 0.1f, 0.08f);
+        }
+        video.Stop();
+    }
+
+    void Update()
+    {
+        if (_loading || Keyboard.current?.escapeKey.wasPressedThisFrame != true) return;
+        if (settingsPanel != null && settingsPanel.interactable) CloseSettings();
+        else if (creditsPanel != null && creditsPanel.interactable) SwitchTo(mainPanel);
     }
 
     private void EnsureSettingsPanel()
@@ -123,7 +166,13 @@ public class MainMenuUI : MonoBehaviour
             EventSystem.current.SetSelectedGameObject(settingsButton.gameObject);
     }
 
-    private void OnPlay() => StartCoroutine(FadeAndLoad());
+    private void OnPlay()
+    {
+        if (_loading) return;
+        _loading = true;
+        CampaignConfig.Select(PlayerPrefs.GetInt("StandardCampaign", 0) == 1);
+        StartCoroutine(FadeAndLoad());
+    }
 
     private void OnQuit()
     {
@@ -136,7 +185,7 @@ public class MainMenuUI : MonoBehaviour
 
     private void SwitchTo(CanvasGroup target)
     {
-        if (target == null)
+        if (target == null || _loading)
             return;
 
         StopAllCoroutines();
@@ -154,6 +203,10 @@ public class MainMenuUI : MonoBehaviour
         }
 
         yield return StartCoroutine(Fade(target, 1f));
+        Selectable focus = target == mainPanel ? playButton
+            : target == creditsPanel ? creditsBackButton
+            : musicSlider;
+        if (focus != null) EventSystem.current?.SetSelectedGameObject(focus.gameObject);
     }
 
     private IEnumerator Fade(CanvasGroup group, float to)

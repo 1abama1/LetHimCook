@@ -1,5 +1,6 @@
 using UnityEngine;
 using UnityEngine.UI;
+using UnityEngine.EventSystems;
 using UnityEngine.SceneManagement;
 using TMPro;
 using System.Collections;
@@ -12,17 +13,10 @@ public class EndingScreen : MonoBehaviour
 {
     public static EndingScreen Instance { get; private set; }
 
-    // ── Текст концовок (меняй в инспекторе) ──────────────────────────────────
-    [Header("Тексты концовок")]
-    [TextArea(2, 5)]
-    public string victoryTitle    = "ТЫ ПОБЕДИЛ";
-    [TextArea(3, 8)]
-    public string victoryMessage  = "Долг погашен.\nБратья Мамытовы довольны.";
-
-    [TextArea(2, 5)]
-    public string defeatTitle     = "ТЫ ПРОИГРАЛ";
-    [TextArea(3, 8)]
-    public string defeatMessage   = "Время вышло.\nБратья Мамытовы недовольны.";
+    private const string PaidMessage =
+        "Señor P. took the keys and the restaurant. Angelo went home to Felicia and Beatrice.";
+    private const string UnpaidMessage =
+        "Angelo came home to a table laid for three. By morning, the other places were still empty.";
 
     // ── Настройки внешнего вида ───────────────────────────────────────────────
     [Header("Внешний вид")]
@@ -46,6 +40,7 @@ public class EndingScreen : MonoBehaviour
     private TMP_Text    _titleLabel;
     private TMP_Text    _messageLabel;
     private bool        _built;
+    private Button _playAgain;
 
     // ── Unity ─────────────────────────────────────────────────────────────────
     void Awake()
@@ -65,32 +60,23 @@ public class EndingScreen : MonoBehaviour
 
     // ── Public API ────────────────────────────────────────────────────────────
 
-    /// <summary>Вызови для показа победной концовки.</summary>
-    public void ShowVictory()
+    public void ShowOutcome(bool paid, string summary)
     {
-        _titleLabel.text   = victoryTitle;
-        _messageLabel.text = victoryMessage;
-        _titleLabel.color  = victoryColor;
+        if (_showing) return;
+        _showing = true;
+        _titleLabel.text = paid ? "DEBT PAID" : "DEBT UNPAID";
+        _messageLabel.text = (paid ? PaidMessage : UnpaidMessage) + "\n\n" + summary;
+        _titleLabel.color = paid ? victoryColor : defeatColor;
+        ModalPause.Acquire(this);
         StartCoroutine(ShowRoutine());
     }
 
-    /// <summary>Вызови для показа концовки поражения.</summary>
-    public void ShowDefeat()
-    {
-        ShowDefeat(defeatMessage);
-    }
+    private bool _showing;
 
-    /// <summary>Перегрузка с произвольным текстом причины.</summary>
-    public void ShowDefeat(string reason)
+    void OnDestroy()
     {
-        _titleLabel.text   = defeatTitle;
-        if (!string.IsNullOrEmpty(reason))
-            _messageLabel.text = defeatMessage + "\n\n" + reason;
-        else
-            _messageLabel.text = defeatMessage;
-
-        _titleLabel.color  = defeatColor;
-        StartCoroutine(ShowRoutine());
+        ModalPause.Release(this);
+        if (Instance == this) Instance = null;
     }
 
     // ── Внутренняя логика ────────────────────────────────────────────────────
@@ -98,11 +84,10 @@ public class EndingScreen : MonoBehaviour
     IEnumerator ShowRoutine()
     {
         // Убеждаемся что ScreenFader чёрный
-        if (ScreenFader.Instance != null)
-            ScreenFader.Instance.SetBlack();
+        ScreenFader.Instance?.SetTransparent();
 
         RefreshFonts();
-        Time.timeScale = 0f;
+
 
         yield return new WaitForSecondsRealtime(fadeInDelay);
 
@@ -119,13 +104,14 @@ public class EndingScreen : MonoBehaviour
             yield return null;
         }
         _group.alpha = 1f;
+        if (_playAgain != null) EventSystem.current?.SetSelectedGameObject(_playAgain.gameObject);
     }
 
     // ── Кнопки ───────────────────────────────────────────────────────────────
 
     public void OnRestart()
     {
-        Time.timeScale = 1f;
+        ModalPause.Release(this);
         string scene = string.IsNullOrEmpty(restartSceneName)
             ? SceneManager.GetActiveScene().name
             : restartSceneName;
@@ -134,7 +120,7 @@ public class EndingScreen : MonoBehaviour
 
     public void OnMainMenu()
     {
-        Time.timeScale = 1f;
+        ModalPause.Release(this);
         SceneManager.LoadScene(mainMenuSceneName);
     }
 
@@ -204,7 +190,7 @@ public class EndingScreen : MonoBehaviour
 
         // Сообщение
         _messageLabel = MakeText(column, "Message", messageFontSize, FontStyles.Normal, new Color(0.85f, 0.85f, 0.85f));
-        _messageLabel.GetComponent<RectTransform>().sizeDelta = new Vector2(1000f, 200f);
+        _messageLabel.GetComponent<RectTransform>().sizeDelta = new Vector2(1100f, 320f);
 
         // Разделитель
         var divider = MakeRect(column, "Divider");
@@ -225,7 +211,7 @@ public class EndingScreen : MonoBehaviour
         hlg.childForceExpandHeight = false;
         hlg.childForceExpandWidth  = false;
 
-        MakeButton(btnRow, "RESTART",   OnRestart,  new Color(0.9f, 0.75f, 0.2f), new Color(0.06f, 0.06f, 0.06f));
+        _playAgain = MakeButton(btnRow, "PLAY AGAIN",   OnRestart,  new Color(0.9f, 0.75f, 0.2f), new Color(0.06f, 0.06f, 0.06f));
         MakeButton(btnRow, "MAIN MENU",OnMainMenu, new Color(0.2f, 0.2f, 0.25f), new Color(0.85f, 0.85f, 0.85f));
         MakeButton(btnRow, "QUIT",       OnQuit,     new Color(0.15f, 0.15f, 0.18f), new Color(0.6f, 0.6f, 0.6f));
     }
@@ -269,7 +255,7 @@ public class EndingScreen : MonoBehaviour
         return tmp;
     }
 
-    void MakeButton(Transform parent, string label, UnityEngine.Events.UnityAction onClick, Color bg, Color textColor)
+    Button MakeButton(Transform parent, string label, UnityEngine.Events.UnityAction onClick, Color bg, Color textColor)
     {
         var go = new GameObject("Btn_" + label, typeof(RectTransform));
         go.transform.SetParent(parent, false);
@@ -305,5 +291,6 @@ public class EndingScreen : MonoBehaviour
         tmp.alignment       = TextAlignmentOptions.Center;
         tmp.color           = textColor;
         tmp.characterSpacing = 3f;
+        return btn;
     }
 }

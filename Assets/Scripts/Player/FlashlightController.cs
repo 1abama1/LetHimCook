@@ -35,10 +35,10 @@ public class FlashlightController : MonoBehaviour
     public float detectionMultiplier = 1.6f;
 
     [Header("Events")]
-    public UnityEvent onFlashlightOn;
-    public UnityEvent onFlashlightOff;
-    public UnityEvent onBatteryEmpty;
-    public UnityEvent<float> onBatteryChanged;
+    public UnityEvent onFlashlightOn = new();
+    public UnityEvent onFlashlightOff = new();
+    public UnityEvent onBatteryEmpty = new();
+    public UnityEvent<float> onBatteryChanged = new();
 
     private bool             _isOn;
     private float            _battery;
@@ -56,9 +56,14 @@ public class FlashlightController : MonoBehaviour
         _player  = GetComponentInParent<PlayerController>();
         _battery = maxBattery;
 
-        // Если не назначен в инспекторе — ищем среди дочерних
         if (spotLight == null)
-            spotLight = GetComponentInChildren<Light>();
+        {
+            var lightObject = new GameObject("Flashlight");
+            lightObject.transform.SetPositionAndRotation(transform.position + Vector3.up * 0.8f, transform.rotation);
+            lightObject.transform.SetParent(transform, true);
+            lightObject.transform.localRotation = Quaternion.Euler(13f, 0f, 0f);
+            spotLight = lightObject.AddComponent<Light>();
+        }
 
         if (spotLight != null)
         {
@@ -73,15 +78,16 @@ public class FlashlightController : MonoBehaviour
 
     void Update()
     {
+        if (ModalPause.WasBlockedThisFrame || GameManager.Instance?.State != CampaignState.NightScavenging) return;
         HandleInput();
         DrainBattery();
-        UpdateFlicker();
+        if (PlayerPrefs.GetFloat("HorrorIntensity", 1f) > 0.1f) UpdateFlicker();
     }
 
     // ─── Ввод ────────────────────────────────────────────────────────────────
     void HandleInput()
     {
-        bool pressed = UnityEngine.InputSystem.Keyboard.current?.fKey.wasPressedThisFrame ?? false;
+        bool pressed = UnityEngine.InputSystem.Keyboard.current?.gKey.wasPressedThisFrame ?? false;
 
         // Пробуем читать из PlayerInput (если назначен экшн "Flashlight")
         var playerInput = _player != null

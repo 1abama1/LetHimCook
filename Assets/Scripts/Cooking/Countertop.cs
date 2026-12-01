@@ -19,9 +19,21 @@ public class Countertop : MonoBehaviour, IInteractable
     public GameObject ingredientIconPrefab;
 
     private GameObject _currentVisual;
+    private IngredientPortion _storedPortion;
+    public bool CanInteract(PlayerController player) => GameManager.Instance?.currentPhase == GamePhase.Day
+        && (player.HeldPlate != null ? storedPlate == null
+            : player.HeldIngredient != null ? storedIngredient == null : storedIngredient != null || storedPlate != null);
+
+    public string Prompt(PlayerController player)
+    {
+        if (player.HeldPlate != null) return storedIngredient != null ? "E  Transfer ingredient to plate" : "E  Put down plate";
+        if (player.HeldIngredient != null) return storedPlate != null ? "E  Add ingredient to plate" : "E  Put down ingredient";
+        return storedPlate != null ? "E  Pick up plate" : "E  Pick up ingredient";
+    }
 
     void Start()
     {
+        if (storedIngredient != null) _storedPortion = new IngredientPortion(storedIngredient);
         if (autoSpawnPlate && defaultPlatePrefab != null && storedPlate == null)
         {
             Plate instance = Instantiate(defaultPlatePrefab);
@@ -49,7 +61,7 @@ public class Countertop : MonoBehaviour, IInteractable
             if (storedIngredient != null)
             {
                 // Добавить лежащий ингредиент на тарелку
-                if (player.HeldPlate.TryAddIngredient(storedIngredient))
+                if (player.HeldPlate.TryAddIngredient(_storedPortion))
                 {
                     storedIngredient = null;
                     RefreshVisual();
@@ -70,9 +82,9 @@ public class Countertop : MonoBehaviour, IInteractable
             // ПРИОРИТЕТ: Попробовать положить в тарелку, которая стоит на столе
             if (storedPlate != null)
             {
-                if (storedPlate.TryAddIngredient(player.HeldIngredient))
+                if (storedPlate.TryAddIngredient(player.HeldPortion))
                 {
-                    player.TakeIngredient();
+                    player.TakePortion();
                     return;
                 }
             }
@@ -80,7 +92,8 @@ public class Countertop : MonoBehaviour, IInteractable
             // Иначе положить просто на стол (если он пуст)
             if (storedIngredient == null && storedPlate == null)
             {
-                storedIngredient = player.TakeIngredient();
+                _storedPortion = player.TakePortion();
+                storedIngredient = _storedPortion.definition;
                 RefreshVisual();
             }
             return;
@@ -98,7 +111,7 @@ public class Countertop : MonoBehaviour, IInteractable
 
         if (storedIngredient != null)
         {
-            player.GiveIngredient(storedIngredient);
+            player.GiveIngredient(_storedPortion);
             storedIngredient = null;
             RefreshVisual();
         }
@@ -106,24 +119,10 @@ public class Countertop : MonoBehaviour, IInteractable
 
     public void ResetCountertop()
     {
-        if (storedIngredient != null && PlayerEconomy.Instance != null)
-            PlayerEconomy.Instance.AddIngredient(storedIngredient);
+        if (storedIngredient != null) PlayerEconomy.Instance?.AddIngredient(_storedPortion);
         storedIngredient = null;
-        
-        if (storedPlate != null)
-        {
-            if (PlayerEconomy.Instance != null && storedPlate.ingredients != null)
-                foreach(var ing in storedPlate.ingredients) 
-                    if (ing != null) PlayerEconomy.Instance.AddIngredient(ing);
-            Destroy(storedPlate.gameObject);
-            storedPlate = null;
-        }
-
-        if (autoSpawnPlate && defaultPlatePrefab != null)
-        {
-            Plate instance = Instantiate(defaultPlatePrefab);
-            PlacePlate(instance);
-        }
+        _storedPortion = default;
+        if (storedPlate != null) storedPlate.ReturnToInventory();
 
         RefreshVisual();
     }
@@ -131,9 +130,9 @@ public class Countertop : MonoBehaviour, IInteractable
     void PlacePlate(Plate plate)
     {
         storedPlate = plate;
-        if (plate != null && itemAnchor != null)
+        if (plate != null)
         {
-            plate.transform.SetParent(itemAnchor);
+            plate.transform.SetParent(itemAnchor != null ? itemAnchor : transform);
             plate.transform.SetLocalPositionAndRotation(Vector3.zero, Quaternion.identity);
         }
         RefreshVisual();
@@ -153,6 +152,8 @@ public class Countertop : MonoBehaviour, IInteractable
             if (prefab != null)
             {
                 _currentVisual = Instantiate(prefab, itemAnchor);
+                foreach (var collider in _currentVisual.GetComponentsInChildren<Collider>()) collider.enabled = false;
+                if (_currentVisual.TryGetComponent(out Rigidbody body)) body.isKinematic = true;
                 _currentVisual.transform.localPosition = storedIngredient.countertopOffset;
                 _currentVisual.transform.localRotation = Quaternion.Euler(storedIngredient.countertopRotation);
                 // Делим на 100 для коррекции масштаба моделей

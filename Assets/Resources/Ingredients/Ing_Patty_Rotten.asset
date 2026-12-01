@@ -15,6 +15,7 @@ MonoBehaviour:
   ingredientName: Patty
   sprite: {fileID: -1793555019, guid: f1064969f10238345b5fb187ddc6791e, type: 3}
   rotLevel: 70
+  initialContamination: 45
   cookedVersion: {fileID: 0}
   requiredProcess: 2
   baseValue: 3

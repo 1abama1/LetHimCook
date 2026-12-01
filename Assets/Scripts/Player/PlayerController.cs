@@ -22,7 +22,7 @@ public class PlayerController : MonoBehaviour
     private bool       _isLocked; // Блокировка движения (для анимаций)
     private bool       _isInDialogue;
     private Coroutine  _freezeCoroutine;
-    private Collider[] _interactHits = new Collider[10];
+    private Collider[] _interactHits = new Collider[48];
 
     // Кешированные хэши параметров Animator — исключают string lookup каждый кадр.
     private static readonly int SpeedHash    = Animator.StringToHash("Speed");
@@ -31,8 +31,11 @@ public class PlayerController : MonoBehaviour
     private static readonly int CarryingHash = Animator.StringToHash("IsCarrying");
 
 
-    private IngredientData _heldIngredient;
-    public  IngredientData HeldIngredient => _heldIngredient;
+    private IngredientPortion _heldPortion;
+    private IngredientData _heldIngredient => _heldPortion.definition;
+    public IngredientData HeldIngredient => _heldIngredient;
+    public IngredientPortion HeldPortion => _heldPortion;
+    public float Stamina { get; private set; } = 1f;
 
     public Plate HeldPlate { get; private set; }
 
@@ -70,7 +73,12 @@ public class PlayerController : MonoBehaviour
 
     void Update()
     {
-        if (Time.timeScale == 0f) return;
+        if (ModalPause.WasBlockedThisFrame || GameManager.Instance?.IsWorldAvailable != true)
+        {
+            _moveInput = Vector3.zero;
+            _isSprinting = false;
+            return;
+        }
 
         if (_isInDialogue)
         {
@@ -82,7 +90,10 @@ public class PlayerController : MonoBehaviour
         bool interactPressed = (_interactAction != null && _interactAction.WasPressedThisFrame()) || (Keyboard.current?.eKey.wasPressedThisFrame ?? false);
         bool hidePressed     = (_hideAction != null && _hideAction.WasPressedThisFrame())     || (Keyboard.current?.fKey.wasPressedThisFrame ?? false);
 
-        if (interactPressed) TryInteract();
+        var keyboard = Keyboard.current;
+        bool openingOverlay = keyboard != null && (keyboard.tabKey.wasPressedThisFrame || keyboard.rKey.wasPressedThisFrame
+            || keyboard.bKey.wasPressedThisFrame || keyboard.escapeKey.wasPressedThisFrame);
+        if (interactPressed && !openingOverlay && !_isLocked && !_isHiding) TryInteract();
         if (hidePressed)     ToggleHide();
 
         Vector2 raw = Vector2.zero;
@@ -105,7 +116,8 @@ public class PlayerController : MonoBehaviour
         _moveInput   = new Vector3(raw.x, 0f, raw.y);
         
         // Объединенная логика кнопок
-        _isSprinting = _sprintAction?.IsPressed() ?? false;
+        _isSprinting = !_isSneaking && Stamina > 0.05f && IsMoving && (_sprintAction?.IsPressed() ?? false);
+        Stamina = Mathf.Clamp01(Stamina + (_isSprinting ? -0.3f : 0.22f) * Time.deltaTime);
         
         if (_sneakAction != null && _sneakAction.WasPressedThisFrame())
             _isSneaking = !_isSneaking;
@@ -115,7 +127,7 @@ public class PlayerController : MonoBehaviour
 
     void FixedUpdate()
     {
-        if (_isHiding || _isLocked || _isInDialogue)
+        if (_isHiding || _isLocked || _isInDialogue || GameManager.Instance?.IsWorldAvailable != true)
         {
             _rb.linearVelocity = new Vector3(0f, _rb.linearVelocity.y, 0f);
             return;
@@ -125,7 +137,10 @@ public class PlayerController : MonoBehaviour
         if (_isSprinting) speed *= sprintMultiplier;
         if (_isSneaking)  speed *= sneakMultiplier;
 
-        Vector3 velocity = _moveInput.normalized * speed;
+        Vector3 target = Vector3.ClampMagnitude(_moveInput, 1f) * speed;
+        Vector3 current = _rb.linearVelocity;
+        current.y = 0f;
+        Vector3 velocity = Vector3.MoveTowards(current, target, 35f * Time.fixedDeltaTime);
         velocity.y = _rb.linearVelocity.y;          // Preserve gravity
         _rb.linearVelocity = velocity;
 
@@ -164,32 +179,62 @@ public class PlayerController : MonoBehaviour
         _animator.SetBool(CarryingHash,  HeldIngredient != null || HeldPlate != null);
     }
 
+    void LateUpdate()
+    {
+        CurrentPrompt = ModalPause.WasBlockedThisFrame || _isLocked || _isHiding || GameManager.Instance?.IsWorldAvailable != true
+            ? "" : FindInteraction()?.Prompt(this) ?? "";
+    }
+
+    public string CurrentPrompt { get; private set; } = "";
+
     public void TryInteract()
     {
+        if (ModalPause.WasBlockedThisFrame || _isInDialogue || _isLocked || _isHiding
+            || GameManager.Instance?.IsWorldAvailable != true) return;
+        var target = FindInteraction();
+        if (target != null) target.Interact(this);
+    }
+
+    private IInteractable FindInteraction()
+    {
         int mask = interactableLayer == 0 ? ~0 : interactableLayer.value;
-
-        int hitsCount = Physics.OverlapSphereNonAlloc(transform.position, interactRange, _interactHits, mask);
-        float         closest = float.MaxValue;
-        IInteractable target  = null;
-
-        for (int i = 0; i < hitsCount; i++)
+        Vector3 origin = transform.position + Vector3.up * 0.65f;
+        int hitCount = Physics.OverlapSphereNonAlloc(origin, interactRange, _interactHits, mask);
+        float best = float.PositiveInfinity;
+        IInteractable candidate = null;
+        for (int i = 0; i < hitCount; i++)
         {
-            Collider hit = _interactHits[i];
-            if (hit.gameObject == gameObject) continue;
-            float dist = Vector3.Distance(transform.position, hit.transform.position);
-            IInteractable ia = hit.GetComponent<IInteractable>();
-            if (ia != null && dist < closest) { closest = dist; target = ia; }
+            var hit = _interactHits[i];
+            if (hit.transform.IsChildOf(transform)) continue;
+            var target = hit.GetComponentInParent<IInteractable>();
+            if (target is not MonoBehaviour behaviour || !behaviour.isActiveAndEnabled || !target.CanInteract(this)) continue;
+            Vector3 contact = hit is MeshCollider mesh && !mesh.convex
+                ? hit.bounds.ClosestPoint(origin) : hit.ClosestPoint(origin);
+            Vector3 offset = contact - origin;
+            float distance = offset.magnitude;
+            float facing = distance > 0.01f ? Vector3.Dot(transform.forward, offset / distance) : 1f;
+            float score = distance + (1f - facing) * 0.35f;
+            if (score >= best || IsOccluded(origin, contact, behaviour.transform)) continue;
+            candidate = target;
+            best = score;
         }
+        return candidate;
+    }
 
-        if (target != null)
-        {
-            Debug.Log($"[Player] Interacted with {((MonoBehaviour)target).gameObject.name}");
-            target.Interact(this);
-        }
-        else
-        {
-            Debug.Log("[Player] Tried to interact");
-        }
+    private bool IsOccluded(Vector3 origin, Vector3 contact, Transform target)
+    {
+        int mask = ~LayerMask.GetMask("Player", "Ignore Raycast");
+        return Physics.Linecast(origin, contact, out var hit, mask, QueryTriggerInteraction.Ignore)
+            && !hit.transform.IsChildOf(target) && !hit.transform.IsChildOf(transform);
+    }
+
+    public void ResetPhaseInput()
+    {
+        _isHiding = false;
+        _isSneaking = false;
+        _isSprinting = false;
+        _moveInput = Vector3.zero;
+        UpdateAnimator();
     }
 
     public void ToggleHide()
@@ -224,21 +269,24 @@ public class PlayerController : MonoBehaviour
     public bool IsMoving    => _moveInput.sqrMagnitude > 0.01f;
 
     // ── Ингредиент ──────────────────────────────────────────────
-    public void GiveIngredient(IngredientData ing)
+    public void GiveIngredient(IngredientData definition) => GiveIngredient(new IngredientPortion(definition));
+
+    public void GiveIngredient(IngredientPortion portion)
     {
-        _heldIngredient = ing;
+        _heldPortion = portion;
         UpdateHoldVisual();
     }
 
-    public IngredientData TakeIngredient()
+    public IngredientData TakeIngredient() => TakePortion().definition;
+
+    public IngredientPortion TakePortion()
     {
-        var ing = _heldIngredient;
-        _heldIngredient = null;
+        var portion = _heldPortion;
+        _heldPortion = default;
         UpdateHoldVisual();
-        return ing;
+        return portion;
     }
 
-    // ── Тарелка ────────────────────────────────────────────────
     public void GivePlate(Plate plate)
     {
         HeldPlate = plate;
@@ -251,7 +299,7 @@ public class PlayerController : MonoBehaviour
             }
 
             // Отключаем физику на тарелке, пока она в руках
-            foreach (var col in plate.GetComponentsInChildren<Collider>())
+            foreach (var col in plate.GetComponents<Collider>())
                 col.enabled = false;
             
             var rb = plate.GetComponent<Rigidbody>();
@@ -269,7 +317,7 @@ public class PlayerController : MonoBehaviour
             plate.transform.SetParent(null);
 
             // Возвращаем физику
-            foreach (var col in plate.GetComponentsInChildren<Collider>())
+            foreach (var col in plate.GetComponents<Collider>())
                 col.enabled = true;
                 
             var rb = plate.GetComponent<Rigidbody>();
@@ -328,21 +376,8 @@ public class PlayerController : MonoBehaviour
 
     public void ClearHandsForNight()
     {
-        if (_heldIngredient != null)
-        {
-            if (PlayerEconomy.Instance != null) PlayerEconomy.Instance.AddIngredient(_heldIngredient);
-            TakeIngredient();
-        }
-        if (HeldPlate != null)
-        {
-            if (PlayerEconomy.Instance != null && HeldPlate.ingredients != null)
-            {
-                foreach(var ing in HeldPlate.ingredients) 
-                    if (ing != null) PlayerEconomy.Instance.AddIngredient(ing);
-            }
-            var plate = TakePlate();
-            if (plate != null) Destroy(plate.gameObject);
-        }
+        if (HeldIngredient != null) PlayerEconomy.Instance?.AddIngredient(TakePortion());
+        if (HeldPlate != null) TakePlate().ReturnToInventory();
     }
 
     void OnDrawGizmosSelected()
@@ -355,4 +390,6 @@ public class PlayerController : MonoBehaviour
 public interface IInteractable
 {
     void Interact(PlayerController player);
+    bool CanInteract(PlayerController player) => true;
+    string Prompt(PlayerController player) => $"E  {((MonoBehaviour)this).gameObject.name}";
 }

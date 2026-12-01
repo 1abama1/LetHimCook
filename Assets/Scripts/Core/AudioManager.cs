@@ -23,11 +23,21 @@ public sealed class AudioManager : MonoBehaviour
     [Header("Music")]
     [SerializeField] private AudioClip nightMusic;
     [SerializeField] private AudioClip dayMusic;
+    [SerializeField] private AudioClip alleyAmbience;
     [SerializeField] [Range(0f, 1f)] private float musicVolume = 0.4f;
 
     public float MusicVolume => musicVolume;
 
+    private AudioLowPassFilter _ambienceFilter;
+
+    public void ApplyParanoia(float amount)
+    {
+        if (_ambienceFilter != null) _ambienceFilter.cutoffFrequency = Mathf.Lerp(22000f, 1400f, amount);
+    }
+
     private AudioSource _musicSource;
+    private AudioSource _ambientSource;
+    private float _sfxVolume;
     private AudioSource[] _sfxSources;
     private int _nextSource;
     private readonly Dictionary<string, SoundEntry> _sfxMap = new Dictionary<string, SoundEntry>();
@@ -37,16 +47,24 @@ public sealed class AudioManager : MonoBehaviour
     {
         if (Instance != null && Instance != this)
         {
-            Destroy(gameObject);
+            Destroy(this);
             return;
         }
 
         Instance = this;
-        DontDestroyOnLoad(gameObject);
 
         musicVolume = PlayerPrefs.GetFloat("MusicVolume", musicVolume);
 
+        _sfxVolume = Mathf.Clamp01(PlayerPrefs.GetFloat("SfxVolume", 1f));
+        var ambience = new GameObject("Alley ambience");
+        ambience.transform.SetParent(transform, false);
+        _ambientSource = ambience.AddComponent<AudioSource>();
+        _ambientSource.loop = true;
+        _ambientSource.clip = alleyAmbience;
+        SetAmbienceVolume(PlayerPrefs.GetFloat("AmbienceVolume", 0.6f));
+        _ambienceFilter = ambience.AddComponent<AudioLowPassFilter>();
         _musicSource = gameObject.AddComponent<AudioSource>();
+        _ambienceFilter.cutoffFrequency = 22000f;
         _musicSource.loop = true;
         _musicSource.volume = musicVolume;
 
@@ -96,7 +114,7 @@ public sealed class AudioManager : MonoBehaviour
             return;
 
         _boundGameManager.onNightBegin.AddListener(OnNightStarted);
-        _boundGameManager.onDayBegin.AddListener(OnDayStarted);
+        NightManager.Instance?.onNightEnd.AddListener(OnDayStarted);
 
         if (_boundGameManager.currentPhase == GamePhase.Night)
             OnNightStarted();
@@ -110,12 +128,28 @@ public sealed class AudioManager : MonoBehaviour
             return;
 
         _boundGameManager.onNightBegin.RemoveListener(OnNightStarted);
-        _boundGameManager.onDayBegin.RemoveListener(OnDayStarted);
+        NightManager.Instance?.onNightEnd.RemoveListener(OnDayStarted);
         _boundGameManager = null;
     }
 
-    private void OnNightStarted() => PlayMusic(nightMusic);
-    private void OnDayStarted() => PlayMusic(dayMusic);
+    private void OnNightStarted()
+    {
+        PlayMusic(nightMusic);
+        if (_ambientSource.clip != null && !_ambientSource.isPlaying) _ambientSource.Play();
+    }
+
+    private void OnDayStarted()
+    {
+        PlayMusic(dayMusic);
+        _ambientSource.Stop();
+    }
+
+    public void SetSfxVolume(float amount) => _sfxVolume = Mathf.Clamp01(amount);
+
+    public void SetAmbienceVolume(float amount)
+    {
+        if (_ambientSource != null) _ambientSource.volume = Mathf.Clamp01(amount);
+    }
 
     public void PlayMusic(AudioClip clip)
     {
@@ -215,7 +249,7 @@ public sealed class AudioManager : MonoBehaviour
         ResetSource(source);
 
         source.clip = clip;
-        source.volume = volume;
+        source.volume = volume * _sfxVolume;
         source.pitch = pitch;
         source.spatialBlend = 0f;
         source.loop = false;
@@ -231,7 +265,7 @@ public sealed class AudioManager : MonoBehaviour
         ResetSource(source);
 
         source.clip = entry.clip;
-        source.volume = entry.volume;
+        source.volume = entry.volume * _sfxVolume;
         source.pitch = GetRandomPitch(entry);
         source.spatialBlend = 0f;
         source.loop = entry.loop;
@@ -248,7 +282,7 @@ public sealed class AudioManager : MonoBehaviour
 
         source.transform.position = position;
         source.clip = entry.clip;
-        source.volume = entry.volume;
+        source.volume = entry.volume * _sfxVolume;
         source.pitch = GetRandomPitch(entry);
         source.spatialBlend = 1f;
         source.loop = false;
@@ -265,7 +299,7 @@ public sealed class AudioManager : MonoBehaviour
 
         source.transform.position = position;
         source.clip = entry.clip;
-        source.volume = entry.volume;
+        source.volume = entry.volume * _sfxVolume;
         source.pitch = GetRandomPitch(entry);
         source.spatialBlend = 1f;
         source.loop = true;

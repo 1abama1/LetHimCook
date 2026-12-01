@@ -11,17 +11,6 @@ public class DayManager : MonoBehaviour
 {
     public static DayManager Instance { get; private set; }
 
-    [Header("Day Start")]
-    [Tooltip("Автоматически назначить случайный рецепт при старте дня")]
-    public bool autoAssignRecipe = true;
-
-    [Tooltip("Стоимость закупки свежих ингредиентов в начале дня")]
-    public int freshIngredientsBudget = 3;
-
-    [Header("End of Day")]
-    [Tooltip("Автоматически продавать JunkLoot в конце дня")]
-    public bool autoSellJunk = true;
-
     [Header("Tutorial")]
     public GameObject tutorialPointerPrefab;
     private System.Collections.Generic.List<TutorialPointer> _activePointers = new System.Collections.Generic.List<TutorialPointer>();
@@ -41,24 +30,14 @@ public class DayManager : MonoBehaviour
         if (GameManager.Instance != null)
         {
             GameManager.Instance.onDayBegin.AddListener(OnDayBegin);
-            GameManager.Instance.onNightBegin.AddListener(OnNightBegin);
 
-            if (GameManager.Instance.currentPhase == GamePhase.Day)
-                OnDayBegin();
         }
     }
 
     // ─── Начало дня ───────────────────────────────────────────────────────────
     public void OnDayBegin()
     {
-        // Назначаем рецепт
-        if (autoAssignRecipe && RecipeManager.Instance != null)
-        {
-            RecipeManager.Instance.AssignRandomRecipe();
-            Debug.Log("[DayManager] New day started — recipe assigned.");
-        }
-
-        if (StoryManager.Instance != null && StoryManager.Instance.CurrentDay == 1 && tutorialPointerPrefab != null)
+        if (StoryManager.Instance != null && StoryManager.Instance.TutorialActive && tutorialPointerPrefab != null)
         {
             var stations = FindObjectsByType<CookingStation>(FindObjectsSortMode.None);
             foreach (var st in stations) _activePointers.Add(TutorialPointer.Create(st.transform, tutorialPointerPrefab));
@@ -71,33 +50,24 @@ public class DayManager : MonoBehaviour
     }
 
     // ─── Конец дня / начало ночи ──────────────────────────────────────────────
-    public void OnNightBegin()
+    public void CloseRestaurant()
     {
-        foreach (var p in _activePointers) if (p != null) Destroy(p.gameObject);
+        foreach (var pointer in _activePointers)
+            if (pointer != null) Destroy(pointer.gameObject);
         _activePointers.Clear();
 
-        // 1. Очистка рук игрока
+        FindFirstObjectByType<ClientSpawner>()?.ClearQueue();
+        RecipeManager.Instance?.AssignRecipe(null);
         var player = FindFirstObjectByType<PlayerController>();
-        if (player != null) player.ClearHandsForNight();
-
-        // 2. Сброс кухонных станций
-        var stations = FindObjectsByType<CookingStation>(FindObjectsSortMode.None);
-        foreach(var st in stations) st.ResetStation();
-
-        // 3. Сброс столов (Countertops)
-        var countertops = FindObjectsByType<Countertop>(FindObjectsSortMode.None);
-        foreach(var ct in countertops) ct.ResetCountertop();
-
-        // 4. Удаление оставшихся тарелок
-        var plates = FindObjectsByType<Plate>(FindObjectsSortMode.None);
-        foreach(var p in plates) Destroy(p.gameObject);
-
-        // 5. Удаление клиентов и очереди
-        var clients = FindObjectsByType<ClientNPC>(FindObjectsSortMode.None);
-        foreach(var c in clients) Destroy(c.gameObject);
-        
-        var spawner = FindFirstObjectByType<ClientSpawner>();
-        if (spawner != null) spawner.ClearQueue();
+        // Return food to stock while leaving reusable plates in the kitchen.
+        if (player != null && player.HeldIngredient != null)
+            PlayerEconomy.Instance?.AddIngredient(player.TakePortion());
+        foreach (var station in FindObjectsByType<CookingStation>(FindObjectsSortMode.None))
+            station.StoreRemainingIngredient();
+        foreach (var counter in FindObjectsByType<Countertop>(FindObjectsSortMode.None))
+            counter.ResetCountertop();
+        foreach (var plate in FindObjectsByType<Plate>(FindObjectsSortMode.None))
+            if (plate.Contents.Count > 0) plate.ReturnToInventory();
 
         onDayEnd?.Invoke();
     }

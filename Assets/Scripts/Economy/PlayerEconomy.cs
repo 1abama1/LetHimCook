@@ -1,29 +1,79 @@
+using System;
+using System.Collections.Generic;
 using UnityEngine;
 using UnityEngine.Events;
-using System.Collections.Generic;
-using System.Linq;
 
-public enum ResourceType
+public enum ResourceType { FreshIngredient, SpoiledIngredient, Money, JunkLoot }
+public enum IngredientSource { Stock, Shop, Scavenged, Story }
+public enum TransactionType { Other, FoodSale, Purchase, ResourceSale, Fine, Bribe, Debt }
+
+public readonly struct EconomyTransaction
 {
-    FreshIngredient,
-    SpoiledIngredient,
-    Money,
-    JunkLoot
+    public readonly int Day;
+    public readonly int Amount;
+    public readonly TransactionType Type;
+
+    public EconomyTransaction(int day, int amount, TransactionType type)
+    {
+        Day = day;
+        Amount = amount;
+        Type = type;
+    }
 }
 
-[System.Serializable]
+[Serializable]
+public struct IngredientPortion
+{
+    public IngredientData definition;
+    public int acquiredDay;
+    public IngredientSource source;
+    public GamePhase acquiredPhase;
+    public IngredientData.ProcessType processed;
+    public int freshness;
+    public int contamination;
+
+    public IngredientPortion(IngredientData definition, IngredientSource source = IngredientSource.Stock)
+    {
+        this.definition = definition;
+        this.source = source;
+        acquiredDay = StoryManager.Instance?.CurrentDay ?? 0;
+        acquiredPhase = GameManager.Instance != null ? GameManager.Instance.currentPhase : GamePhase.Day;
+        processed = IngredientData.ProcessType.None;
+        freshness = definition != null ? 100 - definition.rotLevel : 0;
+        contamination = definition != null ? definition.initialContamination : 0;
+    }
+
+    public bool IsUnsafe => freshness < 50 || contamination >= 25;
+}
+
+[Serializable]
 public class IngredientStack
 {
     public IngredientData ingredient;
     public int amount;
+    [SerializeField] private IngredientPortion portion;
+
+    public IngredientPortion Portion => portion.definition != null ? portion : new IngredientPortion(ingredient);
+
+    public IngredientStack(IngredientPortion portion, int amount)
+    {
+        this.portion = portion;
+        ingredient = portion.definition;
+        this.amount = amount;
+    }
+
+    public void Age()
+    {
+        portion = Portion;
+        portion.freshness = Mathf.Max(0, portion.freshness - ingredient.dailyFreshnessLoss);
+    }
 }
 
 public class PlayerEconomy : MonoBehaviour
 {
     public static PlayerEconomy Instance { get; private set; }
 
-    public int startingMoney = 50;
-    public int freshIngredientCostPerUnit = 10;
+    public int freshIngredientCostPerUnit => CampaignConfig.Active.IngredientUnitPrice;
 
     [Header("Fallbacks")]
     public IngredientData defaultFreshIngredient;
@@ -31,254 +81,244 @@ public class PlayerEconomy : MonoBehaviour
 
     [SerializeField] private int _money;
     [SerializeField] private int _junkLoot;
+    public List<IngredientStack> inventory = new();
 
-    public List<IngredientStack> inventory = new List<IngredientStack>();
+    private int _nightJunk;
+    private readonly List<EconomyTransaction> _transactions = new();
 
     public int Money => _money;
-    public int FreshIngredients => GetTotalByType(true);
-    public int SpoiledIngredients => GetTotalByType(false);
+    public int FreshIngredients => CountSafe(true);
+    public int SpoiledIngredients => CountSafe(false);
     public int JunkLoot => _junkLoot;
+    public bool DebtSettled { get; private set; }
+    public IReadOnlyList<EconomyTransaction> Transactions => _transactions;
 
-    private int GetTotalByType(bool safe)
-    {
-        int count = 0;
-        foreach (var stack in inventory)
-        {
-            if (stack.ingredient != null && (stack.ingredient.IsSafe == safe))
-                count += stack.amount;
-        }
-        return count;
-    }
-
-    /// <summary>Возвращает кол-во конкретного ингредиента (сравнение по ingredientName).</summary>
-    public int GetIngredientCount(IngredientData data)
-    {
-        if (data == null) return 0;
-        var stack = inventory.Find(s => s.ingredient != null && s.ingredient.ingredientName == data.ingredientName);
-        return stack != null ? stack.amount : 0;
-    }
-
-    /// <summary>Снимает один экземпляр конкретного ингредиента из инвентаря.
-    /// Возвращает true при успехе.</summary>
-    public bool RemoveIngredientOfType(IngredientData data)
-    {
-        if (data == null) return false;
-        var stack = inventory.Find(s => s.ingredient != null && s.ingredient.ingredientName == data.ingredientName);
-        
-        if (stack != null && stack.amount > 0)
-        {
-            stack.amount--;
-            // Удаляем пустые стаки, чтобы не захламлять инспектор (опционально)
-            // if (stack.amount <= 0) inventory.Remove(stack); 
-
-            if (data.IsSafe)
-                onResourceChanged?.Invoke(ResourceType.FreshIngredient, FreshIngredients);
-            else
-                onResourceChanged?.Invoke(ResourceType.SpoiledIngredient, SpoiledIngredients);
-            onInventoryChanged?.Invoke();
-            return true;
-        }
-        return false;
-    }
-
-    public UnityEvent<int> onMoneyChanged;
-    public UnityEvent<ResourceType, int> onResourceChanged;
-    
-    // Новое событие для обновления инвентаря
-    public UnityEvent onInventoryChanged;
+    public UnityEvent<int> onMoneyChanged = new();
+    public UnityEvent<ResourceType, int> onResourceChanged = new();
+    public UnityEvent onInventoryChanged = new();
 
     void Awake()
     {
-        if (Instance != null && Instance != this) { Destroy(gameObject); return; }
+        if (Instance != null && Instance != this) { Destroy(this); return; }
         Instance = this;
+        var config = CampaignConfig.Active;
+        _money = config.StartingMoney;
+        foreach (var definition in config.StartingInventory)
+            StoreIngredient(new IngredientPortion(definition), config.StarterStockPerIngredient);
+    }
 
-        // Инициализируем данные в Awake — состояние валидно для любого Start(),
-        // вне зависимости от Script Execution Order.
-        _money = startingMoney;
+    void OnDestroy()
+    {
+        if (Instance == this) Instance = null;
     }
 
     void Start()
     {
-        // Отправляем initial state всем подписчикам, которые успели подписаться в OnEnable/Start.
-        // UI при подписке должен также сам читать текущее состояние (pull-on-subscribe).
-        NotifyInitialState();
+        onMoneyChanged.Invoke(_money);
+        onResourceChanged.Invoke(ResourceType.JunkLoot, _junkLoot);
+        NotifyInventory();
     }
 
-    private void NotifyInitialState()
+    public int CountSafe(bool safe)
     {
-        onMoneyChanged?.Invoke(_money);
-        onResourceChanged?.Invoke(ResourceType.FreshIngredient,   FreshIngredients);
-        onResourceChanged?.Invoke(ResourceType.SpoiledIngredient, SpoiledIngredients);
-        onResourceChanged?.Invoke(ResourceType.JunkLoot,          JunkLoot);
-        onInventoryChanged?.Invoke();
+        int count = 0;
+        foreach (var stack in inventory)
+            if (stack?.ingredient != null && stack.Portion.IsUnsafe != safe)
+                count += Mathf.Max(0, stack.amount);
+        return count;
     }
 
-    public void AddIngredient(IngredientData ingredient)
+    public int GetIngredientCount(IngredientData data)
     {
-        if (ingredient == null) return;
-        
-        var stack = inventory.Find(s => s.ingredient == ingredient);
-        if (stack != null)
-        {
-            stack.amount++;
-        }
-        else
-        {
-            inventory.Add(new IngredientStack { ingredient = ingredient, amount = 1 });
-        }
-        
-        // Обновляем UI счетчики
-        if (ingredient.IsSafe)
-            onResourceChanged?.Invoke(ResourceType.FreshIngredient, FreshIngredients);
-        else
-            onResourceChanged?.Invoke(ResourceType.SpoiledIngredient, SpoiledIngredients);
-            
-        onInventoryChanged?.Invoke();
-    }
-    
-    public bool RemoveIngredient(IngredientData ingredient)
-    {
-        var stack = inventory.Find(s => s.ingredient == ingredient);
-        if (stack != null && stack.amount > 0)
-        {
-            stack.amount--;
-            
-            if (ingredient.IsSafe)
-                onResourceChanged?.Invoke(ResourceType.FreshIngredient, FreshIngredients);
-            else
-                onResourceChanged?.Invoke(ResourceType.SpoiledIngredient, SpoiledIngredients);
-                
-            onInventoryChanged?.Invoke();
-            return true;
-        }
-        return false;
+        int count = 0;
+        foreach (var stack in inventory)
+            if (data != null && stack?.ingredient == data)
+                count += Mathf.Max(0, stack.amount);
+        return count;
     }
 
-    public bool SpendMoney(int amount)
+    public bool TryTakeIngredient(IngredientStack stack, out IngredientPortion portion)
     {
-        if (_money < amount) return false;
-        _money -= amount;
-        onMoneyChanged?.Invoke(_money);
+        portion = default;
+        if (stack?.ingredient == null || stack.amount <= 0 || !inventory.Contains(stack)) return false;
+        portion = stack.Portion;
+        if (--stack.amount == 0) inventory.Remove(stack);
+        NotifyInventory();
         return true;
     }
 
-    public void EarnMoney(int amount)
+    public bool RemoveIngredientOfType(IngredientData data) => RemoveIngredient(data);
+
+    public bool RemoveIngredient(IngredientData data) =>
+        TryTakeIngredient(inventory.Find(stack => stack != null && stack.ingredient == data && stack.amount > 0), out _);
+
+    public void AddIngredient(IngredientData ingredient) => AddIngredient(new IngredientPortion(ingredient));
+    public void AddScavengedIngredient(IngredientData ingredient) =>
+        AddIngredient(new IngredientPortion(ingredient, IngredientSource.Scavenged));
+
+    public void AddIngredient(IngredientPortion portion)
     {
+        if (StoreIngredient(portion, 1)) NotifyInventory();
+    }
+
+    private bool StoreIngredient(IngredientPortion portion, int count)
+    {
+        if (portion.definition == null || count <= 0) return false;
+        var stack = inventory.Find(candidate => candidate?.ingredient != null && candidate.Portion.Equals(portion));
+        if (stack == null) inventory.Add(new IngredientStack(portion, count));
+        else
+        {
+            if (stack.amount > int.MaxValue - count) return false;
+            stack.amount += count;
+        }
+        return true;
+    }
+
+    public bool SpendMoney(int amount) => TrySpend(amount, TransactionType.Other);
+    public bool ApplyBribeCost(int amount) => TrySpend(amount, TransactionType.Bribe);
+
+    private bool TrySpend(int amount, TransactionType type)
+    {
+        if (amount <= 0 || _money < amount) return false;
+        Record(-amount, type);
+        return true;
+    }
+
+    public int ApplyFine(int amount)
+    {
+        int paid = Mathf.Clamp(amount, 0, _money);
+        if (paid > 0) Record(-paid, TransactionType.Fine);
+        return paid;
+    }
+
+    public void EarnMoney(int amount) => Credit(amount, TransactionType.Other);
+    public void ReceiveOrderPayment(int amount) => Credit(amount, TransactionType.FoodSale);
+
+    private void Credit(int amount, TransactionType type)
+    {
+        if (amount > 0) Record(Mathf.Min(amount, int.MaxValue - _money), type);
+    }
+
+    public bool SettleDebt()
+    {
+        int amount = CampaignConfig.Active.TotalDebt;
+        if (DebtSettled || _money < amount) return false;
+        DebtSettled = true;
+        Record(-amount, TransactionType.Debt);
+        return true;
+    }
+
+    private void Record(int amount, TransactionType type)
+    {
+        if (amount == 0) return;
         _money += amount;
-        onMoneyChanged?.Invoke(_money);
+        _transactions.Add(new EconomyTransaction(StoryManager.Instance?.CurrentDay ?? 1, amount, type));
+        onMoneyChanged.Invoke(_money);
     }
 
     public void AddResource(ResourceType type, int amount)
     {
-        switch (type)
+        if (amount <= 0) return;
+        if (type == ResourceType.Money) { EarnMoney(amount); return; }
+        if (type == ResourceType.JunkLoot)
         {
-            case ResourceType.FreshIngredient:   
-                if (defaultFreshIngredient != null) AddIngredientAmount(defaultFreshIngredient, amount);
-                break;
-            case ResourceType.SpoiledIngredient: 
-                if (defaultSpoiledIngredient != null) AddIngredientAmount(defaultSpoiledIngredient, amount);
-                break;
-            case ResourceType.JunkLoot:          
-                _junkLoot += amount; 
-                onResourceChanged?.Invoke(type, GetResource(type));
-                break;
+            int added = Mathf.Min(amount, int.MaxValue - _junkLoot);
+            _junkLoot += added;
+            if (GameManager.Instance?.State == CampaignState.NightScavenging) _nightJunk += added;
+            onResourceChanged.Invoke(type, _junkLoot);
+            return;
         }
-    }
 
-    private void AddIngredientAmount(IngredientData data, int amount)
-    {
-        var stack = inventory.Find(s => s.ingredient == data);
-        if (stack != null) stack.amount += amount;
-        else inventory.Add(new IngredientStack { ingredient = data, amount = amount });
-
-        if (data.IsSafe) onResourceChanged?.Invoke(ResourceType.FreshIngredient, FreshIngredients);
-        else onResourceChanged?.Invoke(ResourceType.SpoiledIngredient, SpoiledIngredients);
-        onInventoryChanged?.Invoke();
+        if (type is not (ResourceType.FreshIngredient or ResourceType.SpoiledIngredient)) return;
+        var definition = type == ResourceType.FreshIngredient ? defaultFreshIngredient : defaultSpoiledIngredient;
+        var source = GameManager.Instance?.State == CampaignState.NightScavenging
+            ? IngredientSource.Scavenged : IngredientSource.Stock;
+        if (StoreIngredient(new IngredientPortion(definition, source), amount)) NotifyInventory();
     }
 
     public bool UseResource(ResourceType type, int amount)
     {
-        if (GetResource(type) < amount) return false;
-        switch (type)
+        if (amount <= 0 || GetResource(type) < amount) return false;
+        if (type == ResourceType.Money) return SpendMoney(amount);
+        if (type == ResourceType.JunkLoot)
         {
-            case ResourceType.FreshIngredient:   
-                RemoveByType(true, amount);
-                onResourceChanged?.Invoke(type, FreshIngredients);
-                onInventoryChanged?.Invoke();
-                break;
-            case ResourceType.SpoiledIngredient: 
-                RemoveByType(false, amount);
-                onResourceChanged?.Invoke(type, SpoiledIngredients);
-                onInventoryChanged?.Invoke();
-                break;
-            case ResourceType.JunkLoot:          
-                _junkLoot -= amount; 
-                onResourceChanged?.Invoke(type, GetResource(type));
-                break;
+            _junkLoot -= amount;
+            _nightJunk = Mathf.Min(_nightJunk, _junkLoot);
+            onResourceChanged.Invoke(type, _junkLoot);
+            return true;
         }
-        return true;
-    }
 
-    private void RemoveByType(bool safe, int amount)
-    {
-        int toRemove = amount;
-        for (int i = inventory.Count - 1; i >= 0 && toRemove > 0; i--)
+        bool safe = type == ResourceType.FreshIngredient;
+        for (int i = inventory.Count - 1; i >= 0 && amount > 0; i--)
         {
-            if (inventory[i].ingredient != null && inventory[i].ingredient.IsSafe == safe)
-            {
-                int take = Mathf.Min(inventory[i].amount, toRemove);
-                inventory[i].amount -= take;
-                toRemove -= take;
-            }
+            var stack = inventory[i];
+            if (stack?.ingredient == null || stack.amount <= 0 || stack.Portion.IsUnsafe == safe) continue;
+            int take = Mathf.Min(amount, stack.amount);
+            stack.amount -= take;
+            amount -= take;
+            if (stack.amount == 0) inventory.RemoveAt(i);
         }
+        NotifyInventory();
+        return true;
     }
 
     public int GetResource(ResourceType type) => type switch
     {
-        ResourceType.FreshIngredient   => FreshIngredients,
+        ResourceType.FreshIngredient => FreshIngredients,
         ResourceType.SpoiledIngredient => SpoiledIngredients,
-        ResourceType.JunkLoot          => _junkLoot,
-        ResourceType.Money             => _money,
-        _                              => 0
+        ResourceType.JunkLoot => _junkLoot,
+        ResourceType.Money => _money,
+        _ => 0
     };
 
-    public bool BuyFreshIngredients(int units)
+    public bool BuyFreshIngredients(int units) =>
+        BuyIngredient(defaultFreshIngredient, units, freshIngredientCostPerUnit);
+    public bool BuySingleIngredient(IngredientData definition, int price) =>
+        BuyIngredient(definition, 1, price);
+
+    public bool BuyIngredient(IngredientData definition, int quantity, int unitPrice)
     {
-        if (!SpendMoney(units * freshIngredientCostPerUnit)) return false;
-        AddResource(ResourceType.FreshIngredient, units);
+        long total = (long)quantity * unitPrice;
+        if (quantity <= 0 || unitPrice <= 0 || total > _money) return false;
+        if (!StoreIngredient(new IngredientPortion(definition, IngredientSource.Shop), quantity)) return false;
+        Record(-(int)total, TransactionType.Purchase);
+        NotifyInventory();
         return true;
     }
 
-    public bool BuySingleIngredient(IngredientData data, int cost)
-    {
-        if (!SpendMoney(cost)) return false;
-        AddIngredient(data);
-        return true;
-    }
-
-    public List<IngredientStack> GetAllIngredients()
-    {
-        return inventory;
-    }
+    public List<IngredientStack> GetAllIngredients() => inventory;
 
     public void SellJunkLoot()
     {
-        int revenue = _junkLoot * 3;
-        _junkLoot = 0;
-        EarnMoney(revenue);
-        onResourceChanged?.Invoke(ResourceType.JunkLoot, 0);
+        int units = _junkLoot;
+        if (!UseResource(ResourceType.JunkLoot, units)) return;
+        Credit((int)Math.Min((long)units * CampaignConfig.Active.JunkSalePrice, int.MaxValue), TransactionType.ResourceSale);
     }
+
+    public void BeginNight() => _nightJunk = 0;
 
     public void LoseAllNightResources()
     {
-        foreach(var stack in inventory)
-        {
-            if (stack.ingredient != null && stack.ingredient.IsSpoiled)
-                stack.amount = 0;
-        }
-        _junkLoot = 0;
-        onResourceChanged?.Invoke(ResourceType.SpoiledIngredient, 0);
-        onResourceChanged?.Invoke(ResourceType.JunkLoot, 0);
-        onInventoryChanged?.Invoke();
+        int day = StoryManager.Instance?.CurrentDay ?? 0;
+        inventory.RemoveAll(stack => stack?.ingredient != null
+            && stack.Portion.source == IngredientSource.Scavenged && stack.Portion.acquiredDay == day);
+        _junkLoot -= _nightJunk;
+        _nightJunk = 0;
+        onResourceChanged.Invoke(ResourceType.JunkLoot, _junkLoot);
+        NotifyInventory();
+    }
+
+    public void AgeInventory()
+    {
+        foreach (var stack in inventory)
+            if (stack?.ingredient != null) stack.Age();
+        NotifyInventory();
+    }
+
+    private void NotifyInventory()
+    {
+        onResourceChanged.Invoke(ResourceType.FreshIngredient, FreshIngredients);
+        onResourceChanged.Invoke(ResourceType.SpoiledIngredient, SpoiledIngredients);
+        onInventoryChanged.Invoke();
     }
 }

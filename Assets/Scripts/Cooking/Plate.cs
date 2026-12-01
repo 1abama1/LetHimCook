@@ -11,7 +11,17 @@ public class Plate : MonoBehaviour, IInteractable
     public Transform ingredientSlotRoot;   // пустой Transform над тарелкой
     public GameObject ingredientIconPrefab; // мировой спрайт-иконка ингредиента
 
-    public List<IngredientData> ingredients = new List<IngredientData>();
+    [SerializeField, UnityEngine.Serialization.FormerlySerializedAs("ingredients")]
+    private List<IngredientData> startingIngredients = new();
+    private readonly List<IngredientPortion> _contents = new();
+    public IReadOnlyList<IngredientPortion> Contents => _contents;
+    private bool _serving;
+
+    void Awake()
+    {
+        foreach (var definition in startingIngredients)
+            if (definition != null) TryAddIngredient(new IngredientPortion(definition));
+    }
 
     private List<GameObject> _icons = new List<GameObject>();
 
@@ -26,7 +36,7 @@ public class Plate : MonoBehaviour, IInteractable
         // Если игрок держит ингредиент — положить на тарелку
         if (player.HeldIngredient != null)
         {
-            TryAddIngredient(player.TakeIngredient());
+            if (TryAddIngredient(player.HeldPortion)) player.TakePortion();
             return;
         }
 
@@ -39,22 +49,47 @@ public class Plate : MonoBehaviour, IInteractable
     }
 
     // ── API ────────────────────────────────────────────────
-    public bool TryAddIngredient(IngredientData ing)
+    public bool CanInteract(PlayerController player) => GameManager.Instance?.currentPhase == GamePhase.Day
+        && player.HeldPlate == null && GetComponentInParent<Countertop>() == null;
+
+    public string Prompt(PlayerController player) => player.HeldIngredient == null ? "E  Pick up plate" : "E  Add to plate";
+
+    public bool TryAddIngredient(IngredientPortion portion)
     {
-        if (ing == null || ingredients.Count >= maxIngredients) return false;
-        ingredients.Add(ing);
+        var ing = portion.definition;
+        if (_serving || ing == null || _contents.Count >= maxIngredients) return false;
+        _contents.Add(portion);
         SpawnIcon(ing);
         onIngredientAdded?.Invoke(ing);
-        Debug.Log($"[Plate] + {ing.ingredientName}  ({ingredients.Count}/{maxIngredients})");
+        Debug.Log($"[Plate] + {ing.ingredientName}  ({_contents.Count}/{maxIngredients})");
         return true;
     }
 
     public void Clear()
     {
-        ingredients.Clear();
+        _contents.Clear();
         foreach (var go in _icons) if (go) Destroy(go);
         _icons.Clear();
         onPlateCleared?.Invoke();
+    }
+
+    public void ReturnToInventory()
+    {
+        foreach (var portion in _contents) PlayerEconomy.Instance?.AddIngredient(portion);
+        Clear();
+    }
+
+    public bool TryBeginServing()
+    {
+        if (_serving || _contents.Count == 0) return false;
+        _serving = true;
+        return true;
+    }
+
+    public void FinishServing()
+    {
+        Clear();
+        _serving = false;
     }
 
     // Вызывается, когда игрок кладёт тарелку на стол / стойку

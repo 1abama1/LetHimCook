@@ -33,6 +33,8 @@ public class GameOverScreen : MonoBehaviour
         BuildUI();
         if (_canvas != null) _canvas.gameObject.SetActive(false);
     }
+    void OnDestroy() => ModalPause.Release(this);
+
     public void ShowVictory()
     {
         ApplyTheme(isVictory: true);
@@ -54,7 +56,7 @@ public class GameOverScreen : MonoBehaviour
 
     IEnumerator AppearSequence(bool isVictory)
     {
-        Time.timeScale = 0f;
+        ModalPause.Acquire(this);
 
         if (ScreenFader.Instance != null)
             ScreenFader.Instance.SetBlack();
@@ -84,7 +86,7 @@ public class GameOverScreen : MonoBehaviour
 
     void OnRestartClicked()
     {
-        Time.timeScale = 1f;
+        ModalPause.Release(this);
         string scene = string.IsNullOrEmpty(restartSceneName)
             ? SceneManager.GetActiveScene().name
             : restartSceneName;

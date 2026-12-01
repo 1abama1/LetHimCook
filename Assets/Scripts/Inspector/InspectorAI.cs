@@ -1,212 +1,194 @@
 using UnityEngine;
 using UnityEngine.Events;
-using System.Collections;
 
-public enum InspectorState { Roam, Watch, TurnBack }
-
-public class InspectorAI : MonoBehaviour
+public class InspectorAI : MonoBehaviour, IInteractable
 {
-    [Header("Roaming")]
     public Transform[] waypoints;
-    public float roamSpeed              = 1.5f;
-    public float waitAtWaypointSeconds  = 2f;
+    public float roamSpeed = 1.15f;
+    public float waitAtWaypointSeconds = 3f;
+    public float visionRange = 5f;
+    public float visionAngle = 60f;
+    [Range(0f, 100f)] public float suspicion;
+    public float suspicionDecayRate = 3f;
+    public float suspicionMax = 100f;
+    public int fineAmount = 65;
+    public int bribeAmount = 40;
 
-    [Header("Vision")]
-    public float visionRange            = 5f;
-    [Range(20f, 120f)]
-    public float visionAngle            = 60f;
+    public UnityEvent onInspectorWatching = new();
+    public UnityEvent<float> onSuspicionChanged = new();
+    public UnityEvent onFineIssued = new();
+    public UnityEvent onBribeTaken = new();
 
-    [Header("Suspicion")]
-    [Range(0f, 100f)]
-    public float suspicion              = 0f;
-    public float suspicionDecayRate     = 3f;
-    public float suspicionMax           = 100f;
-
-    [Header("Fine / Bribe")]
-    public int fineAmount               = 50;
-    public int bribeAmount              = 30;
-
-    [Header("Surprise Turn")]
-    public float surpriseTurnChance     = 0.05f;
-    public float surpriseTurnDuration   = 0.5f;
-
-    public UnityEvent                 onInspectorWatching;
-    public UnityEvent<float>          onSuspicionChanged;
-    public UnityEvent                 onFineIssued;
-    public UnityEvent                 onBribeTaken;
-
-    private InspectorState   _state = InspectorState.Roam;
-    private int              _currentWaypoint;
+    private enum State { Inspecting, Waiting, Departed }
+    private State _state = State.Departed;
+    private static InspectorAI _current;
     private CookingStation[] _stations;
-    private bool             _surpriseTurning;
-    private WaitForSeconds _waitAtWaypoint;
-    private WaitForSeconds _oneSecond = new WaitForSeconds(1f);
-    private WaitForSeconds _surpriseTurnWait;
+    private Vector3 _arrival;
+    private int _nextWaypoint;
+    private float _remaining;
+    private float _wait;
+    private bool _bribed;
 
-    void Start()
+    public static InspectorAI Current => _current;
+    public bool Present => _state != State.Departed;
+    public float SuspicionPercent => suspicion / Mathf.Max(1, suspicionMax);
+
+    void Awake()
+    {
+        if (_current == null) _current = this;
+        _arrival = transform.position;
+    }
+
+    void OnDestroy()
+    {
+        if (_current == this) _current = null;
+    }
+
+    public static void Install(GameManager game)
+    {
+        if (_current != null) return;
+        var config = CampaignConfig.Active;
+        var root = new GameObject("Inspector Corbo");
+        int layer = LayerMask.NameToLayer("Interactable");
+        root.layer = layer >= 0 ? layer : 0;
+        root.transform.position = game.daySpawnPosition + new Vector3(0.6f, -0.15f, 0.7f);
+        var collider = root.AddComponent<CapsuleCollider>();
+        collider.center = Vector3.up * 0.55f;
+        collider.radius = 0.3f;
+        collider.height = 1.1f;
+        collider.isTrigger = true;
+        if (config.InspectorModel != null)
+        {
+            var model = Instantiate(config.InspectorModel, root.transform);
+            var animator = model.GetComponentInChildren<Animator>();
+            if (animator != null && config.InspectorAnimator != null)
+            {
+                animator.runtimeAnimatorController = config.InspectorAnimator;
+                animator.applyRootMotion = false;
+            }
+        }
+        root.AddComponent<InspectorAI>();
+        root.SetActive(false);
+    }
+
+    public static void BeginVisits(int day)
+    {
+        if (_current == null) return;
+        _current.Arrive(day);
+    }
+
+    public static void EndVisits() => _current?.Depart();
+
+    public static void ReportUnsafeService()
+    {
+        if (_current != null && _current.Present) _current.AddSuspicion(30f);
+    }
+
+    void Arrive(int day)
     {
         _stations = FindObjectsByType<CookingStation>(FindObjectsSortMode.None);
-        _waitAtWaypoint = new WaitForSeconds(waitAtWaypointSeconds);
-        _surpriseTurnWait = new WaitForSeconds(surpriseTurnDuration);
-        
-        if (GameManager.Instance != null)
-        {
-            GameManager.Instance.onNightBegin.AddListener(OnNightBegin);
-            GameManager.Instance.onDayBegin.AddListener(OnDayBegin);
-        }
-    }
-
-    void OnEnable()
-    {
-        StartCoroutine(SurpriseTurnRoutine());
-    }
-
-    void OnNightBegin()
-    {
-        gameObject.SetActive(false);
-    }
-
-    void OnDayBegin()
-    {
-        ResetSuspicion();
-        _currentWaypoint = 0;
-        _state = InspectorState.Roam;
-        
-        if (waypoints != null && waypoints.Length > 0)
-        {
-            transform.position = waypoints[0].position;
-        }
-        
+        _remaining = Mathf.Lerp(17f, 35f, CampaignConfig.Active.Difficulty(day));
+        _nextWaypoint = 0;
+        _bribed = false;
+        _state = State.Inspecting;
+        transform.position = _arrival;
         gameObject.SetActive(true);
+        ResetSuspicion();
+        onInspectorWatching.Invoke();
+        NotificationManager.Instance?.ShowCustom($"Corbo is inspecting · Fine ${fineAmount} · Bribe ${bribeAmount}", Color.yellow);
     }
 
     void Update()
     {
-        if (_state == InspectorState.Roam)  UpdateRoam();
-        if (_state == InspectorState.Watch) UpdateWatch();
+        if (!Present || ModalPause.IsPaused) return;
+        _remaining -= Time.deltaTime;
+        if (_remaining <= 0f) { Depart(); return; }
 
-        if (suspicion > 0)
+        if (waypoints?.Length > 0 && _state == State.Inspecting)
         {
-            suspicion = Mathf.Max(0f, suspicion - suspicionDecayRate * Time.deltaTime);
-            onSuspicionChanged?.Invoke(suspicion);
+            Transform target = waypoints[_nextWaypoint];
+            if (target != null)
+            {
+                var direction = target.position - transform.position;
+                direction.y = 0f;
+                if (direction.sqrMagnitude > 0.02f) transform.forward = direction.normalized;
+                transform.position = Vector3.MoveTowards(transform.position, target.position, Time.deltaTime * roamSpeed);
+                if (Vector3.Distance(transform.position, target.position) > 0.15f) return;
+            }
+            _state = State.Waiting;
+            _wait = waitAtWaypointSeconds;
+        }
+        else if (_state == State.Waiting && (_wait -= Time.deltaTime) <= 0f)
+        {
+            _nextWaypoint = (_nextWaypoint + 1) % waypoints.Length;
+            _state = State.Inspecting;
         }
 
-        if (suspicion >= suspicionMax)
-            TriggerFine();
+        bool observed = false;
+        foreach (var station in _stations)
+            if (station != null && station.IsUnsafe && !station.IsIngredientHidden && IsWatchingStation(station))
+                observed = true;
+        AddSuspicion((observed ? 24f : -suspicionDecayRate) * Time.deltaTime);
+    }
+
+    public bool IsWatchingStation(CookingStation station)
+    {
+        if (!Present || station == null) return false;
+        Vector3 toStation = station.transform.position - transform.position;
+        return toStation.sqrMagnitude <= visionRange * visionRange
+            && (waypoints == null || waypoints.Length == 0 || Vector3.Angle(transform.forward, toStation) <= visionAngle);
+    }
+
+    public void AddSuspicion(float amount)
+    {
+        float next = Mathf.Clamp(suspicion + amount, 0f, suspicionMax);
+        if (Mathf.Approximately(next, suspicion)) return;
+        suspicion = next;
+        onSuspicionChanged.Invoke(suspicion);
+        if (suspicion < suspicionMax) return;
+        onFineIssued.Invoke();
+        AudioManager.Instance?.Play("inspector_fine");
+        GameManager.Instance?.TriggerInspectorFine(fineAmount);
+        Depart();
     }
 
     public void ResetSuspicion()
     {
         suspicion = 0f;
-        onSuspicionChanged?.Invoke(0f);
+        onSuspicionChanged.Invoke(0f);
     }
 
-    void UpdateRoam()
+    public bool CanInteract(PlayerController player) => Present && !_bribed;
+    public string Prompt(PlayerController player) =>
+        $"E  Bribe Corbo (${bribeAmount}) · Suspicion {SuspicionPercent:P0}";
+
+    public void Interact(PlayerController player)
     {
-        if (waypoints == null || waypoints.Length == 0) return;
-        Transform target = waypoints[_currentWaypoint];
-
-        Vector3 dir = target.position - transform.position;
-        dir.y = 0f;
-        if (dir.sqrMagnitude > 0.01f) transform.forward = dir.normalized;
-        transform.position = Vector3.MoveTowards(transform.position, target.position, roamSpeed * Time.deltaTime);
-
-        Vector3 toTarget = transform.position - target.position;
-        if (toTarget.sqrMagnitude < 0.2f * 0.2f)
-            StartCoroutine(WaitAndMoveNext());
-    }
-
-    IEnumerator WaitAndMoveNext()
-    {
-        _state = InspectorState.Watch;
-        onInspectorWatching?.Invoke();
-        yield return _waitAtWaypoint;
-        _currentWaypoint = (_currentWaypoint + 1) % waypoints.Length;
-        _state = InspectorState.Roam;
-    }
-
-    void UpdateWatch()
-    {
-        foreach (var station in _stations)
-        {
-            if (!IsWatchingStation(station)) continue;
-            if (station.CurrentIngredient != null
-                && station.CurrentIngredient.IsSpoiled
-                && !station.IsIngredientHidden)
-            {
-                AddSuspicion(20f * Time.deltaTime);
-            }
-        }
-    }
-
-    public bool IsWatchingStation(CookingStation station)
-    {
-        if (station == null) return false;
-        Vector3 toStation = station.transform.position - transform.position;
-        float distSq = toStation.sqrMagnitude;
-        if (distSq > visionRange * visionRange) return false;
-
-        float dot = Vector3.Dot(transform.forward, toStation);
-        if (dot <= 0f) return false;
-
-        float cos = Mathf.Cos(visionAngle * Mathf.Deg2Rad);
-        return dot * dot >= distSq * cos * cos;
-    }
-
-    public void AddSuspicion(float amount)
-    {
-        suspicion = Mathf.Min(suspicion + amount, suspicionMax);
-        onSuspicionChanged?.Invoke(suspicion);
-    }
-
-    IEnumerator SurpriseTurnRoutine()
-    {
-        while (true)
-        {
-            yield return _oneSecond;
-            if (!_surpriseTurning && Random.value < surpriseTurnChance)
-                StartCoroutine(DoSurpriseTurn());
-        }
-    }
-
-    IEnumerator DoSurpriseTurn()
-    {
-        _surpriseTurning = true;
-        Vector3 original = transform.eulerAngles;
-        transform.eulerAngles = new Vector3(0f, original.y + 180f, 0f);
-        _state = InspectorState.TurnBack;
-
-        yield return _surpriseTurnWait;
-
-        transform.eulerAngles = original;
-        _state = InspectorState.Watch;
-        _surpriseTurning = false;
-    }
-
-    void TriggerFine()
-    {
-        suspicion = 0f;
-        onSuspicionChanged?.Invoke(0f);
-        onFineIssued?.Invoke();
-        AudioManager.Instance?.Play("inspector_fine");
-        GameManager.Instance?.TriggerInspectorFine(fineAmount);
+        if (!TryBribe())
+            NotificationManager.Instance?.ShowCustom($"Corbo wants ${bribeAmount}.", Color.yellow);
     }
 
     public bool TryBribe()
     {
-        if (!PlayerEconomy.Instance.SpendMoney(bribeAmount)) return false;
-        suspicion = Mathf.Max(0f, suspicion - 50f);
-        onSuspicionChanged?.Invoke(suspicion);
-        onBribeTaken?.Invoke();
+        if (!Present || _bribed || PlayerEconomy.Instance == null) return false;
+        _bribed = true;
+        if (!PlayerEconomy.Instance.ApplyBribeCost(bribeAmount))
+        {
+            _bribed = false;
+            return false;
+        }
+        onBribeTaken.Invoke();
         AudioManager.Instance?.Play("bribe");
+        NotificationManager.Instance?.ShowCustom("Corbo accepts the envelope.", Color.white);
+        Depart();
         return true;
     }
 
-    public float SuspicionPercent => suspicion / suspicionMax;
-
-    void OnDrawGizmosSelected()
+    void Depart()
     {
-        Gizmos.color = new Color(1f, 0.5f, 0f, 0.3f);
-        Gizmos.DrawWireSphere(transform.position, visionRange);
+        if (!Present) return;
+        _state = State.Departed;
+        ResetSuspicion();
+        gameObject.SetActive(false);
     }
 }
