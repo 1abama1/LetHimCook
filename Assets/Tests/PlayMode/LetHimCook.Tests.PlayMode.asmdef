@@ -1,0 +1,10 @@
+{
+  "name": "LetHimCook.Tests.PlayMode",
+  "optionalUnityReferences": [
+    "TestAssemblies"
+  ],
+  "autoReferenced": false,
+  "references": [
+    "UnityEngine.UI"
+  ]
+}

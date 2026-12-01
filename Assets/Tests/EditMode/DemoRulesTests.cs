@@ -1,0 +1,186 @@
+using System;
+using System.Collections;
+using System.Reflection;
+using NUnit.Framework;
+using UnityEngine;
+using Object = UnityEngine.Object;
+
+public class DemoRulesTests
+{
+    private static Type Game(string name) => Type.GetType(name + ", Assembly-CSharp", true);
+    private static object Call(object target, string method, params object[] args) =>
+        target.GetType().GetMethod(method, BindingFlags.Instance | BindingFlags.Public | BindingFlags.NonPublic)
+            .Invoke(target, args);
+
+    private static object Property(object target, string property) =>
+        target.GetType().GetProperty(property).GetValue(target);
+
+    private static int Money(object economy) => (int)Property(economy, "Money");
+
+    private static object Ingredient(string name, int rot = 0, int process = 0, int contamination = 0)
+    {
+        var ingredient = ScriptableObject.CreateInstance(Game("IngredientData"));
+        var type = ingredient.GetType();
+        type.GetField("ingredientName").SetValue(ingredient, name);
+        type.GetField("rotLevel").SetValue(ingredient, rot);
+        type.GetField("initialContamination").SetValue(ingredient, contamination);
+        type.GetField("requiredProcess").SetValue(ingredient, Enum.ToObject(Game("IngredientData+ProcessType"), process));
+        return ingredient;
+    }
+
+    private static object Portion(object ingredient, int processed = 0, int source = 0)
+    {
+        var type = Game("IngredientPortion");
+        var result = Activator.CreateInstance(type, ingredient, Enum.ToObject(Game("IngredientSource"), source));
+        type.GetField("processed").SetValue(result, Enum.ToObject(Game("IngredientData+ProcessType"), processed));
+        return result;
+    }
+
+    private static Array Contents(params object[] items)
+    {
+        Array portions = Array.CreateInstance(Game("IngredientPortion"), items.Length);
+        for (int i = 0; i < items.Length; i++) portions.SetValue(items[i], i);
+        return portions;
+    }
+
+    [Test]
+    public void RecipeRequiresExactQuantitiesAndProcessing()
+    {
+        var recipe = ScriptableObject.CreateInstance(Game("RecipeData"));
+        var bun = (Object)Ingredient("Bun");
+        var patty = (Object)Ingredient("Patty", process: 2);
+        try
+        {
+            var required = recipe.GetType().GetField("requiredIngredientNames");
+            required.SetValue(recipe, new[] { "Bun", "Patty" });
+            var matches = Game("RecipeManager").GetMethod("Matches");
+            Assert.That(matches.Invoke(null, new object[] { recipe, Contents(Portion(bun), Portion(patty)) }), Is.False);
+            Assert.That(matches.Invoke(null, new object[] { recipe, Contents(Portion(bun), Portion(patty, 2)) }), Is.True);
+            required.SetValue(recipe, new[] { "Bun", "Bun" });
+            Assert.That(matches.Invoke(null, new object[] { recipe, Contents(Portion(bun), Portion(patty, 2)) }), Is.False);
+            Assert.That(matches.Invoke(null, new object[] { recipe, Contents(Portion(bun), Portion(bun)) }), Is.True);
+        }
+        finally
+        {
+            Object.DestroyImmediate(bun);
+            Object.DestroyImmediate(patty);
+            Object.DestroyImmediate(recipe);
+        }
+    }
+
+    [Test]
+    public void CurrencyRejectsInvalidPurchasesAndDebtSettlesExactlyOnce()
+    {
+        var host = new GameObject("Economy under test");
+        var ingredient = (Object)Ingredient("Tomato");
+        try
+        {
+            var economy = host.AddComponent(Game("PlayerEconomy"));
+            Call(economy, "Awake");
+            int starting = Money(economy);
+            Assert.That(Call(economy, "SpendMoney", -10), Is.False);
+            Assert.That(Call(economy, "BuyIngredient", ingredient, -1, 10), Is.False);
+            Assert.That(Call(economy, "BuyIngredient", ingredient, 2, 0), Is.False);
+            Assert.That(Call(economy, "BuyIngredient", ingredient, int.MaxValue, int.MaxValue), Is.False);
+            Assert.That(Call(economy, "BuyIngredient", null, 1, 10), Is.False);
+            Assert.That(Money(economy), Is.EqualTo(starting));
+            Assert.That(Call(economy, "BuyIngredient", ingredient, 2, 10), Is.True);
+            Assert.That(Call(economy, "GetIngredientCount", ingredient), Is.EqualTo(2));
+            Assert.That(Money(economy), Is.EqualTo(starting - 20));
+            Assert.That(Call(economy, "SettleDebt"), Is.False);
+            Call(economy, "EarnMoney", 3000 - Money(economy));
+            Assert.That(Call(economy, "SettleDebt"), Is.True);
+            Assert.That(Money(economy), Is.Zero);
+            Assert.That(Call(economy, "SettleDebt"), Is.False);
+        }
+        finally
+        {
+            Object.DestroyImmediate(host);
+            Object.DestroyImmediate(ingredient);
+        }
+    }
+
+    [Test]
+    public void ConfiscationKeepsPreviouslyOwnedRiskyFoodAndAgeKeepsDefinitionImmutable()
+    {
+        var host = new GameObject("Economy under test");
+        var ingredient = (Object)Ingredient("Patty", 70, 2, 30);
+        try
+        {
+            var economy = host.AddComponent(Game("PlayerEconomy"));
+            Call(economy, "Awake");
+            economy.GetType().GetMethod("AddIngredient", new[] { ingredient.GetType() }).Invoke(economy, new object[] { ingredient });
+            Call(economy, "AddScavengedIngredient", ingredient);
+            Assert.That(Call(economy, "GetIngredientCount", ingredient), Is.EqualTo(2));
+            Call(economy, "LoseAllNightResources");
+            Assert.That(Call(economy, "GetIngredientCount", ingredient), Is.EqualTo(1));
+
+            var inventory = (IList)economy.GetType().GetField("inventory").GetValue(economy);
+            var stack = inventory[inventory.Count - 1];
+            int before = (int)Game("IngredientPortion").GetField("freshness").GetValue(Property(stack, "Portion"));
+            Call(economy, "AgeInventory");
+            int after = (int)Game("IngredientPortion").GetField("freshness").GetValue(Property(stack, "Portion"));
+            Assert.That(after, Is.LessThan(before));
+            Assert.That(ingredient.GetType().GetField("rotLevel").GetValue(ingredient), Is.EqualTo(70));
+
+            var take = economy.GetType().GetMethod("TryTakeIngredient");
+            object[] arguments = { stack, null };
+            Assert.That(take.Invoke(economy, arguments), Is.True);
+            Assert.That(Call(economy, "GetIngredientCount", ingredient), Is.Zero);
+            economy.GetType().GetMethod("AddIngredient", new[] { Game("IngredientPortion") }).Invoke(economy, new[] { arguments[1] });
+            Assert.That(Call(economy, "GetIngredientCount", ingredient), Is.EqualTo(1));
+        }
+        finally
+        {
+            Object.DestroyImmediate(host);
+            Object.DestroyImmediate(ingredient);
+        }
+    }
+
+    [Test]
+    public void ContaminationAffectsQualityIndependentlyOfFreshness()
+    {
+        var recipe = ScriptableObject.CreateInstance(Game("RecipeData"));
+        var uncontaminated = (Object)Ingredient("Tomato", 5);
+        var contaminated = (Object)Ingredient("Tomato", 5, contamination: 70);
+        try
+        {
+            var evaluate = Game("RecipeManager").GetMethod("Evaluate");
+            object clean = evaluate.Invoke(null, new object[] { recipe, Contents(Portion(uncontaminated)) });
+            object risky = evaluate.Invoke(null, new object[] { recipe, Contents(Portion(contaminated)) });
+            var resultType = clean.GetType();
+            Assert.That(resultType.GetField("SicknessRisk").GetValue(clean), Is.EqualTo(0f));
+            Assert.That(resultType.GetField("SicknessRisk").GetValue(risky), Is.GreaterThan(0.6f));
+            Assert.That(resultType.GetField("Payment").GetValue(risky), Is.LessThan(resultType.GetField("Payment").GetValue(clean)));
+        }
+        finally
+        {
+            Object.DestroyImmediate(recipe);
+            Object.DestroyImmediate(uncontaminated);
+            Object.DestroyImmediate(contaminated);
+        }
+    }
+
+    [Test]
+    public void PauseRemainsOwnedUntilTheLastOverlayCloses()
+    {
+        var a = new GameObject("Overlay 1");
+        var b = new GameObject("Overlay 2");
+        var modal = Game("ModalPause");
+        try
+        {
+            modal.GetMethod("Acquire").Invoke(null, new object[] { a });
+            modal.GetMethod("Acquire").Invoke(null, new object[] { b });
+            modal.GetMethod("Release").Invoke(null, new object[] { a });
+            Assert.That(Time.timeScale, Is.Zero);
+            modal.GetMethod("Release").Invoke(null, new object[] { b });
+            Assert.That(Time.timeScale, Is.EqualTo(1f));
+        }
+        finally
+        {
+            modal.GetMethod("Reset").Invoke(null, null);
+            Object.DestroyImmediate(a);
+            Object.DestroyImmediate(b);
+        }
+    }
+}
