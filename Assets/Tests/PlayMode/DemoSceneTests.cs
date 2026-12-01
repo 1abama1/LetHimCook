@@ -1,9 +1,11 @@
 using System;
 using System.Collections;
+using System.Collections.Generic;
 using System.Linq;
 using System.Reflection;
 using NUnit.Framework;
 using UnityEngine;
+using UnityEngine.EventSystems;
 using UnityEngine.SceneManagement;
 using UnityEngine.TestTools;
 using UnityEngine.UI;
@@ -40,7 +42,19 @@ public class DemoSceneTests
         var play = (Button)menu.GetType().GetField("playButton").GetValue(menu);
         play.onClick.Invoke();
         yield return WaitUntil(() => Manager != null && ButtonNamed("Continue") != null, "Prologue button");
-        ButtonNamed("Continue").onClick.Invoke();
+        var continueButton = ButtonNamed("Continue");
+        Canvas.ForceUpdateCanvases();
+        var rect = (RectTransform)continueButton.transform;
+        var pointer = new PointerEventData(EventSystem.current)
+        {
+            position = RectTransformUtility.WorldToScreenPoint(null, rect.TransformPoint(rect.rect.center))
+        };
+        var hits = new List<RaycastResult>();
+        EventSystem.current.RaycastAll(pointer, hits);
+        Assert.That(hits.Count, Is.GreaterThan(0), "Prologue button can be pointed at");
+        Assert.That(hits[0].gameObject.GetComponentInParent<Button>(), Is.SameAs(continueButton),
+            "The prologue receives clicks above the gameplay HUD");
+        continueButton.onClick.Invoke();
         yield return WaitUntil(() => State == "NightScavenging" && (bool)Read(Manager, "IsWorldAvailable"), "The initial night");
     }
 

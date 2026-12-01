@@ -3,6 +3,7 @@ using System.Collections.Generic;
 using TMPro;
 using UnityEngine;
 using UnityEngine.EventSystems;
+using UnityEngine.SceneManagement;
 using UnityEngine.UI;
 
 public class StoryManager : MonoBehaviour
@@ -16,6 +17,7 @@ public class StoryManager : MonoBehaviour
     public bool IsGameEnded => GameManager.Instance?.State == CampaignState.Ending;
 
     private Canvas _canvas;
+    private Canvas _hudCanvas;
     private TMP_Text _title;
     private TMP_Text _body;
     private TMP_Text _debtHud;
@@ -120,6 +122,8 @@ public class StoryManager : MonoBehaviour
     void OnDestroy()
     {
         if (PlayerEconomy.Instance != null) PlayerEconomy.Instance.onMoneyChanged.RemoveListener(RefreshDebt);
+        if (_canvas != null) Destroy(_canvas.gameObject);
+        if (_hudCanvas != null) Destroy(_hudCanvas.gameObject);
         if (Instance == this) Instance = null;
     }
 
@@ -157,7 +161,7 @@ public class StoryManager : MonoBehaviour
         if (day == 5 && HasFlag("customer_sick"))
             body += "\n“You heard about the customer who fell ill?” Felicia asks.";
         string tutorial = day == 1
-            ? "\n\nWASD move  ·  Shift sprint  ·  Ctrl crouch  ·  E interact  ·  F hide  ·  G light\nTab inventory  ·  R recipes  ·  B market  ·  Esc pause"
+            ? "\n\nWASD move / Shift sprint / Ctrl crouch / E interact\nF hide / G light / Tab inventory / R recipes / B market / Esc pause"
             : "";
         yield return ShowNotice(story.title, body + tutorial, "Continue",
             day == 1 ? "Skip tutorial" : null, () => _tutorialSkipped = true);
@@ -243,13 +247,13 @@ public class StoryManager : MonoBehaviour
 
     private void BuildUI()
     {
-        var hud = MakeCanvas("Debt HUD", 20, false);
-        _debtHud = AddLabel(hud.transform, "Debt", 25f);
+        _hudCanvas = MakeCanvas("Debt HUD", 20, false);
+        _debtHud = AddLabel(_hudCanvas.transform, "Debt", 25f);
         SetRect(_debtHud.rectTransform, new Vector2(0.5f, 1f), new Vector2(650f, 52f), new Vector2(0f, -27f));
-        _contextHud = AddLabel(hud.transform, "Interaction and stamina", 26f);
+        _contextHud = AddLabel(_hudCanvas.transform, "Interaction and stamina", 26f);
         _contextHud.outlineWidth = 0.18f;
         SetRect(_contextHud.rectTransform, new Vector2(0.5f, 0f), new Vector2(800f, 78f), new Vector2(0f, 60f));
-        _tutorialHud = AddLabel(hud.transform, "Day 1 tutorial", 23f);
+        _tutorialHud = AddLabel(_hudCanvas.transform, "Day 1 tutorial", 23f);
         _tutorialHud.outlineWidth = 0.18f;
         _tutorialHud.color = new Color(1f, 0.83f, 0.55f);
         SetRect(_tutorialHud.rectTransform, new Vector2(0.5f, 0f), new Vector2(900f, 52f), new Vector2(0f, 132f));
@@ -276,7 +280,8 @@ public class StoryManager : MonoBehaviour
     private Canvas MakeCanvas(string title, int order, bool interactive)
     {
         var go = new GameObject(title, typeof(RectTransform), typeof(Canvas), typeof(CanvasScaler));
-        go.transform.SetParent(transform, false);
+        // These overlays need their own screen-sized root so CanvasScaler and raycasts use their sort order.
+        if (go.scene != gameObject.scene) SceneManager.MoveGameObjectToScene(go, gameObject.scene);
         Canvas canvas = go.GetComponent<Canvas>();
         canvas.renderMode = RenderMode.ScreenSpaceOverlay;
         canvas.sortingOrder = order;

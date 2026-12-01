@@ -59,7 +59,9 @@ public class CampaignConfig : ScriptableObject
 
     public IngredientData[] StartingInventory = System.Array.Empty<IngredientData>();
     public IngredientData StoryIngredient;
-    public GameObject InspectorModel;
+    [SerializeField, UnityEngine.Serialization.FormerlySerializedAs("InspectorModel")]
+    private Object inspectorModelAsset;
+    public GameObject InspectorModel => inspectorModelAsset as GameObject;
     public RuntimeAnimatorController InspectorAnimator;
     public Sprite Apparition;
     public CampaignStoryEvent[] StoryEventSchedule = System.Array.Empty<CampaignStoryEvent>();

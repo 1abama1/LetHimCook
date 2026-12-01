@@ -12,6 +12,7 @@ PASS indicates completed verification for the stated check. NOT RUN indicates ru
 | Editor import and full scene validation | BLOCKED | Unity exits 198 because the Editor license is missing. |
 | EditMode test execution | NOT RUN | Exact quantities, preparation, quality, transfers, currency, confiscation and modal ownership. |
 | PlayMode test execution | NOT RUN | Scene start and restart, service/payout, scavenging/arrest, inspector and both settlement paths. |
+| Unity Editor startup smoke test | PASS | New Game, prologue Continue, Day 1 alley, morning market and kitchen preparation. Menu video played after re-encoding. |
 | A · Complete restaurant shift | NOT RUN | Start from MainMenu, serve three orders and close the day. |
 | B · Police escape and arrest | NOT RUN | Complete a search, evade pursuit, then repeat a separate night and allow arrest. |
 | C · Fresh versus risky food | NOT RUN | Compare feedback, cash and reputation. Observe the sickness path. |

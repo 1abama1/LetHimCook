@@ -1,5 +1,11 @@
 # Changelog
 
+## Startup fixes
+
+- Corrected both campaign presets to load Corbo's root GameObject and added an Editor check for the imported model.
+- Gave the campaign overlays their own canvases so the briefing receives clicks and the HUD anchors to the screen edges.
+- Re-encoded the original 4K menu loop as constant-rate H.264 Constrained Baseline with BT.709 metadata.
+
 ## Full playable demo branch
 
 - Added Standard and Showcase presets and a seven-day campaign ending in an explicit $3,000 settlement choice.

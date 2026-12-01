@@ -18,7 +18,6 @@ public class IngredientSelectUI : MonoBehaviour
 
     void Awake()
     {
-        Debug.Log("[IngredientSelectUI] Awake: Starting initialization...");
         if (Instance != null && Instance != this) { 
             Debug.LogWarning("[IngredientSelectUI] Awake: Duplicate instance found, destroying.");
             Destroy(gameObject); 
@@ -28,8 +27,7 @@ public class IngredientSelectUI : MonoBehaviour
 
         EnsureEventSystem();
         BuildUI();
-        Close(); // Изначально закрыто
-        Debug.Log("[IngredientSelectUI] Awake: Initialization complete.");
+        Close();
     }
 
     void OnDestroy()

@@ -62,9 +62,12 @@ namespace LetHimCook.Editor
             if (config == null) throw new InvalidOperationException($"Missing campaign asset {path}.");
             if (config.StartingInventory == null || config.StartingInventory.Length != 5
                 || config.StartingInventory.Any(ingredient => ingredient == null)
-                || config.StoryIngredient == null || config.InspectorModel == null
+                || config.StoryIngredient == null
                 || config.InspectorAnimator == null || config.Apparition == null)
                 throw new InvalidOperationException($"Campaign asset {path} has incomplete references.");
+            var inspector = config.InspectorModel;
+            if (inspector == null || !AssetDatabase.IsMainAsset(inspector))
+                throw new InvalidOperationException($"Campaign asset {path} must reference Corbo's root GameObject asset.");
             if (config.StoryEventSchedule.Length != config.TotalDays
                 || !config.StoryEventSchedule.Select(story => story.day).OrderBy(day => day)
                     .SequenceEqual(Enumerable.Range(1, config.TotalDays))

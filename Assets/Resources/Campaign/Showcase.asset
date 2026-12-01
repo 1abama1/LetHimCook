@@ -27,7 +27,7 @@ MonoBehaviour:
   StartingParanoia: 0
   StarterStockPerIngredient: 3
   StoryIngredient: {fileID: 11400000, guid: af2e8cfca606474ca4366a7a7b1c4e6d, type: 2}
-  InspectorModel: {fileID: 100100000, guid: 045308fbf2a943c4bbb4c8320fc5a344, type: 3}
+  inspectorModelAsset: {fileID: 919132149155446097, guid: 045308fbf2a943c4bbb4c8320fc5a344, type: 3}
   InspectorAnimator: {fileID: 9100000, guid: b17182f38c2ee9148b031c957fb3c53a, type: 2}
   Apparition: {fileID: 21300000, guid: 6bbd32c4356466847b308217649a08df, type: 3}
   StartingInventory:

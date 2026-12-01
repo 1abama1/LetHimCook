@@ -2,6 +2,7 @@ using System;
 using System.Collections;
 using System.Reflection;
 using NUnit.Framework;
+using UnityEditor;
 using UnityEngine;
 using Object = UnityEngine.Object;
 
@@ -41,6 +42,28 @@ public class DemoRulesTests
         Array portions = Array.CreateInstance(Game("IngredientPortion"), items.Length);
         for (int i = 0; i < items.Length; i++) portions.SetValue(items[i], i);
         return portions;
+    }
+
+    [TestCase("Campaign/Showcase")]
+    [TestCase("Campaign/Standard")]
+    public void CorboModelResolvesToAnInstantiableRootGameObject(string resourcePath)
+    {
+        var config = Resources.Load(resourcePath, Game("CampaignConfig"));
+        Assert.That(config, Is.Not.Null);
+        var model = Property(config, "InspectorModel") as GameObject;
+        Assert.That(model, Is.Not.Null);
+        Assert.That(AssetDatabase.IsMainAsset(model), Is.True);
+
+        var host = new GameObject("Corbo preview host");
+        try
+        {
+            var clone = Object.Instantiate(model, host.transform);
+            Assert.That(clone.GetComponentInChildren<Renderer>(true), Is.Not.Null);
+        }
+        finally
+        {
+            Object.DestroyImmediate(host);
+        }
     }
 
     [Test]

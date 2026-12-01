@@ -57,15 +57,25 @@ public class InspectorAI : MonoBehaviour, IInteractable
         collider.radius = 0.3f;
         collider.height = 1.1f;
         collider.isTrigger = true;
-        if (config.InspectorModel != null)
+        var modelAsset = config.InspectorModel;
+        if (modelAsset != null
+            && Instantiate((Object)modelAsset, root.transform) is GameObject model)
         {
-            var model = Instantiate(config.InspectorModel, root.transform);
             var animator = model.GetComponentInChildren<Animator>();
             if (animator != null && config.InspectorAnimator != null)
             {
                 animator.runtimeAnimatorController = config.InspectorAnimator;
                 animator.applyRootMotion = false;
             }
+        }
+        else
+        {
+            Debug.LogWarning("Corbo's model is unavailable. Using a placeholder for this visit.", config);
+            var placeholder = GameObject.CreatePrimitive(PrimitiveType.Capsule);
+            placeholder.transform.SetParent(root.transform, false);
+            placeholder.transform.localPosition = Vector3.up * 0.55f;
+            placeholder.transform.localScale = Vector3.one * 0.55f;
+            placeholder.GetComponent<Collider>().enabled = false;
         }
         root.AddComponent<InspectorAI>();
         root.SetActive(false);
