@@ -144,6 +144,7 @@ public class GameManager : MonoBehaviour
         State = CampaignState.MorningPreparation;
         phaseTimer = CampaignConfig.Active.PreparationDuration;
         NightManager.Instance?.OnDayBegin();
+        DayManager.Instance?.ShowPlatePointer();
         playerTransform?.GetComponent<FlashlightController>()?.TurnOff();
         if (ShopUI.Instance == null) new GameObject("ShopSystem").AddComponent<ShopUI>();
         yield return Reveal();

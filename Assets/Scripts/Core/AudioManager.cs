@@ -9,7 +9,6 @@ public class SoundEntry
     public AudioClip clip;
     [Range(0f, 1f)] public float volume = 1f;
     [Range(0.8f, 1.2f)] public float pitchVariance = 1f;
-    public bool loop = false;
 }
 
 public sealed class AudioManager : MonoBehaviour
@@ -39,7 +38,32 @@ public sealed class AudioManager : MonoBehaviour
     private AudioSource _ambientSource;
     private float _sfxVolume;
     private AudioSource[] _sfxSources;
+    private float[] _baseVolumes;
+    private LoopHandle[] _loops;
     private int _nextSource;
+    private bool _loopsPaused;
+    private NightManager _boundNightManager;
+#if UNITY_EDITOR || DEVELOPMENT_BUILD
+    private readonly HashSet<string> _missingKeys = new();
+#endif
+
+    public sealed class LoopHandle : System.IDisposable
+    {
+        private AudioManager _owner;
+        private readonly int _slot;
+
+        internal LoopHandle(AudioManager owner, int slot)
+        {
+            _owner = owner;
+            _slot = slot;
+        }
+
+        public void Dispose()
+        {
+            if (_owner != null) _owner.EndLoop(_slot, this);
+            _owner = null;
+        }
+    }
     private readonly Dictionary<string, SoundEntry> _sfxMap = new Dictionary<string, SoundEntry>();
     private GameManager _boundGameManager;
 
@@ -53,7 +77,8 @@ public sealed class AudioManager : MonoBehaviour
 
         Instance = this;
 
-        musicVolume = PlayerPrefs.GetFloat("MusicVolume", musicVolume);
+        musicVolume = Mathf.Clamp01(PlayerPrefs.GetFloat("MusicVolume", musicVolume));
+        AudioListener.volume = Mathf.Clamp01(PlayerPrefs.GetFloat("MasterVolume", 1f));
 
         _sfxVolume = Mathf.Clamp01(PlayerPrefs.GetFloat("SfxVolume", 1f));
         var ambience = new GameObject("Alley ambience");
@@ -72,7 +97,7 @@ public sealed class AudioManager : MonoBehaviour
 
         foreach (SoundEntry entry in sfxList)
         {
-            if (!string.IsNullOrEmpty(entry.key) && !_sfxMap.ContainsKey(entry.key))
+            if (entry != null && !string.IsNullOrEmpty(entry.key) && !_sfxMap.ContainsKey(entry.key))
                 _sfxMap[entry.key] = entry;
         }
     }
@@ -80,10 +105,6 @@ public sealed class AudioManager : MonoBehaviour
     private void OnEnable()
     {
         SceneManager.sceneLoaded += OnSceneLoaded;
-    }
-
-    private void Start()
-    {
         RebindGameManager();
     }
 
@@ -91,6 +112,9 @@ public sealed class AudioManager : MonoBehaviour
     {
         SceneManager.sceneLoaded -= OnSceneLoaded;
         UnbindGameManager();
+        StopAllLoops();
+        StopMusic();
+        if (_ambientSource != null) _ambientSource.Stop();
     }
 
     private void OnDestroy()
@@ -114,7 +138,8 @@ public sealed class AudioManager : MonoBehaviour
             return;
 
         _boundGameManager.onNightBegin.AddListener(OnNightStarted);
-        NightManager.Instance?.onNightEnd.AddListener(OnDayStarted);
+        _boundNightManager = NightManager.Instance;
+        if (_boundNightManager != null) _boundNightManager.onNightEnd.AddListener(OnDayStarted);
 
         if (_boundGameManager.currentPhase == GamePhase.Night)
             OnNightStarted();
@@ -124,16 +149,15 @@ public sealed class AudioManager : MonoBehaviour
 
     private void UnbindGameManager()
     {
-        if (_boundGameManager == null)
-            return;
-
-        _boundGameManager.onNightBegin.RemoveListener(OnNightStarted);
-        NightManager.Instance?.onNightEnd.RemoveListener(OnDayStarted);
+        if (_boundGameManager != null) _boundGameManager.onNightBegin.RemoveListener(OnNightStarted);
+        if (_boundNightManager != null) _boundNightManager.onNightEnd.RemoveListener(OnDayStarted);
         _boundGameManager = null;
+        _boundNightManager = null;
     }
 
     private void OnNightStarted()
     {
+        StopAllLoops();
         if (nightMusic == null || nightMusic == alleyAmbience) StopMusic();
         else PlayMusic(nightMusic);
         if (_ambientSource.clip != null && !_ambientSource.isPlaying) _ambientSource.Play();
@@ -146,7 +170,12 @@ public sealed class AudioManager : MonoBehaviour
         _ambientSource.Stop();
     }
 
-    public void SetSfxVolume(float amount) => _sfxVolume = Mathf.Clamp01(amount);
+    public void SetSfxVolume(float amount)
+    {
+        _sfxVolume = Mathf.Clamp01(amount);
+        for (int i = 0; i < _sfxSources.Length; i++)
+            _sfxSources[i].volume = _baseVolumes[i] * _sfxVolume;
+    }
 
     public void SetAmbienceVolume(float amount)
     {
@@ -178,62 +207,46 @@ public sealed class AudioManager : MonoBehaviour
 
     private void CreatePool()
     {
-        _sfxSources = new AudioSource[poolSize];
-
-        for (int i = 0; i < poolSize; i++)
+        int count = Mathf.Max(1, poolSize);
+        _sfxSources = new AudioSource[count];
+        _baseVolumes = new float[count];
+        _loops = new LoopHandle[count];
+        for (int i = 0; i < count; i++)
         {
-            GameObject go = new GameObject($"SFX_Source_{i}");
-            go.transform.SetParent(transform);
-            _sfxSources[i] = go.AddComponent<AudioSource>();
+            var emitter = new GameObject($"SFX_Source_{i}");
+            emitter.transform.SetParent(transform, false);
+            _sfxSources[i] = emitter.AddComponent<AudioSource>();
             _sfxSources[i].playOnAwake = false;
         }
     }
 
-    private AudioSource GetAvailableSource(bool forLoop = false)
+    private int GetAvailableSlot()
     {
+        int fallback = -1;
         for (int i = 0; i < _sfxSources.Length; i++)
         {
-            int idx = (_nextSource + i) % _sfxSources.Length;
-            AudioSource src = _sfxSources[idx];
-
-            if (!forLoop && src.loop && src.isPlaying)
-                continue;
-
-            if (!src.isPlaying)
-            {
-                _nextSource = (idx + 1) % _sfxSources.Length;
-                return src;
-            }
+            int slot = (_nextSource + i) % _sfxSources.Length;
+            if (_loops[slot] != null) continue;
+            if (!_sfxSources[slot].isPlaying) return AdvanceSlot(slot);
+            if (fallback < 0) fallback = slot;
         }
-
-        for (int i = 0; i < _sfxSources.Length; i++)
-        {
-            int idx = (_nextSource + i) % _sfxSources.Length;
-
-            if (forLoop || !_sfxSources[idx].loop)
-            {
-                _nextSource = (idx + 1) % _sfxSources.Length;
-                return _sfxSources[idx];
-            }
-        }
-
-        AudioSource fallback = _sfxSources[_nextSource];
-        _nextSource = (_nextSource + 1) % _sfxSources.Length;
-        return fallback;
+        return fallback < 0 ? -1 : AdvanceSlot(fallback);
     }
 
-    private static void ResetSource(AudioSource source)
+    private int AdvanceSlot(int slot)
     {
-        source.Stop();
-        source.clip = null;
-        source.loop = false;
-        source.volume = 1f;
-        source.pitch = 1f;
-        source.spatialBlend = 0f;
-        source.dopplerLevel = 1f;
-        source.minDistance = 1f;
-        source.maxDistance = 500f;
-        source.transform.localPosition = Vector3.zero;
+        _nextSource = (slot + 1) % _sfxSources.Length;
+        return slot;
+    }
+
+    private bool TryGetSound(string key, out SoundEntry entry)
+    {
+        entry = null;
+        if (!string.IsNullOrEmpty(key) && _sfxMap.TryGetValue(key, out entry) && entry.clip != null) return true;
+#if UNITY_EDITOR || DEVELOPMENT_BUILD
+        if (_missingKeys.Add(key)) Debug.LogWarning($"Missing audio cue: {key}", this);
+#endif
+        return false;
     }
 
     private static float GetRandomPitch(SoundEntry entry)
@@ -243,79 +256,83 @@ public sealed class AudioManager : MonoBehaviour
         return Random.Range(1f / variance, variance);
     }
 
-    public void PlayClip2D(AudioClip clip, float volume = 1f, float pitch = 1f)
+    private void PlaySource(int slot, AudioClip clip, float volume, float pitch, Vector3? position, bool loop)
     {
-        if (clip == null)
-            return;
-
-        AudioSource source = GetAvailableSource(false);
-        ResetSource(source);
-
+        var source = _sfxSources[slot];
+        source.Stop();
         source.clip = clip;
+        _baseVolumes[slot] = volume;
         source.volume = volume * _sfxVolume;
         source.pitch = pitch;
-        source.spatialBlend = 0f;
-        source.loop = false;
+        source.loop = loop;
+        source.spatialBlend = position.HasValue ? 0.8f : 0f;
+        source.dopplerLevel = 0f;
+        source.minDistance = 2.5f;
+        source.maxDistance = 16f;
+        source.transform.position = position ?? transform.position;
         source.Play();
+        if (loop && ModalPause.IsPaused) source.Pause();
+    }
+
+    public void PlayClip2D(AudioClip clip, float volume = 1f, float pitch = 1f)
+    {
+        if (clip == null || !isActiveAndEnabled) return;
+        int slot = GetAvailableSlot();
+        if (slot >= 0) PlaySource(slot, clip, volume, pitch, null, false);
     }
 
     public void Play(string key)
     {
-        if (!_sfxMap.TryGetValue(key, out SoundEntry entry) || entry.clip == null)
-            return;
-
-        AudioSource source = GetAvailableSource(entry.loop);
-        ResetSource(source);
-
-        source.clip = entry.clip;
-        source.volume = entry.volume * _sfxVolume;
-        source.pitch = GetRandomPitch(entry);
-        source.spatialBlend = 0f;
-        source.loop = entry.loop;
-        source.Play();
+        if (TryGetSound(key, out var entry)) PlayClip2D(entry.clip, entry.volume, GetRandomPitch(entry));
     }
 
     public void PlayAt(string key, Vector3 position)
     {
-        if (!_sfxMap.TryGetValue(key, out SoundEntry entry) || entry.clip == null)
-            return;
-
-        AudioSource source = GetAvailableSource(false);
-        ResetSource(source);
-
-        source.transform.position = position;
-        source.clip = entry.clip;
-        source.volume = entry.volume * _sfxVolume;
-        source.pitch = GetRandomPitch(entry);
-        source.spatialBlend = 1f;
-        source.loop = false;
-        source.Play();
+        if (!isActiveAndEnabled || !TryGetSound(key, out var entry)) return;
+        int slot = GetAvailableSlot();
+        if (slot >= 0) PlaySource(slot, entry.clip, entry.volume, GetRandomPitch(entry), position, false);
     }
 
-    public AudioSource PlayLoop(string key, Vector3 position)
+    public LoopHandle PlayLoop(string key, Vector3 position)
     {
-        if (!_sfxMap.TryGetValue(key, out SoundEntry entry) || entry.clip == null)
-            return null;
-
-        AudioSource source = GetAvailableSource(true);
-        ResetSource(source);
-
-        source.transform.position = position;
-        source.clip = entry.clip;
-        source.volume = entry.volume * _sfxVolume;
-        source.pitch = GetRandomPitch(entry);
-        source.spatialBlend = 1f;
-        source.loop = true;
-        source.Play();
-        return source;
+        if (!isActiveAndEnabled || !TryGetSound(key, out var entry)) return null;
+        int slot = GetAvailableSlot();
+        if (slot < 0) return null;
+        var handle = new LoopHandle(this, slot);
+        _loops[slot] = handle;
+        PlaySource(slot, entry.clip, entry.volume, GetRandomPitch(entry), position, true);
+        return handle;
     }
 
-    public static void StopLoop(AudioSource source)
+    private void EndLoop(int slot, LoopHandle owner)
     {
-        if (source == null)
-            return;
+        if (_loops[slot] != owner) return;
+        var source = _sfxSources[slot];
+        if (source != null)
+        {
+            source.Stop();
+            source.loop = false;
+            source.clip = null;
+        }
+        _loops[slot] = null;
+    }
 
-        source.Stop();
-        source.loop = false;
+    private void StopAllLoops()
+    {
+        if (_loops == null) return;
+        foreach (var loop in _loops) loop?.Dispose();
+    }
+
+    private void Update()
+    {
+        bool paused = ModalPause.IsPaused;
+        if (_loopsPaused == paused) return;
+        _loopsPaused = paused;
+        for (int i = 0; i < _loops.Length; i++)
+        {
+            if (_loops[i] == null) continue;
+            if (paused) _sfxSources[i].Pause();
+            else _sfxSources[i].UnPause();
+        }
     }
 }

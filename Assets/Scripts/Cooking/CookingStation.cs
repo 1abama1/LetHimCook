@@ -44,6 +44,7 @@ public class CookingStation : MonoBehaviour, IInteractable
     private float _timer;
     private float _duration;
     private bool  _ingredientHidden;
+    private AudioManager.LoopHandle _cookingLoop;
 
     // ── Init ───────────────────────────────────────────────
     void Start()
@@ -156,7 +157,7 @@ public class CookingStation : MonoBehaviour, IInteractable
         _timer = _duration;
         RefreshVisual();
         onIngredientPlaced?.Invoke(ingredient);
-        AudioManager.Instance?.Play("cook_start");
+        PlayCookingAudio();
         StartCoroutine(CookRoutine());
         return true;
     }
@@ -166,7 +167,7 @@ public class CookingStation : MonoBehaviour, IInteractable
         IsCooking = true;
         _storyProcessing = true;
         _duration = _timer = 6f;
-        AudioManager.Instance?.Play("cook_start");
+        PlayCookingAudio();
         while (_timer > 0f)
         {
             _timer -= Time.deltaTime;
@@ -198,6 +199,7 @@ public class CookingStation : MonoBehaviour, IInteractable
         }
 
         IsCooking = false;
+        StopCookingAudio();
         if (CurrentIngredient == null) { ResetBar(); yield break; }
 
         // Трансформация
@@ -225,6 +227,7 @@ public class CookingStation : MonoBehaviour, IInteractable
     public void ResetStation()
     {
         StopAllCoroutines();
+        StopCookingAudio();
         _storyProcessing = false;
         _portion = default;
         IsReady = false;
@@ -235,8 +238,31 @@ public class CookingStation : MonoBehaviour, IInteractable
         onIngredientTaken?.Invoke();
     }
 
-    void StopCooking() { IsCooking = false; ResetBar(); }
+    void StopCooking() { IsCooking = false; StopCookingAudio(); ResetBar(); }
     void ResetBar()    { progressBar?.UpdateProgress(0f); }
+
+    private void PlayCookingAudio()
+    {
+        var audio = AudioManager.Instance;
+        audio?.PlayAt("cook_start", transform.position);
+        if (stationType == IngredientData.ProcessType.Fry || stationType == IngredientData.ProcessType.Boil)
+            _cookingLoop = audio?.PlayLoop(stationType == IngredientData.ProcessType.Fry ? "cooking_loop" : "boiling_loop", transform.position);
+    }
+
+    private void StopCookingAudio()
+    {
+        _cookingLoop?.Dispose();
+        _cookingLoop = null;
+    }
+
+    private void OnDisable()
+    {
+        StopAllCoroutines();
+        StopCookingAudio();
+        _storyProcessing = false;
+        IsCooking = false;
+        ResetBar();
+    }
 
     // ── Visuals ────────────────────────────────────────────
     void RefreshVisual()

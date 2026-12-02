@@ -16,9 +16,18 @@ public class Plate : MonoBehaviour, IInteractable
     private readonly List<IngredientPortion> _contents = new();
     public IReadOnlyList<IngredientPortion> Contents => _contents;
     private bool _serving;
+    private MonoBehaviour _owner;
+    private Collider[] _looseColliders;
+    private Rigidbody _body;
+    private bool _looseKinematic;
+    internal bool IsDispensed { get; set; }
+    public bool StartsEmpty => !startingIngredients.Exists(ingredient => ingredient != null);
 
     void Awake()
     {
+        _looseColliders = System.Array.FindAll(GetComponentsInChildren<Collider>(), collider => collider.enabled);
+        _body = GetComponent<Rigidbody>();
+        _looseKinematic = _body != null && _body.isKinematic;
         foreach (var definition in startingIngredients)
             if (definition != null) TryAddIngredient(new IngredientPortion(definition));
     }
@@ -33,6 +42,7 @@ public class Plate : MonoBehaviour, IInteractable
     // ── IInteractable ──────────────────────────────────────
     public void Interact(PlayerController player)
     {
+        if (!CanInteract(player)) return;
         // Если игрок держит ингредиент — положить на тарелку
         if (player.HeldIngredient != null)
         {
@@ -44,13 +54,14 @@ public class Plate : MonoBehaviour, IInteractable
         if (player.HeldPlate != null) return;
 
         // Поднять тарелку
-        player.GivePlate(this);
-        onPickedUp?.Invoke(this);
+        if (player.TryGivePlate(this)) onPickedUp?.Invoke(this);
     }
 
     // ── API ────────────────────────────────────────────────
     public bool CanInteract(PlayerController player) => GameManager.Instance?.currentPhase == GamePhase.Day
-        && player.HeldPlate == null && GetComponentInParent<Countertop>() == null;
+        && !_serving && _owner == null && player.HeldPlate == null
+        && GetComponentInParent<Countertop>() == null && GetComponentInParent<AssemblyStation>() == null
+        && (player.HeldIngredient == null || _contents.Count < maxIngredients);
 
     public string Prompt(PlayerController player) => player.HeldIngredient == null ? "E  Pick up plate" : "E  Add to plate";
 
@@ -60,6 +71,7 @@ public class Plate : MonoBehaviour, IInteractable
         if (_serving || ing == null || _contents.Count >= maxIngredients) return false;
         _contents.Add(portion);
         SpawnIcon(ing);
+        AudioManager.Instance?.PlayAt("ingredient_add", transform.position);
         onIngredientAdded?.Invoke(ing);
         Debug.Log($"[Plate] + {ing.ingredientName}  ({_contents.Count}/{maxIngredients})");
         return true;
@@ -89,7 +101,40 @@ public class Plate : MonoBehaviour, IInteractable
     public void FinishServing()
     {
         Clear();
-        _serving = false;
+    }
+
+    internal bool TryMove(MonoBehaviour from, MonoBehaviour to, Transform anchor, Quaternion rotation)
+    {
+        if (_serving || !isActiveAndEnabled || _owner != from) return false;
+        _owner = to;
+        transform.SetParent(anchor, true);
+        transform.SetLocalPositionAndRotation(Vector3.zero, rotation);
+        SetLoosePhysics(false);
+        return true;
+    }
+
+    internal bool Release(MonoBehaviour owner, bool restorePhysics)
+    {
+        if (_owner != owner) return false;
+        _owner = null;
+        transform.SetParent(null, true);
+        if (restorePhysics && !_serving) SetLoosePhysics(true);
+        return true;
+    }
+
+    internal void Remove()
+    {
+        _serving = true;
+        _owner = null;
+        gameObject.SetActive(false);
+        Destroy(gameObject);
+    }
+
+    private void SetLoosePhysics(bool loose)
+    {
+        foreach (var collider in _looseColliders)
+            if (collider != null) collider.enabled = loose;
+        if (_body != null) _body.isKinematic = !loose || _looseKinematic;
     }
 
     // Вызывается, когда игрок кладёт тарелку на стол / стойку
@@ -115,6 +160,8 @@ public class Plate : MonoBehaviour, IInteractable
 
         Vector3 stackOffset = Vector3.up * 0.08f * _icons.Count;
         GameObject go = Instantiate(prefab, root);
+        foreach (var collider in go.GetComponentsInChildren<Collider>()) collider.enabled = false;
+        foreach (var body in go.GetComponentsInChildren<Rigidbody>()) body.isKinematic = true;
         go.transform.localPosition = stackOffset + ing.plateOffset;
         go.transform.localRotation = Quaternion.Euler(ing.plateRotation);
         // Делим на 100 для коррекции масштаба моделей

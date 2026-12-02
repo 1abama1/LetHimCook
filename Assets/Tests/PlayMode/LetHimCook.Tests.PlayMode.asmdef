@@ -6,6 +6,7 @@
   "autoReferenced": false,
   "references": [
     "UnityEngine.UI",
-    "Unity.InputSystem"
+    "Unity.InputSystem",
+    "Unity.TextMeshPro"
   ]
 }

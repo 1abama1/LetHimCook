@@ -32,6 +32,7 @@ public class PhaseTransitionScreen : MonoBehaviour
     public UnityEvent onTransitionComplete;
 
     private Coroutine _currentTransition;
+    private GameManager _game;
 
     void Start()
     {
@@ -42,11 +43,19 @@ public class PhaseTransitionScreen : MonoBehaviour
         StoryManager.ApplyFont(phaseLabel);
         StoryManager.ApplyFont(subtitleLabel);
 
-        if (GameManager.Instance != null)
+        _game = GameManager.Instance;
+        if (_game != null)
         {
-            GameManager.Instance.onNightBegin.AddListener(ShowNightTransition);
-            GameManager.Instance.onDayBegin.AddListener(ShowDayTransition);
+            _game.onNightBegin.AddListener(ShowNightTransition);
+            _game.onDayBegin.AddListener(ShowDayTransition);
         }
+    }
+
+    void OnDestroy()
+    {
+        if (_game == null) return;
+        _game.onNightBegin.RemoveListener(ShowNightTransition);
+        _game.onDayBegin.RemoveListener(ShowDayTransition);
     }
 
     public void ShowNightTransition() =>
@@ -74,7 +83,7 @@ public class PhaseTransitionScreen : MonoBehaviour
         yield return StartCoroutine(FadeSmooth(0f, 1f, fadeInDuration));
 
         // Hold
-        yield return new WaitForSeconds(holdDuration);
+        yield return new WaitForSecondsRealtime(holdDuration);
 
         // Fade Out (ease-in/out)
         yield return StartCoroutine(FadeSmooth(1f, 0f, fadeOutDuration));

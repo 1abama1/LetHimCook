@@ -32,20 +32,15 @@ public class StoryManager : MonoBehaviour
     private IngredientData _lastIngredient;
     private int _lastStamina = -1;
     private int _lastPlateCount = -2;
-    private int _tutorialStep;
+    private DaySummaryUI _daySummary;
+    private int _serviceDay;
+    private int _dailyOrders;
+    private int _dailySatisfaction;
     private bool _moved;
     private bool _looted;
     private bool _checkedInventory;
     private bool _purchased;
     private bool _prepared;
-    private static readonly string[] KitchenHints =
-    {
-        "Press Tab to check the cupboard stock.",
-        "Open the ingredient cupboard with E. Check R for the recipe.",
-        "Fry the patty. Set a plate on an empty counter to add the bun.",
-        "Bring the plate to the serving window and press E.",
-        "Serve the next customers before their patience runs out."
-    };
     private Button _continue;
     private Button _alternate;
     private bool _confirmed;
@@ -59,6 +54,7 @@ public class StoryManager : MonoBehaviour
     public bool AlleyIncidentOccurred => HasFlag("alley_death");
     public bool StoryBatchAvailable => HasFlag("grinder_choice") && !HasFlag("batch_processed");
     public bool TutorialActive => CurrentDay == 1 && !_tutorialSkipped;
+    public bool HasTakenPlate { get; private set; }
     public bool HasFlag(string flag) => _flags.Contains(flag);
 #if UNITY_EDITOR || DEVELOPMENT_BUILD
     public IEnumerable<string> DebugFlags => _flags;
@@ -72,6 +68,8 @@ public class StoryManager : MonoBehaviour
     {
         if (Instance != null && Instance != this) { Destroy(this); return; }
         Instance = this;
+        _daySummary = GetComponent<DaySummaryUI>();
+        if (_daySummary == null) _daySummary = gameObject.AddComponent<DaySummaryUI>();
         BuildUI();
     }
 
@@ -90,6 +88,11 @@ public class StoryManager : MonoBehaviour
     public void RecordInventoryOpened() => _checkedInventory = true;
     public void RecordPurchase() => _purchased = true;
     public void RecordPreparation() => _prepared = true;
+    public void RecordPlateTaken()
+    {
+        HasTakenPlate = true;
+        DayManager.Instance?.ClearPlatePointer();
+    }
 
     void LateUpdate()
     {
@@ -130,17 +133,25 @@ public class StoryManager : MonoBehaviour
             _tutorialHud.text = !_moved ? "WASD to move." : !_looted
                 ? "Find a dumpster and press E. Crouch with Ctrl and watch for police."
                 : "Keep out of sight. Wait for dawn or return to where you entered.";
-        else if (game.State == CampaignState.MorningPreparation)
-            _tutorialHud.text = _purchased ? "Prep your first dish before the window opens."
-                : "Press B to reopen the market. Stock from the cupboard is already available.";
-        else
+        else if (!HasTakenPlate)
+            _tutorialHud.text = "Take a clean plate from the stack with E.";
+        else if (CustomersServed > 0)
+            _tutorialHud.text = "Take another clean plate for the next order.";
+        else if (plateCount > 0 && plateCount == customer?.WantedRecipe.requiredIngredientNames.Length)
+            _tutorialHud.text = "Check the dish against the recipe, then serve it at the window with E.";
+        else if (plateCount >= 0)
+            _tutorialHud.text = "Set the plate on a counter. Check the recipe with R.";
+        else if (_player.HeldIngredient != null)
         {
-            if (_checkedInventory) _tutorialStep = Mathf.Max(_tutorialStep, 1);
-            if (_player.HeldIngredient != null || _player.HeldPlate != null) _tutorialStep = Mathf.Max(_tutorialStep, 2);
-            if (_prepared || _player.HeldPlate?.Contents.Count > 0) _tutorialStep = Mathf.Max(_tutorialStep, 3);
-            if (CustomersServed > 0) _tutorialStep = 4;
-            _tutorialHud.text = KitchenHints[_tutorialStep];
+            var ingredientToPrepare = _player.HeldIngredient;
+            _tutorialHud.text = ingredientToPrepare.requiredProcess == IngredientData.ProcessType.None
+                || ingredientToPrepare.requiredProcess == _player.HeldPortion.processed
+                ? "Add the ingredient to the plate with E." : "Use the matching cooking station to prepare the ingredient.";
         }
+        else
+            _tutorialHud.text = _prepared ? "Finish the recipe, then pick up the plate."
+                : _purchased || _checkedInventory ? "Collect ingredients from the cupboard. Check the recipe with R."
+                : "Open the cupboard with E. Press R for recipes or B for the market.";
     }
 
     void OnDestroy()
@@ -155,6 +166,13 @@ public class StoryManager : MonoBehaviour
     {
         CustomersServed++;
         SatisfactionTotal += satisfaction;
+        if (_serviceDay != CurrentDay)
+        {
+            _serviceDay = CurrentDay;
+            _dailyOrders = _dailySatisfaction = 0;
+        }
+        _dailyOrders++;
+        _dailySatisfaction += satisfaction;
         if (sick) _flags.Add("customer_sick");
         AddParanoia(sick ? 12f : unsafeFood ? 5f : 0f);
     }
@@ -204,11 +222,12 @@ public class StoryManager : MonoBehaviour
     public IEnumerator ShowDaySummary()
     {
         var economy = PlayerEconomy.Instance;
-        GetTotals(CurrentDay, out int revenue, out int expenses);
-        int cash = economy?.Money ?? 0;
-        string next = CurrentDay == totalDays ? "Señor P. is waiting." : $"Days left {totalDays - CurrentDay}";
-        yield return ShowNotice($"DAY {CurrentDay} SUMMARY",
-            $"Receipts ${revenue:N0}    Expenses ${expenses:N0}\nCash ${cash:N0}    Shortfall ${Mathf.Max(0, totalDebt - cash):N0}\n\n{next}");
+        GetTotals(CurrentDay, out int receipts, out int expenses);
+        int orders = _serviceDay == CurrentDay ? _dailyOrders : 0;
+        float? satisfaction = orders == 0 ? null : _dailySatisfaction / (float)orders;
+        yield return _daySummary.Show(globalFont, CurrentDay, totalDays, receipts, expenses, orders,
+            economy?.Money ?? 0, economy?.DebtSettled == true ? 0 : totalDebt,
+            RestaurantReputation.Instance?.reputation ?? 0f, satisfaction);
     }
 
     public IEnumerator ShowDebtSettlement()

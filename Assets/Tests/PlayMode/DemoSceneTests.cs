@@ -50,14 +50,19 @@ public class DemoSceneTests
         return hits.Count > 0 ? hits[0].gameObject.GetComponentInParent<Button>() : null;
     }
 
-    static IEnumerator EnterCampaign()
+    static IEnumerator EnterCampaign(bool standard = false)
     {
+        bool hadPreset = PlayerPrefs.HasKey("StandardCampaign");
+        int oldPreset = PlayerPrefs.GetInt("StandardCampaign");
+        PlayerPrefs.SetInt("StandardCampaign", standard ? 1 : 0);
         yield return SceneManager.LoadSceneAsync("MainMenu");
         var menu = Find("MainMenuUI");
         Assert.That(menu, Is.Not.Null);
         var play = (Button)menu.GetType().GetField("playButton").GetValue(menu);
         yield return WaitUntil(() => TopButtonAt(play) == play, "New Game receives pointer clicks");
         Click(play);
+        if (hadPreset) PlayerPrefs.SetInt("StandardCampaign", oldPreset);
+        else PlayerPrefs.DeleteKey("StandardCampaign");
         yield return WaitUntil(() => Manager != null && ButtonNamed("Continue") != null, "Prologue button");
         var continueButton = ButtonNamed("Continue");
         yield return WaitUntil(() => TopButtonAt(continueButton) == continueButton,
@@ -173,6 +178,203 @@ public class DemoSceneTests
         Assert.That(Field(Find("RestaurantReputation"), "reputation"), Is.EqualTo(62f));
     }
 
+    [UnityTest]
+    [Timeout(300000)]
+    public IEnumerator TenOrdersDuringOneShiftDoNotAccumulatePlatesOrDuplicatePayments()
+    {
+        yield return EnterCampaign();
+        yield return ReachService(() =>
+        {
+            Call(Economy, "EarnMoney", 300);
+            Restock(10);
+        });
+        Manager.GetType().GetField("phaseTimer").SetValue(Manager, 360f);
+        int initialPlates = Object.FindObjectsByType(Game("Plate"), FindObjectsSortMode.None).Length;
+        for (int order = 0; order < 10; order++)
+        {
+            yield return CookAndServeNext();
+            Assert.That(Object.FindObjectsByType(Game("Plate"), FindObjectsSortMode.None).Length, Is.EqualTo(initialPlates));
+        }
+        Assert.That(Read(Find("StoryManager"), "CustomersServed"), Is.EqualTo(10));
+    }
+
+    [UnityTest]
+    public IEnumerator DispenserKeyboardReturnAndPausedSummaryUseTheRealScene()
+    {
+        var previous = InputSystem.settings;
+        var settings = Object.Instantiate(previous);
+        settings.backgroundBehavior = InputSettings.BackgroundBehavior.IgnoreFocus;
+#if UNITY_EDITOR
+        settings.editorInputBehaviorInPlayMode = InputSettings.EditorInputBehaviorInPlayMode.AllDeviceInputAlwaysGoesToGameView;
+#endif
+        InputSystem.settings = settings;
+        var keyboard = InputSystem.AddDevice<Keyboard>();
+        var mouse = InputSystem.AddDevice<Mouse>();
+        try
+        {
+            yield return EnterCampaign();
+            yield return ReachService();
+            var player = (Component)Find("PlayerController");
+            var input = player.GetComponent<PlayerInput>();
+            input.neverAutoSwitchControlSchemes = true;
+            input.SwitchCurrentControlScheme("Keyboard&Mouse", keyboard, mouse);
+            keyboard.MakeCurrent();
+            var dispenser = (Component)Find("PlateDispenser");
+            Assert.That(Call(dispenser, "CanInteract", player), Is.False, "The dispenser is out of range at the day spawn");
+            PositionAtDispenser(player, dispenser);
+            yield return WaitUntil(() => (string)Read(player, "CurrentPrompt") == "E  Take clean plate", "Dispenser prompt");
+#if UNITY_EDITOR
+            ScreenCapture.CaptureScreenshot("Logs/stabilization-plate-dispenser.png");
+            yield return null;
+#endif
+            InputSystem.QueueStateEvent(keyboard, new KeyboardState(Key.E));
+            yield return WaitUntil(() => Read(player, "HeldPlate") is Object plate && plate != null, "E takes a clean plate");
+            var held = (Object)Read(player, "HeldPlate");
+            Assert.That(Read(player, "HeldIngredient"), Is.Null);
+            InputSystem.QueueStateEvent(keyboard, new KeyboardState());
+            yield return null;
+            Call(Find("DeliveryCounter"), "Interact", player);
+            Assert.That(Read(player, "HeldPlate"), Is.SameAs(held), "No order or an empty dish preserves the plate");
+            yield return WaitUntil(() => (string)Read(player, "CurrentPrompt") == "E  Return empty plate", "Return prompt");
+            InputSystem.QueueStateEvent(keyboard, new KeyboardState(Key.E));
+            yield return WaitUntil(() => Read(player, "HeldPlate") == null, "E returns the empty plate");
+            yield return null;
+            Assert.That(held == null, Is.True);
+
+            var inventory = (IList)Field(Economy, "inventory");
+            object stack = inventory.Cast<object>().First();
+            var definition = (Object)Field(stack, "ingredient");
+            int CountDefinition() => inventory.Cast<object>().Where(item => Equals(Field(item, "ingredient"), definition))
+                .Sum(item => (int)Field(item, "amount"));
+            int before = CountDefinition();
+            Call(Find("IngredientCabinet"), "Interact", player);
+            Call(Find("IngredientSelectUI"), "OnSelect", stack);
+            yield return WaitUntil(() => (string)Read(player, "CurrentPrompt") == "Hands are full", "Occupied hands prompt");
+            Call(dispenser, "Interact", player);
+            Assert.That(Read(player, "HeldIngredient"), Is.SameAs(definition));
+            Assert.That(Read(player, "HeldPlate"), Is.Null);
+            var portion = Call(player, "TakePortion");
+            var plateWithFood = EquipFromDispenser(player);
+            Assert.That(Call(plateWithFood, "TryAddIngredient", portion), Is.True);
+            Call(dispenser, "Interact", player);
+            Assert.That(Read(player, "HeldPlate"), Is.SameAs(plateWithFood));
+            Assert.That(((ICollection)Read(plateWithFood, "Contents")).Count, Is.EqualTo(1));
+
+            var temporaryAssembly = new GameObject("Test assembly table");
+            var assembly = temporaryAssembly.AddComponent(Game("AssemblyStation"));
+            Call(assembly, "Interact", player);
+            Assert.That(Read(assembly, "PlateOnStation"), Is.SameAs(plateWithFood));
+            Assert.That(Call(player, "TryGivePlate", plateWithFood), Is.False);
+            Call(plateWithFood, "Interact", player);
+            Assert.That(Read(player, "HeldPlate"), Is.Null);
+            Call(assembly, "Interact", player);
+            Assert.That(Read(assembly, "PlateOnStation"), Is.Null);
+            Call(assembly, "Interact", player);
+
+            Call(Manager, "AdvancePhase");
+            yield return WaitUntil(() => ButtonNamed("Summary Continue") != null, "Day summary opened");
+            Assert.That(CountDefinition(), Is.EqualTo(before), "Closing the day returns the plated portion exactly once");
+            Assert.That(Read(assembly, "PlateOnStation"), Is.Null);
+            Object.Destroy(temporaryAssembly);
+            var button = ButtonNamed("Summary Continue");
+            Assert.That(EventSystem.current.currentSelectedGameObject, Is.SameAs(button.gameObject));
+            InputSystem.QueueStateEvent(keyboard, new KeyboardState(Key.Escape));
+            yield return null;
+            yield return null;
+            Assert.That(ButtonNamed("Resume"), Is.Null);
+            Assert.That(Time.timeScale, Is.Zero);
+#if UNITY_EDITOR
+            ScreenCapture.CaptureScreenshot("Logs/stabilization-day-summary.png");
+            yield return null;
+#endif
+            InputSystem.QueueStateEvent(keyboard, new KeyboardState());
+            yield return null;
+            InputSystem.QueueStateEvent(keyboard, new KeyboardState(Key.Enter));
+            yield return WaitUntil(() => ButtonNamed("Summary Continue") == null, "Enter submits the selected button during pause");
+            Assert.That(Time.timeScale, Is.Zero, "The campaign still owns the modal for the next briefing");
+            yield return WaitUntil(() => ButtonNamed("Continue") != null, "Day 2 briefing");
+            Click(ButtonNamed("Continue"));
+            yield return WaitUntil(() => (bool)Read(Manager, "IsWorldAvailable") && State == "NightScavenging", "Day 2 night");
+            Assert.That(Read(Manager, "Day"), Is.EqualTo(2));
+        }
+        finally
+        {
+            InputSystem.RemoveDevice(keyboard);
+            InputSystem.RemoveDevice(mouse);
+            InputSystem.settings = previous;
+            Object.Destroy(settings);
+        }
+    }
+
+    [UnityTest]
+    public IEnumerator CookingLoopKeepsItsSourceUnderLoadAndStopsAtDayClose()
+    {
+        yield return EnterCampaign();
+        yield return ReachService();
+        var player = Find("PlayerController");
+        var inventory = (IList)Field(Economy, "inventory");
+        var raw = inventory.Cast<object>().First(stack =>
+            Field(Field(stack, "ingredient"), "requiredProcess").ToString() == "Fry");
+        var fryer = Object.FindObjectsByType(Game("CookingStation"), FindObjectsSortMode.None)
+            .Single(station => Field(station, "stationType").ToString() == "Fry");
+        Call(Find("IngredientCabinet"), "Interact", player);
+        Call(Find("IngredientSelectUI"), "OnSelect", raw);
+        Call(fryer, "Interact", player);
+        Assert.That(Read(fryer, "IsCooking"), Is.True);
+
+        var audio = (Component)Find("AudioManager");
+        var loop = audio.GetComponentsInChildren<AudioSource>().Single(source =>
+            source.loop && source.gameObject.name.StartsWith("SFX_Source_"));
+        var clip = loop.clip;
+        for (int cue = 0; cue < 32; cue++) Call(audio, "Play", "plate_pickup");
+        Assert.That(loop.clip, Is.SameAs(clip));
+        Assert.That(loop.loop, Is.True);
+        Call(audio, "SetSfxVolume", 0f);
+        Assert.That(loop.volume, Is.Zero);
+        Call(audio, "SetSfxVolume", 0.5f);
+        Assert.That(loop.volume, Is.GreaterThan(0f));
+#if UNITY_EDITOR
+        LogAssert.Expect(LogType.Warning, "Missing audio cue: demo_test_missing_cue");
+#endif
+        Call(audio, "Play", "demo_test_missing_cue");
+        Call(audio, "Play", "demo_test_missing_cue");
+        Call(Manager, "AdvancePhase");
+        yield return WaitUntil(() => ButtonNamed("Summary Continue") != null, "Day summary while closing an active station");
+        Assert.That(Read(fryer, "IsCooking"), Is.False);
+        Assert.That(loop.loop, Is.False);
+        Assert.That(loop.clip, Is.Null);
+        Assert.That(Object.FindObjectsByType<AudioListener>(FindObjectsSortMode.None).Count(item => item.isActiveAndEnabled),
+            Is.EqualTo(1));
+    }
+
+    static Object EquipFromDispenser(Object player)
+    {
+        var dispenser = (Component)Find("PlateDispenser");
+        Assert.That(dispenser, Is.Not.Null);
+        var stack = (Transform)Read(dispenser, "VisualStackRoot");
+        Assert.That(stack.GetComponentsInChildren(Game("Plate")), Is.Empty);
+        Assert.That(stack.GetComponentsInChildren<Collider>(), Is.Empty);
+        Assert.That(stack.GetComponentsInChildren<Rigidbody>(), Is.Empty);
+        PositionAtDispenser((Component)player, dispenser);
+        Call(dispenser, "Interact", player);
+        var plate = (Object)Read(player, "HeldPlate");
+        Assert.That(plate, Is.Not.Null, "The real dispenser supplies a plate within interaction range");
+        Assert.That(((ICollection)Read(plate, "Contents")).Count, Is.Zero);
+        Assert.That(((Component)plate).GetComponentsInChildren<Collider>().All(collider => !collider.enabled), Is.True);
+        return plate;
+    }
+
+    static void PositionAtDispenser(Component player, Component dispenser)
+    {
+        Vector3 target = dispenser.transform.position;
+        Vector3 position = new Vector3(target.x, 0.49f, target.z - 1.05f);
+        var body = player.GetComponent<Rigidbody>();
+        body.position = position;
+        body.rotation = Quaternion.identity;
+        player.transform.SetPositionAndRotation(position, Quaternion.identity);
+        Physics.SyncTransforms();
+    }
+
     static IEnumerator CookAndServeNext(HashSet<string> recipes = null, bool spawnDuringReaction = false,
         bool contaminated = false)
     {
@@ -183,10 +385,13 @@ public class DemoSceneTests
         recipes?.Add((string)Field(recipe, "recipeName"));
         var names = (string[])Field(recipe, "requiredIngredientNames");
         var stationType = Game("CookingStation");
-        var plate = Object.FindObjectsByType(Game("Plate"), FindObjectsSortMode.None)
-            .FirstOrDefault(p => ((ICollection)Read(p, "Contents")).Count == 0);
-        Assert.That(plate, Is.Not.Null);
         var player = Find("PlayerController");
+        var plate = EquipFromDispenser(player);
+        var prepCounter = Object.FindObjectsByType(Game("Countertop"), FindObjectsSortMode.None)
+            .First(counter => (Object)Field(counter, "storedPlate") == null);
+        Call(prepCounter, "Interact", player);
+        Assert.That(Field(prepCounter, "storedPlate"), Is.SameAs(plate));
+        Assert.That(Read(player, "HeldPlate"), Is.Null);
         var economy = Economy;
         var cabinet = Find("IngredientCabinet");
         for (int index = 0; index < names.Length; index++)
@@ -224,21 +429,23 @@ public class DemoSceneTests
             Assert.That(Read(player, "HeldIngredient") == null, Is.True);
             if (contaminated && index == 0)
             {
-                var counter = ((Component)plate).GetComponentInParent(Game("Countertop"));
-                Assert.That(counter, Is.Not.Null, "The first plate is on an authored prep counter");
-                Call(counter, "Interact", player);
+                Call(prepCounter, "Interact", player);
                 int balance = (int)Read(economy, "Money");
                 Call(Find("DeliveryCounter"), "Interact", player);
+                float reputation = (float)Field(Find("RestaurantReputation"), "reputation");
+                Call(Find("DeliveryCounter"), "Interact", player);
+                Assert.That(Field(Find("RestaurantReputation"), "reputation"), Is.EqualTo(reputation));
                 Assert.That(Read(economy, "Money"), Is.EqualTo(balance));
                 Assert.That(Read(player, "HeldPlate"), Is.SameAs(plate));
                 Assert.That(((ICollection)Read(plate, "Contents")).Count, Is.EqualTo(1));
-                Call(counter, "Interact", player);
+                Call(prepCounter, "Interact", player);
             }
             yield return null;
         }
 
         InteractWithPlate(plate, player);
         Assert.That(Read(player, "HeldPlate"), Is.SameAs(plate));
+        Assert.That(Field(prepCounter, "storedPlate"), Is.Null);
         var delivery = Find("DeliveryCounter");
         int before = (int)Read(economy, "Money");
         Call(delivery, "Interact", player);
@@ -247,9 +454,12 @@ public class DemoSceneTests
         Assert.That(after - before, Is.EqualTo(expectedPayment));
         Assert.That(Read(player, "HeldPlate"), Is.Null);
         Assert.That(((ICollection)Read(plate, "Contents")).Count, Is.Zero);
+        Assert.That(((Component)plate).gameObject.activeSelf, Is.False, "Served plate is immediately excluded from interaction");
         if (spawnDuringReaction) Call(spawner, "SpawnClient");
         Call(delivery, "Interact", player);
         Assert.That(Read(economy, "Money"), Is.EqualTo(after));
+        yield return null;
+        Assert.That(plate == null, Is.True, "Served plate is destroyed at the end of the frame");
     }
 
     static void InteractWithPlate(Object plate, Object player)
@@ -364,15 +574,15 @@ public class DemoSceneTests
     }
 
     [UnityTest]
-    public IEnumerator DaySevenUnpaidCannotStartAnotherNight() => ResolveCampaign(false);
+    public IEnumerator DaySevenUnpaidCannotStartAnotherNight() => ResolveCampaign(false, true);
 
     [UnityTest]
     [Timeout(600000)]
-    public IEnumerator AssistedSevenDaysEarnAndPayTheDebt() => ResolveCampaign(true);
+    public IEnumerator AssistedSevenDaysEarnAndPayTheDebt() => ResolveCampaign(true, false);
 
-    static IEnumerator ResolveCampaign(bool paid)
+    static IEnumerator ResolveCampaign(bool paid, bool standard)
     {
-        yield return EnterCampaign();
+        yield return EnterCampaign(standard);
         var manager = Manager;
         for (int day = 1; day <= 7; day++)
         {
@@ -405,9 +615,25 @@ public class DemoSceneTests
                 + $"End ${end} · Served {(int)Read(story, "CustomersServed") - served} · "
                 + $"Stock {Read(Economy, "FreshIngredients")}/{Read(Economy, "SpoiledIngredients")} · "
                 + $"Reputation {Field(Find("RestaurantReputation"), "reputation")} · Paranoia {Read(story, "Paranoia")}");
+            var player = Find("PlayerController");
+            var held = EquipFromDispenser(player);
             Call(manager, "AdvancePhase");
-            yield return WaitUntil(() => State == "DaySummary" && ButtonNamed("Continue") != null, "Daily summary");
-            ButtonNamed("Continue").onClick.Invoke();
+            yield return WaitUntil(() => State == "DaySummary" && ButtonNamed("Summary Continue") != null, "Daily summary");
+            var summary = ButtonNamed("Summary Continue");
+            var canvas = summary.GetComponentInParent<Canvas>();
+            var labels = canvas.GetComponentsInChildren<TMPro.TMP_Text>();
+            Assert.That(labels.Single(label => label.name == "ORDERS SERVED value").text, Is.EqualTo((paid ? 5 : 0).ToString()));
+            Assert.That(labels.Single(label => label.name == "Cash available value").text, Is.EqualTo($"${end:N0}"));
+            Assert.That(labels.Single(label => label.name == "Continue label").text,
+                Is.EqualTo(day == 7 ? "Face Señor P." : "Continue to night"));
+            Assert.That(Read(player, "HeldPlate"), Is.Null);
+            Assert.That(held == null || !((Component)held).gameObject.activeSelf, Is.True);
+            Assert.That(Find("PlateDispenser"), Is.Not.Null);
+            Assert.That(Time.timeScale, Is.Zero);
+            Assert.That(TopButtonAt(summary), Is.SameAs(summary));
+            Click(summary);
+            summary.onClick.Invoke();
+            Assert.That(canvas.gameObject.activeSelf, Is.False);
             if (day < 7)
             {
                 yield return WaitUntil(() => State == "StoryEvent" && ButtonNamed("Continue") != null, "Next day's briefing");
@@ -434,7 +660,9 @@ public class DemoSceneTests
         Assert.That(Read(Economy, "DebtSettled"), Is.False);
     }
 
-    static void Restock()
+    static void Restock() => Restock(3);
+
+    static void Restock(int desired)
     {
         var economy = Economy;
         var shop = Find("ShopUI");
@@ -444,7 +672,7 @@ public class DemoSceneTests
             var inventory = (IList)Field(economy, "inventory");
             int count = inventory.Cast<object>().Where(stack => Field(stack, "ingredient") == definition
                 && !(bool)Read(Read(stack, "Portion"), "IsUnsafe")).Sum(stack => (int)Field(stack, "amount"));
-            for (int unit = count; unit < 3; unit++)
+            for (int unit = count; unit < desired; unit++)
             {
                 int before = (int)Read(economy, "Money");
                 Call(shop, "BuyIngredient", definition);

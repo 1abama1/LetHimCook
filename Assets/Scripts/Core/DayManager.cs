@@ -14,6 +14,7 @@ public class DayManager : MonoBehaviour
     [Header("Tutorial")]
     public GameObject tutorialPointerPrefab;
     private System.Collections.Generic.List<TutorialPointer> _activePointers = new System.Collections.Generic.List<TutorialPointer>();
+    private TutorialPointer _platePointer;
 
     [Header("Events")]
     public UnityEvent onDayStart;
@@ -34,6 +35,12 @@ public class DayManager : MonoBehaviour
         }
     }
 
+    void OnDestroy()
+    {
+        if (GameManager.Instance != null) GameManager.Instance.onDayBegin.RemoveListener(OnDayBegin);
+        if (Instance == this) Instance = null;
+    }
+
     // ─── Начало дня ───────────────────────────────────────────────────────────
     public void OnDayBegin()
     {
@@ -44,30 +51,50 @@ public class DayManager : MonoBehaviour
 
             var deliveries = FindObjectsByType<DeliveryCounter>(FindObjectsSortMode.None);
             foreach (var del in deliveries) _activePointers.Add(TutorialPointer.Create(del.transform, tutorialPointerPrefab));
+
+            ShowPlatePointer();
         }
 
         onDayStart?.Invoke();
     }
 
+    internal void ShowPlatePointer()
+    {
+        if (_platePointer != null || tutorialPointerPrefab == null
+            || StoryManager.Instance is not { TutorialActive: true, HasTakenPlate: false }) return;
+        var dispenser = FindFirstObjectByType<PlateDispenser>();
+        if (dispenser != null)
+            _platePointer = TutorialPointer.Create(dispenser.SpawnAnchor, tutorialPointerPrefab);
+    }
+
+    internal void ClearPlatePointer()
+    {
+        if (_platePointer != null) Destroy(_platePointer.gameObject);
+        _platePointer = null;
+    }
+
     // ─── Конец дня / начало ночи ──────────────────────────────────────────────
     public void CloseRestaurant()
     {
+        ClearPlatePointer();
         foreach (var pointer in _activePointers)
             if (pointer != null) Destroy(pointer.gameObject);
         _activePointers.Clear();
 
         FindFirstObjectByType<ClientSpawner>()?.ClearQueue();
         RecipeManager.Instance?.AssignRecipe(null);
-        var player = FindFirstObjectByType<PlayerController>();
-        // Return food to stock while leaving reusable plates in the kitchen.
-        if (player != null && player.HeldIngredient != null)
-            PlayerEconomy.Instance?.AddIngredient(player.TakePortion());
+        FindFirstObjectByType<PlayerController>()?.ClearHandsForNight();
         foreach (var station in FindObjectsByType<CookingStation>(FindObjectsSortMode.None))
             station.StoreRemainingIngredient();
         foreach (var counter in FindObjectsByType<Countertop>(FindObjectsSortMode.None))
             counter.ResetCountertop();
+        foreach (var station in FindObjectsByType<AssemblyStation>(FindObjectsSortMode.None))
+            station.ResetStation();
         foreach (var plate in FindObjectsByType<Plate>(FindObjectsSortMode.None))
+        {
             if (plate.Contents.Count > 0) plate.ReturnToInventory();
+            if (plate.IsDispensed) plate.Remove();
+        }
 
         onDayEnd?.Invoke();
     }

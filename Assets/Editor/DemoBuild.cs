@@ -149,6 +149,7 @@ namespace LetHimCook.Editor
             Check(() => ValidateManagers(roots, scene.path), errors);
             Check(() => ValidateOrders(roots, scene.path), errors);
             Check(() => ValidateKitchen(roots, scene.path), errors);
+            Check(() => ValidateAudio(roots, scene.path), errors);
             foreach (var cop in All<CopNPC>(roots))
             {
                 if (cop.patrolPoints == null || cop.patrolPoints.Length < 2 || cop.patrolPoints.Any(point => point == null))
@@ -210,6 +211,7 @@ namespace LetHimCook.Editor
             Require(game.playerTransform.GetComponent<FlashlightController>(), "Player flashlight");
             Require(game.playerTransform.GetComponent<FootstepSystem>(), "Player footsteps");
             Single<StoryManager>(roots, path);
+            Single<DaySummaryUI>(roots, path);
             Single<RestaurantReputation>(roots, path);
             Single<ScreenFader>(roots, path);
             Single<DayManager>(roots, path);
@@ -256,20 +258,31 @@ namespace LetHimCook.Editor
                         || !definitions.Any(ingredient => ingredient.ingredientName == name)))
                     throw new InvalidOperationException($"Recipe {recipe.name} has missing ingredient definitions.");
             var delivery = Single<DeliveryCounter>(roots, path);
-            Require(delivery.plateReturnAnchor, "Plate return anchor");
             if (delivery.Spawner != spawner)
                 throw new InvalidOperationException("Delivery counter is not linked to Morning's order queue.");
         }
 
         static void ValidateKitchen(GameObject[] roots, string path)
         {
-            var counters = All<Countertop>(roots);
-            var plates = counters.Where(counter => counter.autoSpawnPlate).Select(counter => counter.defaultPlatePrefab).ToArray();
-            if (plates.Length == 0 || plates.Any(plate => plate == null))
-                throw new InvalidOperationException("Kitchen requires a reusable plate.");
-            if (plates.All(plate => plate.maxIngredients < Single<RecipeManager>(roots, path).allRecipes
-                .Where(recipe => recipe != null).Select(recipe => recipe.requiredIngredientNames?.Length ?? 0).DefaultIfEmpty().Max()))
-                throw new InvalidOperationException("Kitchen plates cannot hold the largest order.");
+            var dispenser = Single<PlateDispenser>(roots, path);
+            if (!dispenser.isActiveAndEnabled || !dispenser.IsConfigured
+                || !PrefabUtility.IsPartOfPrefabAsset(dispenser.PlatePrefab)
+                || !dispenser.SpawnAnchor.IsChildOf(dispenser.transform)
+                || !dispenser.VisualStackRoot.IsChildOf(dispenser.transform))
+                throw new InvalidOperationException("Morning requires an active plate dispenser with a clean prefab and child anchors.");
+            if (!AccessibleColliders(dispenser).Contains(dispenser.InteractionCollider)
+                || !dispenser.InteractionCollider.gameObject.activeInHierarchy
+                || dispenser.InteractionCollider.gameObject.layer != LayerMask.NameToLayer("Interactable"))
+                throw new InvalidOperationException("Plate dispenser requires an accessible collider on the Interactable layer.");
+            var stack = dispenser.VisualStackRoot;
+            if (stack.GetComponentsInChildren<Renderer>(true).Length == 0
+                || stack.GetComponentsInChildren<Collider>(true).Length > 0
+                || stack.GetComponentsInChildren<Rigidbody>(true).Length > 0
+                || stack.GetComponentsInChildren<MonoBehaviour>(true).OfType<IInteractable>().Any())
+                throw new InvalidOperationException("The decorative stack requires renderers without physics or interactions.");
+            if (dispenser.PlatePrefab.maxIngredients < Single<RecipeManager>(roots, path).allRecipes
+                .Where(recipe => recipe != null).Select(recipe => recipe.requiredIngredientNames?.Length ?? 0).DefaultIfEmpty().Max())
+                throw new InvalidOperationException("The plate prefab cannot hold the largest order.");
             var stations = All<CookingStation>(roots);
             foreach (var process in new[] { IngredientData.ProcessType.Chop, IngredientData.ProcessType.Fry, IngredientData.ProcessType.Boil })
                 if (!stations.Any(station => station.stationType == process))
@@ -284,6 +297,31 @@ namespace LetHimCook.Editor
                     || dumpster.freshIngredientPool.Any(ingredient => ingredient == null)
                     || (dumpster.spoiledIngredientPool.Count == 0 && economy.defaultSpoiledIngredient == null))
                     throw new InvalidOperationException($"{dumpster.name} has invalid loot settings.");
+        }
+
+        static void ValidateAudio(GameObject[] roots, string path)
+        {
+            var audio = Single<AudioManager>(roots, path);
+            var entries = new SerializedObject(audio).FindProperty("sfxList");
+            var keys = new HashSet<string>(StringComparer.Ordinal);
+            for (int i = 0; i < entries.arraySize; i++)
+            {
+                var entry = entries.GetArrayElementAtIndex(i);
+                string key = entry.FindPropertyRelative("key").stringValue;
+                if (string.IsNullOrWhiteSpace(key) || !keys.Add(key)
+                    || entry.FindPropertyRelative("clip").objectReferenceValue is not AudioClip)
+                    throw new InvalidOperationException($"Invalid, duplicate or clipless audio cue '{key}'.");
+            }
+            var required = new[] { "plate_pickup", "plate_return", "plate_place", "ingredient_pickup", "ingredient_add",
+                "cook_start", "cooking_loop", "boiling_loop", "cook_done", "trash_throw", "order_success", "order_fail",
+                "customer_arrive", "day_start", "night_start", "ui_confirm", "warning", "step_walk", "step_sprint",
+                "step_sneak", "attack", "kill", "stealth_kill", "dumpster_open", "bribe", "inspector_fine",
+                "buy_ingredients", "cabinet_open", "error", "ui_open", "battery_pickup", "flashlight_dead" };
+            var missing = required.Where(key => !keys.Contains(key)).ToArray();
+            if (missing.Length > 0) throw new InvalidOperationException("Missing audio cues: " + string.Join(", ", missing));
+            foreach (var trash in All<TrashCan>(roots))
+                if (!keys.Contains(trash.throwSfx))
+                    throw new InvalidOperationException($"{trash.name} has an unknown discard audio cue.");
         }
 
         internal static IEnumerable<Collider> AccessibleColliders(MonoBehaviour item) =>

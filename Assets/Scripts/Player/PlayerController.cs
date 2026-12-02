@@ -208,8 +208,7 @@ public class PlayerController : MonoBehaviour
             if (hit.transform.IsChildOf(transform)) continue;
             var target = hit.GetComponentInParent<IInteractable>();
             if (target is not MonoBehaviour behaviour || !behaviour.isActiveAndEnabled || !target.CanInteract(this)) continue;
-            Vector3 contact = hit is MeshCollider mesh && !mesh.convex
-                ? hit.bounds.ClosestPoint(origin) : hit.ClosestPoint(origin);
+            Vector3 contact = InteractionContact(hit, origin);
             Vector3 offset = contact - origin;
             float distance = offset.magnitude;
             float facing = distance > 0.01f ? Vector3.Dot(transform.forward, offset / distance) : 1f;
@@ -220,6 +219,20 @@ public class PlayerController : MonoBehaviour
         }
         return candidate;
     }
+
+    internal bool CanReachInteraction(Collider collider, Transform target)
+    {
+        if (collider == null || !collider.enabled || !collider.gameObject.activeInHierarchy
+            || (interactableLayer.value != 0 && (interactableLayer.value & (1 << collider.gameObject.layer)) == 0))
+            return false;
+        Vector3 origin = transform.position + Vector3.up * 0.65f;
+        Vector3 contact = InteractionContact(collider, origin);
+        return (contact - origin).sqrMagnitude <= interactRange * interactRange
+            && !IsOccluded(origin, contact, target);
+    }
+
+    private static Vector3 InteractionContact(Collider collider, Vector3 origin) =>
+        collider is MeshCollider mesh && !mesh.convex ? collider.bounds.ClosestPoint(origin) : collider.ClosestPoint(origin);
 
     private bool IsOccluded(Vector3 origin, Vector3 contact, Transform target)
     {
@@ -277,8 +290,11 @@ public class PlayerController : MonoBehaviour
 
     public void GiveIngredient(IngredientPortion portion)
     {
+        if (portion.definition == null || HeldPlate != null) return;
+        bool wasEmpty = HeldIngredient == null;
         _heldPortion = portion;
         UpdateHoldVisual();
+        if (wasEmpty) AudioManager.Instance?.PlayAt("ingredient_pickup", transform.position);
     }
 
     public IngredientData TakeIngredient() => TakePortion().definition;
@@ -291,44 +307,43 @@ public class PlayerController : MonoBehaviour
         return portion;
     }
 
-    public void GivePlate(Plate plate)
-    {
-        HeldPlate = plate;
-        if (plate != null)
-        {
-            if (holdAnchor != null)
-            {
-                plate.transform.SetParent(holdAnchor);
-                plate.transform.SetLocalPositionAndRotation(Vector3.zero, Quaternion.Euler(90f, 0f, 0f));
-            }
+    public void GivePlate(Plate plate) => TryGivePlate(plate);
 
-            // Отключаем физику на тарелке, пока она в руках
-            foreach (var col in plate.GetComponents<Collider>())
-                col.enabled = false;
-            
-            var rb = plate.GetComponent<Rigidbody>();
-            if (rb != null) rb.isKinematic = true;
-        }
+    public bool TryGivePlate(Plate plate) => TryReceivePlate(plate, null);
+
+    internal bool TryReceivePlate(Plate plate, MonoBehaviour previousOwner)
+    {
+        if (plate == null || HeldPlate != null || HeldIngredient != null || holdAnchor == null
+            || !plate.TryMove(previousOwner, this, holdAnchor, Quaternion.Euler(90f, 0f, 0f))) return false;
+        HeldPlate = plate;
         UpdateHoldVisual();
+        return true;
+    }
+
+    internal bool TryPlaceHeldPlate(MonoBehaviour receiver, Transform anchor)
+    {
+        if (HeldPlate == null || !HeldPlate.TryMove(this, receiver, anchor, Quaternion.identity)) return false;
+        HeldPlate = null;
+        UpdateHoldVisual();
+        return true;
     }
 
     public Plate TakePlate()
     {
         var plate = HeldPlate;
+        if (plate == null || !plate.Release(this, true)) return null;
         HeldPlate = null;
-        if (plate != null)
-        {
-            plate.transform.SetParent(null);
-
-            // Возвращаем физику
-            foreach (var col in plate.GetComponents<Collider>())
-                col.enabled = true;
-                
-            var rb = plate.GetComponent<Rigidbody>();
-            if (rb != null) rb.isKinematic = false;
-        }
         UpdateHoldVisual();
         return plate;
+    }
+
+    internal bool RemoveHeldPlate(Plate expected)
+    {
+        if (expected == null || HeldPlate != expected) return false;
+        HeldPlate = null;
+        expected.Remove();
+        UpdateHoldVisual();
+        return true;
     }
 
     void UpdateHoldVisual()
@@ -381,7 +396,10 @@ public class PlayerController : MonoBehaviour
     public void ClearHandsForNight()
     {
         if (HeldIngredient != null) PlayerEconomy.Instance?.AddIngredient(TakePortion());
-        if (HeldPlate != null) TakePlate().ReturnToInventory();
+        if (HeldPlate == null) return;
+        var plate = HeldPlate;
+        plate.ReturnToInventory();
+        RemoveHeldPlate(plate);
     }
 
     void OnDrawGizmosSelected()

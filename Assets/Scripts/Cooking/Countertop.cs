@@ -22,7 +22,10 @@ public class Countertop : MonoBehaviour, IInteractable
     private IngredientPortion _storedPortion;
     public bool CanInteract(PlayerController player) => GameManager.Instance?.currentPhase == GamePhase.Day
         && (player.HeldPlate != null ? storedPlate == null
-            : player.HeldIngredient != null ? storedIngredient == null : storedIngredient != null || storedPlate != null);
+                && (storedIngredient == null || player.HeldPlate.Contents.Count < player.HeldPlate.maxIngredients)
+            : player.HeldIngredient != null ? storedIngredient == null
+                && (storedPlate == null || storedPlate.Contents.Count < storedPlate.maxIngredients)
+            : storedIngredient != null || storedPlate != null);
 
     public string Prompt(PlayerController player)
     {
@@ -55,6 +58,7 @@ public class Countertop : MonoBehaviour, IInteractable
 
     public void Interact(PlayerController player)
     {
+        if (!CanInteract(player)) return;
         // ── ИГРОК ДЕРЖИТ ТАРЕЛКУ ───────────────────────────
         if (player.HeldPlate != null)
         {
@@ -64,14 +68,20 @@ public class Countertop : MonoBehaviour, IInteractable
                 if (player.HeldPlate.TryAddIngredient(_storedPortion))
                 {
                     storedIngredient = null;
+                    _storedPortion = default;
                     RefreshVisual();
                 }
             }
             else if (storedPlate == null)
             {
                 // Поставить тарелку на стол
-                Plate plate = player.TakePlate();
-                PlacePlate(plate);
+                Plate plate = player.HeldPlate;
+                if (player.TryPlaceHeldPlate(this, itemAnchor != null ? itemAnchor : transform))
+                {
+                    storedPlate = plate;
+                    plate.PlaceOnSurface(player);
+                    AudioManager.Instance?.PlayAt("plate_place", plate.transform.position);
+                }
             }
             return;
         }
@@ -102,10 +112,11 @@ public class Countertop : MonoBehaviour, IInteractable
         // ── ИГРОК С ПУСТЫМИ РУКАМИ ────────────────────────
         if (storedPlate != null)
         {
-            Plate plate = storedPlate;
-            storedPlate = null;
-            RefreshVisual();
-            player.GivePlate(plate);
+            if (player.TryReceivePlate(storedPlate, this))
+            {
+                storedPlate = null;
+                AudioManager.Instance?.PlayAt("plate_pickup", transform.position);
+            }
             return;
         }
 
@@ -113,6 +124,7 @@ public class Countertop : MonoBehaviour, IInteractable
         {
             player.GiveIngredient(_storedPortion);
             storedIngredient = null;
+            _storedPortion = default;
             RefreshVisual();
         }
     }
@@ -122,19 +134,24 @@ public class Countertop : MonoBehaviour, IInteractable
         if (storedIngredient != null) PlayerEconomy.Instance?.AddIngredient(_storedPortion);
         storedIngredient = null;
         _storedPortion = default;
-        if (storedPlate != null) storedPlate.ReturnToInventory();
+        if (storedPlate != null)
+        {
+            storedPlate.ReturnToInventory();
+            if (storedPlate.IsDispensed)
+            {
+                storedPlate.Remove();
+                storedPlate = null;
+            }
+        }
+        else storedPlate = null;
 
         RefreshVisual();
     }
 
     void PlacePlate(Plate plate)
     {
-        storedPlate = plate;
-        if (plate != null)
-        {
-            plate.transform.SetParent(itemAnchor != null ? itemAnchor : transform);
-            plate.transform.SetLocalPositionAndRotation(Vector3.zero, Quaternion.identity);
-        }
+        if (plate != null && plate.TryMove(null, this, itemAnchor != null ? itemAnchor : transform, Quaternion.identity))
+            storedPlate = plate;
         RefreshVisual();
     }
 

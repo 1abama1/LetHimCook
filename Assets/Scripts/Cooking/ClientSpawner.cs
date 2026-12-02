@@ -112,7 +112,10 @@ public class ClientSpawner : MonoBehaviour
 
         // Если первый — сразу идёт к окошку
         if (_queue.Count == 1)
+        {
             npc.GoToWindow();
+            AudioManager.Instance?.Play("customer_arrive");
+        }
     }
 
     // ──────────────────────────────────────────────────────────────

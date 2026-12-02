@@ -1,0 +1,205 @@
+using System.Collections;
+using TMPro;
+using UnityEngine;
+using UnityEngine.EventSystems;
+using UnityEngine.SceneManagement;
+using UnityEngine.UI;
+
+public sealed class DaySummaryUI : MonoBehaviour
+{
+    private static readonly Color Paper = new(0.14f, 0.13f, 0.105f);
+    private static readonly Color Ink = new(0.93f, 0.87f, 0.74f);
+    private static readonly Color FadedInk = new(0.72f, 0.67f, 0.57f);
+    private static readonly Color Rule = new(0.38f, 0.33f, 0.26f);
+    private static readonly Color Brass = new(0.83f, 0.66f, 0.41f);
+    private static readonly Color RedInk = new(0.96f, 0.64f, 0.52f);
+
+    private CanvasGroup _view;
+    private Button _continue;
+    private TMP_Text _buttonText;
+    private TMP_Text _day;
+    private TMP_Text _daysLeft;
+    private TMP_Text _receipts;
+    private TMP_Text _expenses;
+    private TMP_Text _net;
+    private TMP_Text _orders;
+    private TMP_Text _cash;
+    private TMP_Text _debt;
+    private TMP_Text _shortfall;
+    private TMP_Text _funding;
+    private TMP_Text _quality;
+    private RectTransform _fundingFill;
+    private TMP_FontAsset _font;
+    private bool _showing;
+
+    public IEnumerator Show(TMP_FontAsset font, int day, int totalDays, int receipts, int expenses,
+        int orders, int cash, int debt, float reputation, float? satisfaction)
+    {
+        if (_showing) yield break;
+        if (_view == null) Build(font);
+
+        int remaining = Mathf.Max(0, totalDays - day);
+        int net = receipts - expenses;
+        float funding = debt > 0 ? Mathf.Clamp01((float)cash / debt) : 1f;
+        _day.text = $"DAY {day:00} / {totalDays:00}  CLOSED";
+        _daysLeft.text = remaining == 0 ? "FINAL SHIFT" : $"{remaining} {(remaining == 1 ? "DAY" : "DAYS")} LEFT";
+        _receipts.text = Money(receipts);
+        _expenses.text = Money(expenses);
+        _net.text = $"{(net < 0 ? "−" : net > 0 ? "+" : "")}{Money(System.Math.Abs((long)net))}";
+        _net.color = net < 0 ? RedInk : Ink;
+        _orders.text = orders.ToString();
+        _cash.text = Money(cash);
+        _debt.text = Money(debt);
+        _shortfall.text = Money(Mathf.Max(0, debt - cash));
+        _fundingFill.anchorMax = new Vector2(funding, 1f);
+        _funding.text = debt == 0 ? "DEBT CLEARED" : $"{funding:P0} OF REQUIRED CASH AVAILABLE";
+        _quality.text = $"REPUTATION {reputation:F0}/100      SATISFACTION {(satisfaction.HasValue ? $"{satisfaction:F0}%" : "—")}";
+        _buttonText.text = remaining > 0 ? "Continue to night" : "Face Señor P.";
+
+        _showing = true;
+        _continue.interactable = true;
+        _view.gameObject.SetActive(true);
+        EventSystem.current?.SetSelectedGameObject(_continue.gameObject);
+        while (_showing) yield return null;
+    }
+
+    private static string Money(long amount) => $"${amount:N0}";
+
+    private void Confirm()
+    {
+        if (!_showing) return;
+        AudioManager.Instance?.Play("ui_confirm");
+        Close();
+    }
+
+    private void Close()
+    {
+        _showing = false;
+        if (_view == null) return;
+        _continue.interactable = false;
+        if (EventSystem.current != null && EventSystem.current.currentSelectedGameObject == _continue.gameObject)
+            EventSystem.current.SetSelectedGameObject(null);
+        _view.gameObject.SetActive(false);
+    }
+
+    private void OnDisable() => Close();
+
+    private void OnDestroy()
+    {
+        if (_view != null) Destroy(_view.gameObject);
+    }
+
+    private void Build(TMP_FontAsset font)
+    {
+        _font = font;
+        var root = new GameObject("Day Summary", typeof(RectTransform), typeof(Canvas), typeof(CanvasScaler),
+            typeof(GraphicRaycaster), typeof(CanvasGroup));
+        if (root.scene != gameObject.scene) SceneManager.MoveGameObjectToScene(root, gameObject.scene);
+        var canvas = root.GetComponent<Canvas>();
+        canvas.renderMode = RenderMode.ScreenSpaceOverlay;
+        canvas.sortingOrder = 998;
+        var scaler = root.GetComponent<CanvasScaler>();
+        scaler.uiScaleMode = CanvasScaler.ScaleMode.ScaleWithScreenSize;
+        scaler.referenceResolution = new Vector2(1920f, 1080f);
+        scaler.matchWidthOrHeight = 1f;
+        _view = root.GetComponent<CanvasGroup>();
+
+        var scrim = Block(root.transform, "Backdrop", new Color(0.025f, 0.022f, 0.017f, 0.94f), 0, 0, 0, 0);
+        Stretch(scrim.rectTransform);
+        scrim.raycastTarget = true;
+        var border = Block(scrim.transform, "Ledger border", Rule, 0, 0, 1000, 816);
+        var panel = Block(border.transform, "Ledger", Paper, 0, 0, 996, 812).transform;
+        Block(panel, "Binding", Brass, -496, 0, 4, 812);
+
+        Label(panel, "LET HIM COOK!", 23, Brass, -222, 354, 442, 42, TextAlignmentOptions.MidlineLeft);
+        Label(panel, "SHIFT REPORT", 23, FadedInk, 222, 354, 442, 42, TextAlignmentOptions.MidlineRight);
+        Block(panel, "Header rule", Rule, 0, 323, 884, 2);
+        _day = Label(panel, "Day", 54, Ink, -120, 274, 644, 76, TextAlignmentOptions.MidlineLeft);
+        _daysLeft = Label(panel, "Days remaining", 23, Brass, 322, 272, 240, 46, TextAlignmentOptions.MidlineRight);
+
+        _receipts = Metric(panel, "RECEIPTS", -230, 192);
+        _expenses = Metric(panel, "EXPENSES", 230, 192);
+        _net = Metric(panel, "NET RESULT", -230, 88);
+        _orders = Metric(panel, "ORDERS SERVED", 230, 88);
+        Block(panel, "Totals rule", Rule, 0, 2, 884, 2);
+
+        _cash = LedgerRow(panel, "Cash available", -36);
+        _debt = LedgerRow(panel, "Outstanding debt", -80);
+        _shortfall = LedgerRow(panel, "Funding shortfall", -124);
+        var track = Block(panel, "Funding track", new Color(0.065f, 0.06f, 0.05f), 0, -176, 884, 15);
+        _fundingFill = Block(track.transform, "Funding fill", Brass, 0, 0, 0, 0).rectTransform;
+        Stretch(_fundingFill);
+        _funding = Label(panel, "Funding status", 21, Brass, -33, -213, 818, 39, TextAlignmentOptions.MidlineLeft);
+        _quality = Label(panel, "Service quality", 22, FadedInk, -33, -255, 818, 39, TextAlignmentOptions.MidlineLeft);
+        Block(panel, "Footer rule", Rule, 0, -283, 884, 2);
+
+        var buttonImage = Block(panel, "Summary Continue", Color.white, 0, -340, 884, 66);
+        buttonImage.raycastTarget = true;
+        _continue = buttonImage.gameObject.AddComponent<Button>();
+        _continue.targetGraphic = buttonImage;
+        _continue.colors = new ColorBlock
+        {
+            normalColor = new Color(0.84f, 0.68f, 0.45f),
+            highlightedColor = new Color(0.96f, 0.81f, 0.55f),
+            selectedColor = new Color(0.91f, 0.75f, 0.48f),
+            pressedColor = new Color(0.70f, 0.54f, 0.33f),
+            disabledColor = FadedInk,
+            colorMultiplier = 1f,
+            fadeDuration = 0.10f
+        };
+        _continue.onClick.AddListener(Confirm);
+        _buttonText = Label(buttonImage.transform, "Continue label", 32, new Color(0.12f, 0.09f, 0.06f),
+            0, 0, 824, 60, TextAlignmentOptions.Center);
+        root.SetActive(false);
+    }
+
+    private TMP_Text Metric(Transform parent, string title, float x, float y)
+    {
+        Label(parent, title, 23, FadedInk, x, y, 424, 34, TextAlignmentOptions.MidlineLeft);
+        return Label(parent, title + " value", 44, Ink, x, y - 41, 424, 58, TextAlignmentOptions.MidlineLeft);
+    }
+
+    private TMP_Text LedgerRow(Transform parent, string title, float y)
+    {
+        Label(parent, title, 28, FadedInk, -165, y, 554, 38, TextAlignmentOptions.MidlineLeft);
+        return Label(parent, title + " value", 30, Ink, 274, y, 336, 38, TextAlignmentOptions.MidlineRight);
+    }
+
+    private TMP_Text Label(Transform parent, string name, float size, Color color, float x, float y,
+        float width, float height, TextAlignmentOptions alignment)
+    {
+        var label = new GameObject(name, typeof(RectTransform), typeof(TextMeshProUGUI)).GetComponent<TextMeshProUGUI>();
+        Position(label.rectTransform, parent, x, y, width, height);
+        if (_font != null) label.font = _font;
+        label.text = name;
+        label.fontSize = size;
+        label.alignment = alignment;
+        label.color = color;
+        label.raycastTarget = false;
+        label.textWrappingMode = TextWrappingModes.NoWrap;
+        return label;
+    }
+
+    private static Image Block(Transform parent, string name, Color color, float x, float y, float width, float height)
+    {
+        var image = new GameObject(name, typeof(RectTransform), typeof(Image)).GetComponent<Image>();
+        Position(image.rectTransform, parent, x, y, width, height);
+        image.color = color;
+        image.raycastTarget = false;
+        return image;
+    }
+
+    private static void Position(RectTransform rect, Transform parent, float x, float y, float width, float height)
+    {
+        rect.SetParent(parent, false);
+        rect.sizeDelta = new Vector2(width, height);
+        rect.anchoredPosition = new Vector2(x, y);
+    }
+
+    private static void Stretch(RectTransform rect)
+    {
+        rect.anchorMin = Vector2.zero;
+        rect.anchorMax = Vector2.one;
+        rect.offsetMin = rect.offsetMax = Vector2.zero;
+    }
+}
