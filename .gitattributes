@@ -52,3 +52,7 @@
 *.blend filter=lfs diff=lfs merge=lfs -text
 *.mb filter=lfs diff=lfs merge=lfs -text
 *.ma filter=lfs diff=lfs merge=lfs -text
+
+# The salad mesh and its extracted texture are small, self-contained Git blobs.
+Assets/Models/Prop/Salat.fbx binary -filter
+Assets/Models/Prop/Salat_Base_color.png binary -filter

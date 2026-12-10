@@ -179,6 +179,62 @@ public class DemoSceneTests
     }
 
     [UnityTest]
+    public IEnumerator SaladModelReplacesOnlyACompletePreparedDish()
+    {
+        yield return EnterCampaign();
+        yield return ReachService();
+        var plate = (Component)EquipFromDispenser(Find("PlayerController"));
+        var plateRenderer = plate.GetComponent<Renderer>();
+        var ingredientRoot = (Transform)Field(plate, "ingredientSlotRoot");
+        var recipes = (IList)Field(Find("RecipeManager"), "allRecipes");
+        var salad = recipes.Cast<object>().Single(recipe => (string)Field(recipe, "recipeName") == "Salad");
+        var model = (GameObject)Field(salad, "platedModel");
+        Assert.That(model, Is.Not.Null);
+        string visualName = model.name + "(Clone)";
+
+        object Portion(string name, bool prepare)
+        {
+            var ingredient = Resources.Load("Ingredients/Ing_" + name + "_Fresh", Game("IngredientData"));
+            Assert.That(ingredient, Is.Not.Null);
+            var portion = Activator.CreateInstance(Game("IngredientPortion"), ingredient,
+                Enum.ToObject(Game("IngredientSource"), 0));
+            if (prepare) portion.GetType().GetField("processed").SetValue(portion, Field(ingredient, "requiredProcess"));
+            return portion;
+        }
+
+        var cucumber = Portion("Cucumber", false);
+        Assert.That(Call(plate, "TryAddIngredient", Portion("Tomato", false)), Is.True);
+        Assert.That(Call(plate, "TryAddIngredient", cucumber), Is.True);
+        Assert.That(plate.transform.Find(visualName), Is.Null);
+        Assert.That(plateRenderer.forceRenderingOff, Is.False);
+        Call(plate, "Clear");
+        yield return null;
+
+        Assert.That(Call(plate, "TryAddIngredient", cucumber), Is.True);
+        Assert.That(plate.transform.Find(visualName), Is.Null);
+        Assert.That(Call(plate, "TryAddIngredient", Portion("Tomato", true)), Is.True);
+        var dish = plate.transform.Find(visualName);
+        Assert.That(dish, Is.Not.Null);
+        Assert.That(plateRenderer.forceRenderingOff, Is.True);
+        Assert.That(ingredientRoot.Cast<Transform>().All(icon => !icon.gameObject.activeSelf), Is.True);
+        var renderers = dish.GetComponentsInChildren<Renderer>();
+        Assert.That(renderers, Has.Length.EqualTo(3));
+        Assert.That(renderers.SelectMany(renderer => renderer.sharedMaterials)
+            .All(material => material != null && material.mainTexture != null), Is.True);
+        Assert.That(Vector3.Distance(dish.Find("Plate").GetComponent<Renderer>().bounds.center,
+            plateRenderer.bounds.center), Is.LessThan(0.001f));
+
+        Assert.That(Call(plate, "TryAddIngredient", cucumber), Is.True);
+        Assert.That(dish.gameObject.activeSelf, Is.False);
+        Assert.That(plateRenderer.forceRenderingOff, Is.False);
+        Assert.That(ingredientRoot.Cast<Transform>().Count(icon => icon.gameObject.activeSelf), Is.EqualTo(3));
+        Call(plate, "Clear");
+        yield return null;
+        Assert.That(plate.transform.Find(visualName), Is.Null);
+        Assert.That(ingredientRoot.childCount, Is.Zero);
+    }
+
+    [UnityTest]
     [Timeout(300000)]
     public IEnumerator TenOrdersDuringOneShiftDoNotAccumulatePlatesOrDuplicatePayments()
     {

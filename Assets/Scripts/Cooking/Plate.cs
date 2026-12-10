@@ -20,6 +20,9 @@ public class Plate : MonoBehaviour, IInteractable
     private Collider[] _looseColliders;
     private Rigidbody _body;
     private bool _looseKinematic;
+    private MeshFilter _plateMesh;
+    private Renderer _plateRenderer;
+    private GameObject _dishVisual;
     internal bool IsDispensed { get; set; }
     public bool StartsEmpty => !startingIngredients.Exists(ingredient => ingredient != null);
 
@@ -28,8 +31,15 @@ public class Plate : MonoBehaviour, IInteractable
         _looseColliders = System.Array.FindAll(GetComponentsInChildren<Collider>(), collider => collider.enabled);
         _body = GetComponent<Rigidbody>();
         _looseKinematic = _body != null && _body.isKinematic;
+        _plateMesh = GetComponent<MeshFilter>();
+        _plateRenderer = GetComponent<Renderer>();
         foreach (var definition in startingIngredients)
             if (definition != null) TryAddIngredient(new IngredientPortion(definition));
+    }
+
+    void Start()
+    {
+        if (_contents.Count > 0 && _dishVisual == null) RefreshDishVisual();
     }
 
     private List<GameObject> _icons = new List<GameObject>();
@@ -71,6 +81,7 @@ public class Plate : MonoBehaviour, IInteractable
         if (_serving || ing == null || _contents.Count >= maxIngredients) return false;
         _contents.Add(portion);
         SpawnIcon(ing);
+        RefreshDishVisual();
         AudioManager.Instance?.PlayAt("ingredient_add", transform.position);
         onIngredientAdded?.Invoke(ing);
         Debug.Log($"[Plate] + {ing.ingredientName}  ({_contents.Count}/{maxIngredients})");
@@ -80,6 +91,7 @@ public class Plate : MonoBehaviour, IInteractable
     public void Clear()
     {
         _contents.Clear();
+        ClearDishVisual();
         foreach (var go in _icons) if (go) Destroy(go);
         _icons.Clear();
         onPlateCleared?.Invoke();
@@ -141,6 +153,58 @@ public class Plate : MonoBehaviour, IInteractable
     public void PlaceOnSurface(PlayerController player)
     {
         onPutDown?.Invoke(this);
+    }
+
+    private void RefreshDishVisual()
+    {
+        ClearDishVisual();
+        var manager = RecipeManager.Instance;
+        if (manager != null && _plateMesh != null && _plateMesh.sharedMesh != null && _plateRenderer != null)
+        {
+            var recipe = manager.allRecipes.Find(candidate =>
+                candidate != null && candidate.platedModel != null && RecipeManager.Matches(candidate, _contents));
+            if (recipe != null) _dishVisual = SpawnDishVisual(recipe.platedModel);
+        }
+
+        bool showingDish = _dishVisual != null;
+        if (_plateRenderer != null) _plateRenderer.forceRenderingOff = showingDish;
+        foreach (var icon in _icons)
+            if (icon != null) icon.SetActive(!showingDish);
+    }
+
+    private GameObject SpawnDishVisual(GameObject prefab)
+    {
+        var sourcePlate = prefab.transform.Find("Plate")?.GetComponent<MeshFilter>();
+        if (sourcePlate == null || sourcePlate.sharedMesh == null) return null;
+
+        var dish = Instantiate(prefab, transform, false);
+        var visual = dish.transform;
+        visual.SetLocalPositionAndRotation(Vector3.zero, Quaternion.Euler(-90f, 0f, 0f));
+        var importedPlate = visual.Find("Plate");
+        var sourceBounds = sourcePlate.sharedMesh.bounds;
+        var plateBounds = _plateMesh.sharedMesh.bounds;
+        var meshToPlate = transform.worldToLocalMatrix * importedPlate.localToWorldMatrix;
+        float sourceWidth = meshToPlate.MultiplyVector(Vector3.right * sourceBounds.size.x).magnitude;
+        if (sourceWidth <= Mathf.Epsilon)
+        {
+            dish.SetActive(false);
+            Destroy(dish);
+            return null;
+        }
+
+        float scale = plateBounds.size.x / sourceWidth;
+        visual.localScale *= scale;
+        visual.localPosition = plateBounds.center - meshToPlate.MultiplyPoint3x4(sourceBounds.center) * scale;
+        return dish;
+    }
+
+    private void ClearDishVisual()
+    {
+        if (_dishVisual == null) return;
+        _dishVisual.SetActive(false);
+        Destroy(_dishVisual);
+        _dishVisual = null;
+        if (_plateRenderer != null) _plateRenderer.forceRenderingOff = false;
     }
 
     // ── Иконки ────────────────────────────────────────────
