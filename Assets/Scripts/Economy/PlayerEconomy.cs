@@ -43,9 +43,12 @@ public struct IngredientPortion
         contamination = definition != null ? definition.initialContamination : 0;
     }
 
-    public bool IsUnsafe => freshness < 50 || contamination >= 25;
+    public bool IsContaminated => contamination >= 25;
+    public bool IsUnsafe => freshness < 50 || IsContaminated;
 
-    public string QualityLabel => contamination >= 25 ? "Contaminated" : freshness switch
+    public string QualityLabel => IsContaminated ? "Contaminated" : FreshnessLabel;
+
+    public string FreshnessLabel => freshness switch
     {
         >= 80 => "Fresh",
         >= 50 => "Acceptable",

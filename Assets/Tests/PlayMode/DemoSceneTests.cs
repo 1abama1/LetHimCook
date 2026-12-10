@@ -4,6 +4,7 @@ using System.Collections.Generic;
 using System.Linq;
 using System.Reflection;
 using NUnit.Framework;
+using TMPro;
 using UnityEngine;
 using UnityEngine.EventSystems;
 using UnityEngine.InputSystem;
@@ -176,6 +177,63 @@ public class DemoSceneTests
         Assert.That(recipes, Is.EquivalentTo(new[] { "Burger", "Salad", "Vodka" }));
         Assert.That(Read(Find("StoryManager"), "CustomersServed"), Is.EqualTo(3));
         Assert.That(Field(Find("RestaurantReputation"), "reputation"), Is.EqualTo(62f));
+    }
+
+    [UnityTest]
+    public IEnumerator MarketSeparatesSpoiledStockAndShowsThePriceBeforeBuying()
+    {
+        yield return EnterCampaign();
+        var tomato = Resources.Load("Ingredients/Ing_Tomato_Fresh", Game("IngredientData"));
+        var rottenTomato = Resources.Load("Ingredients/Ing_Tomato_Poisonous", Game("IngredientData"));
+        Assert.That(tomato, Is.Not.Null);
+        Assert.That(rottenTomato, Is.Not.Null);
+        var add = Economy.GetType().GetMethod("AddIngredient", new[] { Game("IngredientData") });
+        add.Invoke(Economy, new object[] { tomato });
+        add.Invoke(Economy, new object[] { rottenTomato });
+
+        yield return ReachService(() =>
+        {
+            var shop = (Component)Find("ShopUI");
+            Button FindButton(string name) => shop.GetComponentsInChildren<Button>().Single(button => button.name == name);
+            Transform FindRow(string name) => shop.GetComponentsInChildren<RectTransform>().Single(row => row.name == name);
+            string Label(Component root, string name) =>
+                root.GetComponentsInChildren<TMP_Text>().Single(label => label.name == name).text;
+            string[] TomatoConditions() => shop.GetComponentsInChildren<RectTransform>()
+                .Where(row => row.name == "StockCard_Tomato").Select(row => Label(row, "Condition")).ToArray();
+
+            var usable = FindButton("UsableStock");
+            var unsafeStock = FindButton("UnsafeStock");
+            var marketTomato = FindRow("MarketCard_Tomato");
+            var buy = marketTomato.GetComponentInChildren<Button>();
+            int price = (int)Read(Economy, "freshIngredientCostPerUnit");
+            int startingCash = (int)Read(Economy, "Money");
+            int usableTomatoes = (int)Call(Economy, "GetIngredientCount", tomato);
+
+            Assert.That(TomatoConditions(), Is.Not.Empty);
+            Assert.That(TomatoConditions().All(condition => !condition.Contains("Contaminated")), Is.True);
+            Assert.That(Label(marketTomato, "Stock"), Is.EqualTo($"Usable in stock: {usableTomatoes}"));
+            Click(unsafeStock);
+            Assert.That(Label(FindRow("StockCard_Tomato"), "Condition"), Is.EqualTo("Rotten + Contaminated"));
+            Assert.That(Label(unsafeStock, "Label"), Is.EqualTo("Unsafe  (1)"));
+            Assert.That(Label(marketTomato, "Stock"), Is.EqualTo($"Usable in stock: {usableTomatoes}"));
+
+            Click(FindButton("IncreaseQuantity"));
+            Assert.That(Label(marketTomato, "UnitPrice"), Is.EqualTo($"${price} each"));
+            Assert.That(Label(buy, "Label"), Is.EqualTo($"Buy 2 / ${price * 2}"));
+            Click(buy);
+            Assert.That(Read(Economy, "Money"), Is.EqualTo(startingCash - price * 2));
+            Assert.That(Label(marketTomato, "Stock"), Is.EqualTo($"Usable in stock: {usableTomatoes + 2}"));
+            Assert.That(Label(FindRow("StockCard_Tomato"), "Condition"), Is.EqualTo("Rotten + Contaminated"));
+
+            int remaining = (int)Read(Economy, "Money");
+            Assert.That(Call(Economy, "SpendMoney", remaining), Is.True);
+            Click(FindButton("DecreaseQuantity"));
+            Assert.That(buy.interactable, Is.False);
+            Assert.That(Label(buy, "Label"), Does.Contain($"short ${price}"));
+            Click(usable);
+            Assert.That(TomatoConditions(), Is.Not.Empty);
+            Assert.That(TomatoConditions().All(condition => !condition.Contains("Contaminated")), Is.True);
+        });
     }
 
     [UnityTest]
