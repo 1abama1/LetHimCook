@@ -23,6 +23,9 @@ public sealed class PlateDispenser : MonoBehaviour, IInteractable
         return player.CanReachInteraction(interactionCollider, transform);
     }
 
+    public bool CanExecute(PlayerController player) => player.HeldIngredient == null
+        && (player.HeldPlate == null || player.HeldPlate.Contents.Count == 0);
+
     public string Prompt(PlayerController player)
     {
         if (player.HeldPlate != null)

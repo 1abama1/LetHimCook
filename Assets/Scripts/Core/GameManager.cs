@@ -34,6 +34,11 @@ public class GameManager : MonoBehaviour
     public CampaignState State { get; private set; } = CampaignState.Prologue;
     public int Day { get; private set; } = 1;
     public bool IsTransitioning { get; private set; }
+    public float Heat { get; private set; }
+    public int WantedLevel => CampaignConfig.Active.WantedLevel(Heat);
+    private float _lastHeatAt = float.NegativeInfinity;
+    private float _lastCrimeAt = float.NegativeInfinity;
+    private float _lastSightedAt = float.NegativeInfinity;
     public bool IsWorldAvailable => !IsTransitioning && State is
         CampaignState.NightScavenging or CampaignState.MorningPreparation or CampaignState.RestaurantOpen;
 
@@ -74,6 +79,8 @@ public class GameManager : MonoBehaviour
     void Update()
     {
         if (!IsWorldAvailable || ModalPause.IsPaused) return;
+        if (Time.time - _lastHeatAt > CampaignConfig.Active.HeatDecayDelay)
+            Heat = Mathf.Max(0f, Heat - CampaignConfig.Active.HeatDecayPerSecond * Time.deltaTime);
         phaseTimer = Mathf.Max(0f, phaseTimer - Time.deltaTime);
         if (phaseTimer == 0f) AdvancePhase();
     }
@@ -102,6 +109,9 @@ public class GameManager : MonoBehaviour
             case CampaignState.RestaurantOpen:
                 State = CampaignState.DaySummary;
                 DayManager.Instance?.CloseRestaurant();
+                playerEconomy?.SellJunkLoot();
+                playerEconomy?.PayOperatingExpenses();
+                Heat = Mathf.Max(0f, Heat - CampaignConfig.Active.HeatAfterServiceDecay);
                 InspectorAI.EndVisits();
                 if (StoryManager.Instance != null)
                     yield return StoryManager.Instance.ShowDaySummary();
@@ -193,6 +203,7 @@ public class GameManager : MonoBehaviour
         if (State != CampaignState.NightScavenging || !IsWorldAvailable || ModalPause.IsPaused) return;
         IsTransitioning = true;
         ModalPause.Acquire(this);
+        AddHeat(CampaignConfig.Active.HeatForArrest);
         int paid = playerEconomy != null ? playerEconomy.ApplyFine(CampaignConfig.Active.ArrestFine) : 0;
         playerEconomy?.LoseAllNightResources();
         onArrest.Invoke();
@@ -214,6 +225,28 @@ public class GameManager : MonoBehaviour
         StoryManager.Instance?.RefreshCash();
     }
 #endif
+
+    internal void TryRecordPoliceSightings()
+    {
+        if (Time.time - _lastSightedAt < 12f) return;
+        _lastSightedAt = Time.time;
+        AddHeat(CampaignConfig.Active.HeatForSightedPursuit);
+    }
+
+    internal void TryRecordWitnessedCrime(float timestamp)
+    {
+        if (timestamp - _lastCrimeAt < 0.8f) return;
+        _lastCrimeAt = timestamp;
+        AddHeat(CampaignConfig.Active.HeatForWitnessedCrime);
+    }
+
+    internal void AddHeat(float value)
+    {
+        if (value <= 0f) return;
+        Heat = Mathf.Clamp(Heat + value, 0f, 100f);
+        _lastHeatAt = Time.time;
+        NightManager.Instance?.CheckReservePatrol();
+    }
 
     public void TriggerInspectorFine(int amount)
     {

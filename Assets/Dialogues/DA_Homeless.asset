@@ -23,6 +23,9 @@ MonoBehaviour:
     - buttonLabel: Can you spare anything?
       nextDialogueId: homeless_deal
       callbackMethod: 
+    - buttonLabel: What are you selling?
+      nextDialogueId:
+      callbackMethod: OpenTradeAfterDialogue
     - buttonLabel: Nothing.
       nextDialogueId: 
       callbackMethod: 

@@ -20,13 +20,14 @@ public class IngredientCabinet : MonoBehaviour, IInteractable
         }
     }
 
-    public bool CanInteract(PlayerController player) => GameManager.Instance?.currentPhase != GamePhase.Night;
+    public bool CanInteract(PlayerController player) => GameManager.Instance?.currentPhase == GamePhase.Day && player.HeldPlate == null && !player.HeldPortion.ruined
+        && PlayerEconomy.Instance != null;
     public string Prompt(PlayerController player) => player.HeldPlate != null ? "Set down the plate to open the cupboard"
         : player.HeldIngredient != null ? "E  Return ingredient to cupboard" : "E  Open ingredient cupboard";
 
     public void Interact(PlayerController player)
     {
-        if (player.HeldPlate != null) return;
+        if (!CanInteract(player)) return;
         if (player.HeldIngredient != null)
         {
             PlayerEconomy.Instance?.AddIngredient(player.TakePortion());

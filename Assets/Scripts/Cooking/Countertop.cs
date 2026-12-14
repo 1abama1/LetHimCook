@@ -22,9 +22,9 @@ public class Countertop : MonoBehaviour, IInteractable
     private IngredientPortion _storedPortion;
     public bool CanInteract(PlayerController player) => GameManager.Instance?.currentPhase == GamePhase.Day
         && (player.HeldPlate != null ? storedPlate == null
-                && (storedIngredient == null || player.HeldPlate.Contents.Count < player.HeldPlate.maxIngredients)
+                && (storedIngredient == null || !_storedPortion.ruined && player.HeldPlate.Contents.Count < player.HeldPlate.maxIngredients)
             : player.HeldIngredient != null ? storedIngredient == null
-                && (storedPlate == null || storedPlate.Contents.Count < storedPlate.maxIngredients)
+                && (storedPlate == null || !player.HeldPortion.ruined && storedPlate.Contents.Count < storedPlate.maxIngredients)
             : storedIngredient != null || storedPlate != null);
 
     public string Prompt(PlayerController player)
@@ -65,12 +65,12 @@ public class Countertop : MonoBehaviour, IInteractable
             if (storedIngredient != null)
             {
                 // Добавить лежащий ингредиент на тарелку
-                if (player.HeldPlate.TryAddIngredient(_storedPortion))
+                player.HeldPlate.TryAddTransferredIngredient(_storedPortion, () =>
                 {
                     storedIngredient = null;
                     _storedPortion = default;
                     RefreshVisual();
-                }
+                });
             }
             else if (storedPlate == null)
             {
@@ -92,11 +92,8 @@ public class Countertop : MonoBehaviour, IInteractable
             // ПРИОРИТЕТ: Попробовать положить в тарелку, которая стоит на столе
             if (storedPlate != null)
             {
-                if (storedPlate.TryAddIngredient(player.HeldPortion))
-                {
-                    player.TakePortion();
-                    return;
-                }
+                storedPlate.TryAddTransferredIngredient(player.HeldPortion, () => player.TakePortion());
+                return;
             }
 
             // Иначе положить просто на стол (если он пуст)
@@ -120,9 +117,8 @@ public class Countertop : MonoBehaviour, IInteractable
             return;
         }
 
-        if (storedIngredient != null)
+        if (storedIngredient != null && player.TryReceiveIngredient(_storedPortion))
         {
-            player.GiveIngredient(_storedPortion);
             storedIngredient = null;
             _storedPortion = default;
             RefreshVisual();

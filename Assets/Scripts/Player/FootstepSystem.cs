@@ -1,5 +1,4 @@
 using UnityEngine;
-using System.Collections;
 
 /// <summary>
 /// Воспроизводит звуки шагов в зависимости от состояния игрока.
@@ -17,6 +16,11 @@ public class FootstepSystem : MonoBehaviour
     public string walkSoundKey   = "step_walk";
     public string sprintSoundKey = "step_sprint";
     public string sneakSoundKey  = "step_sneak";
+
+    [Header("Police hearing")]
+    [Min(0f)] public float walkNoiseRadius = 5.5f;
+    [Min(0f)] public float sprintNoiseRadius = 10f;
+    [Min(0f)] public float sneakNoiseRadius = 1.8f;
 
     private PlayerController _player;
     private float            _stepTimer;
@@ -55,6 +59,9 @@ public class FootstepSystem : MonoBehaviour
         }
 
         AudioManager.Instance?.PlayAt(key, transform.position);
+        float radius = _player.IsSneaking ? sneakNoiseRadius : _player.IsSprinting ? sprintNoiseRadius : walkNoiseRadius;
+        float intensity = _player.IsSneaking ? 0.2f : _player.IsSprinting ? 1f : 0.6f;
+        NightNoise.Emit(transform.position, intensity, radius);
         _stepTimer = interval;
     }
 }

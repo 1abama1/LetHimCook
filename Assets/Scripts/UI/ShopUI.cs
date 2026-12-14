@@ -4,7 +4,6 @@ using System.Collections.Generic;
 using TMPro;
 using UnityEngine;
 using UnityEngine.EventSystems;
-using UnityEngine.InputSystem;
 using UnityEngine.InputSystem.UI;
 using UnityEngine.UI;
 
@@ -106,15 +105,12 @@ public class ShopUI : MonoBehaviour
 
     private void Update()
     {
-        var keyboard = Keyboard.current;
-        if (keyboard == null) return;
-        if (_isShopping && keyboard.escapeKey.wasPressedThisFrame)
+        if (_isShopping && PlayerController.ActionPressed("Pause"))
         {
             OnContinuePressed();
             return;
         }
-
-        if (!_shopRoutineRunning && keyboard.bKey.wasPressedThisFrame && !ModalPause.WasBlockedThisFrame
+        if (!_shopRoutineRunning && PlayerController.ActionPressed("Shop") && !ModalPause.WasBlockedThisFrame
             && GameManager.Instance?.IsWorldAvailable == true && GameManager.Instance.currentPhase == GamePhase.Day)
             StartCoroutine(ShowShopCoroutine());
     }

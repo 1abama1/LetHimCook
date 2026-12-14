@@ -9,6 +9,8 @@ using UnityEngine.UI;
 public class WorldSpaceBar : MonoBehaviour
 {
     private Slider     _slider;
+    private Image _fill;
+    private static readonly Color DefaultFill = new Color(0.2f, 0.85f, 0.35f, 1f);
     private GameObject _visualRoot;
     private Transform  _canvasTransform;
     private Camera     _mainCamera;
@@ -118,7 +120,8 @@ public class WorldSpaceBar : MonoBehaviour
         fillRt.anchorMin = Vector2.zero;
         fillRt.anchorMax = Vector2.one;
         fillRt.offsetMin = fillRt.offsetMax = Vector2.zero;
-        fill.AddComponent<Image>().color = new Color(0.2f, 0.85f, 0.35f, 1f);
+        _fill = fill.AddComponent<Image>();
+        ResetColor();
         _slider.fillRect = fillRt;
 
         // Handle (невидимый)
@@ -154,6 +157,13 @@ public class WorldSpaceBar : MonoBehaviour
             _canvasTransform.rotation = _mainCamera.transform.rotation;
         }
     }
+
+    public void SetColor(Color color)
+    {
+        if (_fill != null) _fill.color = color;
+    }
+
+    public void ResetColor() => SetColor(DefaultFill);
 
     public void UpdateProgress(float progress)
     {

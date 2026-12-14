@@ -17,6 +17,10 @@ public class NightManager : MonoBehaviour
     public GameObject[] nightObjects;
     [SerializeField] private HomelessNPC alleyForager;
     public HomelessNPC AlleyForager => alleyForager;
+    [SerializeField] private CopNPC reservePatrol;
+    private bool _reserveDeployed;
+    private GameObject ReserveRoot => reservePatrol == null ? null
+        : reservePatrol.transform.parent != null ? reservePatrol.transform.parent.gameObject : reservePatrol.gameObject;
 
     [Header("Day-only Objects")]
     [Tooltip("Объекты дня, которые нужно спрятать ночью: клиенты, стойки, инспектор")]
@@ -77,6 +81,7 @@ public class NightManager : MonoBehaviour
     public void OnNightBegin()
     {
         _isNight = true;
+        _reserveDeployed = false;
 
         bool foragerIsGone = alleyForager != null && StoryManager.Instance?.AlleyIncidentOccurred == true;
         foreach (var obj in nightObjects)
@@ -95,6 +100,7 @@ public class NightManager : MonoBehaviour
                 if (h != null && (!foragerIsGone || h != alleyForager)) h.ResetForNewNight();
         }
 
+        CheckReservePatrol();
         SetAmbient(nightAmbientColor);
 
         if (useNightFog)
@@ -109,10 +115,20 @@ public class NightManager : MonoBehaviour
         AudioManager.Instance?.Play("night_start");
     }
 
+    public void CheckReservePatrol()
+    {
+        if (!_isNight || _reserveDeployed || reservePatrol == null
+            || (GameManager.Instance?.WantedLevel ?? 1) < CampaignConfig.Active.ReservePatrolLevel) return;
+        _reserveDeployed = true;
+        ReserveRoot.SetActive(true);
+        reservePatrol.ResetForNewNight();
+    }
+
     // ─── Дневная фаза ─────────────────────────────────────────────────────────
     public void OnDayBegin()
     {
         _isNight = false;
+        if (ReserveRoot != null) ReserveRoot.SetActive(false);
 
         foreach (var obj in nightObjects) if (obj != null) obj.SetActive(false);
         foreach (var obj in dayObjects)   if (obj != null) obj.SetActive(true);

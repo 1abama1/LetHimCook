@@ -202,6 +202,18 @@ public class DemoRulesTests
         finally { Object.DestroyImmediate(host); }
     }
 
+    [TestCase(0f, 1)]
+    [TestCase(20f, 2)]
+    [TestCase(40f, 3)]
+    [TestCase(65f, 4)]
+    [TestCase(85f, 5)]
+    public void HeatUsesConfiguredWantedThresholds(float heat, int expected)
+    {
+        var config = ScriptableObject.CreateInstance(Game("CampaignConfig"));
+        try { Assert.That(Call(config, "WantedLevel", heat), Is.EqualTo(expected)); }
+        finally { Object.DestroyImmediate(config); }
+    }
+
     [Test]
     public void PauseRemainsOwnedUntilTheLastOverlayCloses()
     {

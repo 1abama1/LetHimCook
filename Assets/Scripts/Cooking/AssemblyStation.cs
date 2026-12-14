@@ -9,7 +9,7 @@ public class AssemblyStation : MonoBehaviour, IInteractable
     public bool CanInteract(PlayerController player) => GameManager.Instance?.currentPhase == GamePhase.Day
         && (player.HeldPlate != null ? PlateOnStation == null
             : PlateOnStation != null && (player.HeldIngredient == null
-                || PlateOnStation.Contents.Count < PlateOnStation.maxIngredients));
+                || !player.HeldPortion.ruined && PlateOnStation.Contents.Count < PlateOnStation.maxIngredients));
 
     public string Prompt(PlayerController player) => player.HeldPlate != null ? "E  Put down plate"
         : player.HeldIngredient != null ? "E  Add ingredient to plate" : "E  Pick up plate";
@@ -29,7 +29,7 @@ public class AssemblyStation : MonoBehaviour, IInteractable
         }
         else if (player.HeldIngredient != null)
         {
-            if (PlateOnStation.TryAddIngredient(player.HeldPortion)) player.TakePortion();
+            PlateOnStation.TryAddTransferredIngredient(player.HeldPortion, () => player.TakePortion());
         }
         else if (player.TryReceivePlate(PlateOnStation, this))
         {

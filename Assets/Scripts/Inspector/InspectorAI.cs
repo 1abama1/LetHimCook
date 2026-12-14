@@ -144,7 +144,9 @@ public class InspectorAI : MonoBehaviour, IInteractable
         foreach (var station in _stations)
             if (station != null && station.IsUnsafe && !station.IsIngredientHidden && IsWatchingStation(station))
                 observed = true;
-        AddSuspicion((observed ? 24f : -suspicionDecayRate) * Time.deltaTime);
+        int wanted = GameManager.Instance?.WantedLevel ?? 1;
+        float scrutiny = 1f + 0.08f * (wanted - 1);
+        AddSuspicion((observed ? 24f * scrutiny : -suspicionDecayRate) * Time.deltaTime);
     }
 
     public bool IsWatchingStation(CookingStation station)

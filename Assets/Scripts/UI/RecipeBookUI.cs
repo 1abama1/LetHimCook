@@ -3,7 +3,6 @@ using UnityEngine.UI;
 using TMPro;
 using System.Collections.Generic;
 using System.Text;
-using UnityEngine.InputSystem;
 
 public class RecipeBookUI : MonoBehaviour
 {
@@ -47,16 +46,14 @@ public class RecipeBookUI : MonoBehaviour
 
     void Update()
     {
-        var keyboard = Keyboard.current;
-        if (keyboard == null) return;
-        if (_isOpen && keyboard.escapeKey.wasPressedThisFrame)
+        if (_isOpen && PlayerController.ActionPressed("Pause"))
         {
             Close();
             return;
         }
 
-        if (keyboard.tabKey.wasPressedThisFrame) TogglePage(true);
-        if (keyboard.rKey.wasPressedThisFrame) TogglePage(false);
+        if (PlayerController.ActionPressed("Inventory")) TogglePage(true);
+        if (PlayerController.ActionPressed("RecipeBook")) TogglePage(false);
     }
 
     private void TogglePage(bool inventory)

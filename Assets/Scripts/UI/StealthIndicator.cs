@@ -33,7 +33,7 @@ public class StealthIndicator : MonoBehaviour
             _player     = p.GetComponent<PlayerController>();
         }
 
-        _cops = FindObjectsByType<CopNPC>(FindObjectsSortMode.None);
+        _cops = FindObjectsByType<CopNPC>(FindObjectsInactive.Include, FindObjectsSortMode.None);
 
         // Инициализируем иконки
         SetActive(sneakIcon,   false);
@@ -69,7 +69,7 @@ public class StealthIndicator : MonoBehaviour
         {
             foreach (var c in _cops)
             {
-                if (c != null && (c.SuspicionPercent * 100f) > maxSus) 
+                if (c != null && c.isActiveAndEnabled && c.SuspicionPercent * 100f > maxSus)
                     maxSus = c.SuspicionPercent * 100f;
             }
         }

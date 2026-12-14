@@ -4,8 +4,8 @@ using UnityEngine;
 using UnityEngine.Events;
 
 public enum ResourceType { FreshIngredient, SpoiledIngredient, Money, JunkLoot }
-public enum IngredientSource { Stock, Shop, Scavenged, Story }
-public enum TransactionType { Other, FoodSale, Purchase, ResourceSale, Fine, Bribe, Debt }
+public enum IngredientSource { Stock, Shop, Scavenged, Story, Merchant }
+public enum TransactionType { Other, FoodSale, Purchase, ResourceSale, Fine, Bribe, Debt, OperatingExpense }
 
 public readonly struct EconomyTransaction
 {
@@ -31,6 +31,7 @@ public struct IngredientPortion
     public IngredientData.ProcessType processed;
     public int freshness;
     public int contamination;
+    public bool ruined;
 
     public IngredientPortion(IngredientData definition, IngredientSource source = IngredientSource.Stock)
     {
@@ -40,13 +41,14 @@ public struct IngredientPortion
         acquiredPhase = GameManager.Instance != null ? GameManager.Instance.currentPhase : GamePhase.Day;
         processed = IngredientData.ProcessType.None;
         freshness = definition != null ? 100 - definition.rotLevel : 0;
+        ruined = false;
         contamination = definition != null ? definition.initialContamination : 0;
     }
 
     public bool IsContaminated => contamination >= 25;
-    public bool IsUnsafe => freshness < 50 || IsContaminated;
+    public bool IsUnsafe => ruined || freshness < 50 || IsContaminated;
 
-    public string QualityLabel => IsContaminated ? "Contaminated" : FreshnessLabel;
+    public string QualityLabel => ruined ? "Ruined" : IsContaminated ? "Contaminated" : FreshnessLabel;
 
     public string FreshnessLabel => freshness switch
     {
@@ -174,7 +176,7 @@ public class PlayerEconomy : MonoBehaviour
 
     private bool StoreIngredient(IngredientPortion portion, int count)
     {
-        if (portion.definition == null || count <= 0) return false;
+        if (portion.definition == null || portion.ruined || count <= 0) return false;
         var stack = inventory.Find(candidate => candidate?.ingredient != null && candidate.Portion.Equals(portion));
         if (stack == null) inventory.Add(new IngredientStack(portion, count));
         else
@@ -219,11 +221,12 @@ public class PlayerEconomy : MonoBehaviour
         return true;
     }
 
-    private void Record(int amount, TransactionType type)
+    private void Record(int amount, TransactionType type, Action commit = null)
     {
         if (amount == 0) return;
         _money += amount;
         _transactions.Add(new EconomyTransaction(StoryManager.Instance?.CurrentDay ?? 1, amount, type));
+        commit?.Invoke();
         onMoneyChanged.Invoke(_money);
     }
 
@@ -287,14 +290,41 @@ public class PlayerEconomy : MonoBehaviour
     public bool BuySingleIngredient(IngredientData definition, int price) =>
         BuyIngredient(definition, 1, price);
 
-    public bool BuyIngredient(IngredientData definition, int quantity, int unitPrice)
+    public bool BuyIngredient(IngredientData definition, int quantity, int unitPrice) =>
+        TryBuyPortions(new IngredientPortion(definition, IngredientSource.Shop), quantity, unitPrice, null);
+
+    internal bool TryBuyPortions(IngredientPortion portion, int quantity, int unitPrice, Action commit)
     {
         long total = (long)quantity * unitPrice;
-        if (quantity <= 0 || unitPrice <= 0 || total > _money) return false;
-        if (!StoreIngredient(new IngredientPortion(definition, IngredientSource.Shop), quantity)) return false;
-        Record(-(int)total, TransactionType.Purchase);
+        if (quantity <= 0 || unitPrice <= 0 || total > _money || !StoreIngredient(portion, quantity)) return false;
+        Record(-(int)total, TransactionType.Purchase, commit);
         NotifyInventory();
         return true;
+    }
+
+    internal bool TryBuyConsumable(int price, Action commit)
+    {
+        if (price <= 0 || _money < price || commit == null) return false;
+        Record(-price, TransactionType.Purchase, commit);
+        return true;
+    }
+
+    internal bool TrySellPortions(IngredientStack stack, int quantity, int unitPrice, Action commit)
+    {
+        long total = (long)quantity * unitPrice;
+        if (stack?.ingredient == null || !inventory.Contains(stack) || quantity <= 0 || unitPrice <= 0
+            || stack.amount < quantity || total > int.MaxValue - _money) return false;
+        stack.amount -= quantity;
+        if (stack.amount == 0) inventory.Remove(stack);
+        Record((int)total, TransactionType.ResourceSale, commit);
+        NotifyInventory();
+        return true;
+    }
+
+    internal void PayOperatingExpenses()
+    {
+        int paid = Mathf.Clamp(CampaignConfig.Active.OperatingExpense, 0, _money);
+        if (paid > 0) Record(-paid, TransactionType.OperatingExpense);
     }
 
     public List<IngredientStack> GetAllIngredients() => inventory;

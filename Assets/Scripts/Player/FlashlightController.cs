@@ -55,8 +55,6 @@ public class FlashlightController : MonoBehaviour
     void Awake()
     {
         _player  = GetComponentInParent<PlayerController>();
-        _flashlightAction = _player != null && _player.TryGetComponent<UnityEngine.InputSystem.PlayerInput>(out var input)
-            ? input.actions?.FindAction("Flashlight") : null;
         _battery = maxBattery;
 
         if (spotLight == null)
@@ -79,6 +77,8 @@ public class FlashlightController : MonoBehaviour
         }
     }
 
+    void Start() => _flashlightAction = _player?.FindAction("Flashlight");
+
     void Update()
     {
         if (ModalPause.WasBlockedThisFrame || GameManager.Instance?.State != CampaignState.NightScavenging) return;
@@ -90,8 +90,7 @@ public class FlashlightController : MonoBehaviour
     // ─── Ввод ────────────────────────────────────────────────────────────────
     void HandleInput()
     {
-        bool pressed = _flashlightAction?.WasPressedThisFrame()
-            ?? UnityEngine.InputSystem.Keyboard.current?.gKey.wasPressedThisFrame ?? false;
+        bool pressed = _flashlightAction?.WasPressedThisFrame() == true;
 
         if (pressed) Toggle();
     }

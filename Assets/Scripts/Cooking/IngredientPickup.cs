@@ -10,7 +10,7 @@ public class IngredientPickup : MonoBehaviour, IInteractable
     public void Interact(PlayerController player)
     {
         if (!CanInteract(player)) return;
-        player.GiveIngredient(ingredientData);
+        if (!player.TryReceiveIngredient(new IngredientPortion(ingredientData))) return;
         Debug.Log($"[Pickup] Player picked up {ingredientData.ingredientName} from the world.");
         gameObject.SetActive(false);
     }

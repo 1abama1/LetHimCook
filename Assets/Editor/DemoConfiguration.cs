@@ -215,6 +215,7 @@ namespace LetHimCook.Editor
                 (key: "ingredient_add", file: "Food Discard.wav", volume: 0.23f),
                 (key: "ingredient_pickup", file: "mouse-click.mp3", volume: 0.23f),
                 (key: "cook_start", file: "mouse-click.mp3", volume: 0.24f),
+                (key: "chop", file: "KnifeStab.wav", volume: 0.23f),
                 (key: "cooking_loop", file: "mrstokes302-cooking-frying-sfx-mrstokes302-424258.mp3", volume: 0.32f),
                 (key: "boiling_loop", file: "Pot Simmer.wav", volume: 0.34f),
                 (key: "trash_throw", file: "Food Discard.wav", volume: 0.60f),

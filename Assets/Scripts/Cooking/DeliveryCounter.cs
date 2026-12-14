@@ -13,9 +13,16 @@ public class DeliveryCounter : MonoBehaviour, IInteractable
     public bool CanInteract(PlayerController player) =>
         GameManager.Instance?.State == CampaignState.RestaurantOpen;
 
-    public string Prompt(PlayerController player) =>
-        _spawner != null && _spawner.WindowCustomer != null
-            ? $"E  Serve {_spawner.WindowCustomer.WantedRecipe.recipeName}" : "No customer at the window";
+    public bool CanExecute(PlayerController player) =>
+        _spawner != null && _spawner.WindowCustomer != null && player.HeldPlate?.Contents.Count > 0;
+
+    public string Prompt(PlayerController player)
+    {
+        var customer = _spawner != null ? _spawner.WindowCustomer : null;
+        if (customer == null) return "No customer at the window";
+        return player.HeldPlate?.Contents.Count > 0
+            ? $"E  Serve {customer.WantedRecipe.recipeName}" : "Bring a prepared dish to the window";
+    }
 
     public void Interact(PlayerController player)
     {

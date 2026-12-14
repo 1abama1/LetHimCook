@@ -1,7 +1,6 @@
 using UnityEngine;
 using UnityEngine.UI;
 using TMPro;
-using UnityEngine.InputSystem;
 using UnityEngine.EventSystems;
 using UnityEngine.InputSystem.UI;
 
@@ -38,8 +37,7 @@ public class IngredientSelectUI : MonoBehaviour
 
     void Update()
     {
-        var keyboard = Keyboard.current;
-        if (IsOpen && keyboard != null && keyboard.escapeKey.wasPressedThisFrame) Close();
+        if (IsOpen && PlayerController.ActionPressed("Pause")) Close();
     }
 
     // ── Public API ────────────────────────────────────────────────────────────
@@ -233,8 +231,8 @@ public class IngredientSelectUI : MonoBehaviour
         if (!IsOpen || player == null || player.HeldIngredient != null || player.HeldPlate != null) return;
         if (PlayerEconomy.Instance != null && PlayerEconomy.Instance.TryTakeIngredient(stack, out var portion))
         {
-            Close();
-            player.GiveIngredient(portion);
+            if (player.TryReceiveIngredient(portion)) Close();
+            else PlayerEconomy.Instance.AddIngredient(portion);
         }
     }
 

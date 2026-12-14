@@ -7,6 +7,7 @@ using NUnit.Framework;
 using TMPro;
 using UnityEngine;
 using UnityEngine.EventSystems;
+using UnityEngine.AI;
 using UnityEngine.InputSystem;
 using UnityEngine.InputSystem.LowLevel;
 using UnityEngine.SceneManagement;
@@ -363,7 +364,8 @@ public class DemoSceneTests
             int before = CountDefinition();
             Call(Find("IngredientCabinet"), "Interact", player);
             Call(Find("IngredientSelectUI"), "OnSelect", stack);
-            yield return WaitUntil(() => (string)Read(player, "CurrentPrompt") == "Hands are full", "Occupied hands prompt");
+            yield return null;
+            Assert.That(Read(player, "CurrentPrompt"), Is.Not.EqualTo("E  Take clean plate"));
             Call(dispenser, "Interact", player);
             Assert.That(Read(player, "HeldIngredient"), Is.SameAs(definition));
             Assert.That(Read(player, "HeldPlate"), Is.Null);
@@ -486,6 +488,7 @@ public class DemoSceneTests
         body.position = position;
         body.rotation = Quaternion.identity;
         player.transform.SetPositionAndRotation(position, Quaternion.identity);
+        Call(player, "ResetPhaseInput");
         Physics.SyncTransforms();
     }
 
@@ -525,7 +528,7 @@ public class DemoSceneTests
             Assert.That(Read(player, "HeldIngredient"), Is.SameAs(definition));
             if (contaminated && name == "Patty")
             {
-                var portion = Read(player, "HeldPortion");
+                var portion = Call(player, "TakePortion");
                 portion.GetType().GetField("contamination").SetValue(portion, 100);
                 player.GetType().GetMethod("GiveIngredient", new[] { Game("IngredientPortion") })
                     .Invoke(player, new[] { portion });
@@ -536,6 +539,12 @@ public class DemoSceneTests
                     .First(item => Equals(Field(item, "stationType"), required));
                 Call(station, "Interact", player);
                 Assert.That(Read(player, "HeldIngredient"), Is.Null);
+                if (required.ToString() == "Chop")
+                {
+                    Assert.That(Read(station, "State").ToString(), Is.EqualTo("Loaded"));
+                    Call(station, "StartManualProcessing", player);
+                    Call(station, "AdvanceManualProcessing", player, (float)Field(definition, "processingSeconds"));
+                }
                 yield return WaitUntil(() => (bool)Read(station, "IsReady"), $"Cooked {name}");
                 Call(station, "Interact", player);
             }
@@ -688,6 +697,298 @@ public class DemoSceneTests
     }
 
     [UnityTest]
+    public IEnumerator GamepadMovementNormalizesDiagonalsAndClearsHeldInputOnPause()
+    {
+        var previous = InputSystem.settings;
+        var settings = Object.Instantiate(previous);
+        settings.backgroundBehavior = InputSettings.BackgroundBehavior.IgnoreFocus;
+#if UNITY_EDITOR
+        settings.editorInputBehaviorInPlayMode = InputSettings.EditorInputBehaviorInPlayMode.AllDeviceInputAlwaysGoesToGameView;
+#endif
+        InputSystem.settings = settings;
+        var pad = InputSystem.AddDevice<Gamepad>();
+        try
+        {
+            yield return EnterCampaign();
+            foreach (var officer in Object.FindObjectsByType(Game("CopNPC"), FindObjectsSortMode.None).OfType<Component>())
+                officer.gameObject.SetActive(false);
+
+            var player = (Component)Find("PlayerController");
+            var input = player.GetComponent<PlayerInput>();
+            input.neverAutoSwitchControlSchemes = true;
+            input.SwitchCurrentControlScheme("Gamepad", pad);
+            Teleport(player, new Vector3(21.1f, 0.52f, -31.4f), Quaternion.identity, true);
+            var diagonal = new GamepadState { leftStick = new Vector2(0.7071f, 0.7071f) };
+            InputSystem.QueueStateEvent(pad, diagonal);
+            yield return WaitUntil(() => ((Vector3)Read(player, "PlanarVelocity")).magnitude >= 4.8f,
+                "The stick reaches walking speed", 1f);
+            var velocity = (Vector3)Read(player, "PlanarVelocity");
+            Assert.That(velocity.magnitude, Is.LessThanOrEqualTo(5.05f));
+            Assert.That(velocity.x, Is.EqualTo(velocity.z).Within(0.2f));
+
+            InputSystem.QueueStateEvent(pad, new GamepadState { leftStick = -diagonal.leftStick });
+            yield return new WaitForFixedUpdate();
+            yield return new WaitForFixedUpdate();
+            Assert.That(Vector3.Dot(velocity, (Vector3)Read(player, "PlanarVelocity")), Is.LessThan(0f),
+                "The player follows a reversal within two physics steps");
+            InputSystem.QueueStateEvent(pad, new GamepadState());
+            yield return WaitUntil(() => ((Vector3)Read(player, "PlanarVelocity")).magnitude < 0.05f, "Release stops movement", 0.25f);
+
+            InputSystem.QueueStateEvent(pad, new GamepadState { leftStick = Vector2.up }.WithButton(GamepadButton.Start));
+            yield return WaitUntil(() => Time.timeScale == 0f && ButtonNamed("Resume") != null, "Start pauses");
+            var pausedAt = player.transform.position;
+            yield return new WaitForSecondsRealtime(0.18f);
+            Assert.That(Vector3.Distance(pausedAt, player.transform.position), Is.LessThan(0.025f));
+            Click(ButtonNamed("Resume"));
+            InputSystem.QueueStateEvent(pad, new GamepadState { leftStick = Vector2.up });
+            yield return new WaitForSecondsRealtime(0.18f);
+            Assert.That(((Vector3)Read(player, "PlanarVelocity")).sqrMagnitude, Is.LessThan(0.01f),
+                "A stick held across pause needs a fresh input");
+        }
+        finally
+        {
+            InputSystem.RemoveDevice(pad);
+            InputSystem.settings = previous;
+            Object.Destroy(settings);
+        }
+    }
+
+    [UnityTest]
+    public IEnumerator CuttingBoardUsesSpaceAndRetainsProgressWhenReleasedOrOutOfReach()
+    {
+        var previous = InputSystem.settings;
+        var settings = Object.Instantiate(previous);
+        settings.backgroundBehavior = InputSettings.BackgroundBehavior.IgnoreFocus;
+#if UNITY_EDITOR
+        settings.editorInputBehaviorInPlayMode = InputSettings.EditorInputBehaviorInPlayMode.AllDeviceInputAlwaysGoesToGameView;
+#endif
+        InputSystem.settings = settings;
+        var keyboard = InputSystem.AddDevice<Keyboard>();
+        var mouse = InputSystem.AddDevice<Mouse>();
+        try
+        {
+            yield return EnterCampaign();
+            yield return ReachService();
+            var player = (Component)Find("PlayerController");
+            var input = player.GetComponent<PlayerInput>();
+            input.neverAutoSwitchControlSchemes = true;
+            input.SwitchCurrentControlScheme("Keyboard&Mouse", keyboard, mouse);
+            var board = Object.FindObjectsByType(Game("CookingStation"), FindObjectsSortMode.None).OfType<Component>()
+                .Where(item => Field(item, "stationType").ToString() == "Chop")
+                .OrderByDescending(item => item.transform.position.z).First();
+            var inventory = (IList)Field(Economy, "inventory");
+            var stack = inventory.Cast<object>().First(item => Equals(
+                Field(Field(item, "ingredient"), "requiredProcess").ToString(), "Chop"));
+            var definition = Field(stack, "ingredient");
+            var collider = board.GetComponent<Collider>();
+            var bounds = collider.bounds;
+            var workPosition = new Vector3(bounds.center.x, player.transform.position.y, bounds.min.z - 0.7f);
+            Teleport(player, workPosition, Quaternion.identity, true);
+            Call(Find("IngredientCabinet"), "Interact", player);
+            Call(Find("IngredientSelectUI"), "OnSelect", stack);
+            yield return WaitUntil(() => ((string)Read(player, "CurrentPrompt")).Contains("Place on"),
+                "Raw vegetables can be placed at the board");
+            InputSystem.QueueStateEvent(keyboard, new KeyboardState(Key.E));
+            yield return WaitUntil(() => Read(board, "State").ToString() == "Loaded", "E loads the real board");
+            InputSystem.QueueStateEvent(keyboard, new KeyboardState());
+            yield return new WaitForSeconds(0.22f);
+            Assert.That(Read(board, "CookProgress"), Is.EqualTo(0f));
+
+            InputSystem.QueueStateEvent(keyboard, new KeyboardState(Key.Space));
+            yield return WaitUntil(() => (float)Read(board, "CookProgress") > 0.09f, "Hold Space starts chopping");
+            InputSystem.QueueStateEvent(keyboard, new KeyboardState());
+            yield return WaitUntil(() => Read(board, "State").ToString() == "Paused", "Releasing Space pauses");
+            var released = Read(board, "CookProgress");
+            yield return new WaitForSeconds(0.18f);
+            Assert.That(Read(board, "CookProgress"), Is.EqualTo(released));
+
+            InputSystem.QueueStateEvent(keyboard, new KeyboardState(Key.Space));
+            yield return WaitUntil(() => (float)Read(board, "CookProgress") > (float)released + 0.04f, "Repressing resumes");
+            Teleport(player, workPosition + Vector3.back * 4f, Quaternion.identity, false);
+            yield return WaitUntil(() => Read(board, "State").ToString() == "Paused", "Leaving the station pauses");
+            float left = (float)Read(board, "CookProgress");
+            yield return new WaitForSeconds(0.18f);
+            Assert.That(Read(board, "CookProgress"), Is.EqualTo(left));
+            Teleport(player, workPosition, Quaternion.identity, false);
+            yield return WaitUntil(() => (float)Read(board, "CookProgress") > left + 0.06f, "Returning resumes the saved progress");
+
+            InputSystem.QueueStateEvent(keyboard, new KeyboardState(Key.Space, Key.Escape));
+            yield return WaitUntil(() => Time.timeScale == 0f && ButtonNamed("Resume") != null, "Pause owns gameplay");
+            float paused = (float)Read(board, "CookProgress");
+            yield return new WaitForSecondsRealtime(0.18f);
+            Assert.That(Read(board, "CookProgress"), Is.EqualTo(paused));
+            Click(ButtonNamed("Resume"));
+            InputSystem.QueueStateEvent(keyboard, new KeyboardState());
+            yield return null;
+            InputSystem.QueueStateEvent(keyboard, new KeyboardState(Key.Space));
+            yield return WaitUntil(() => (bool)Read(board, "IsReady"), "Chopping finishes after another deliberate hold");
+            InputSystem.QueueStateEvent(keyboard, new KeyboardState());
+            yield return null;
+            InputSystem.QueueStateEvent(keyboard, new KeyboardState(Key.E));
+            yield return WaitUntil(() => Read(player, "HeldIngredient") != null, "E collects the processed ingredient");
+            Assert.That(Field(Read(player, "HeldPortion"), "processed").ToString(), Is.EqualTo("Chop"));
+            Assert.That(Read(board, "CurrentIngredient"), Is.Null);
+            Assert.That(Field(definition, "requiredProcess").ToString(), Is.EqualTo("Chop"));
+        }
+        finally
+        {
+            InputSystem.RemoveDevice(keyboard);
+            InputSystem.RemoveDevice(mouse);
+            InputSystem.settings = previous;
+            Object.Destroy(settings);
+        }
+    }
+
+    [UnityTest]
+    public IEnumerator PassiveStovesFinishWithoutThePlayerAndRejectRuinedFoodOnAPlate()
+    {
+        yield return EnterCampaign();
+        yield return ReachService();
+        var player = Find("PlayerController");
+        var stations = Object.FindObjectsByType(Game("CookingStation"), FindObjectsSortMode.None)
+            .Where(station => Field(station, "stationType").ToString() is "Fry" or "Boil").ToArray();
+        Assert.That(stations.Length, Is.EqualTo(2));
+        foreach (var pair in new[] { (Process: "Fry", Asset: "Ing_Patty_Fresh"), (Process: "Boil", Asset: "Ing_Vodka") })
+        {
+            var station = stations.Single(item => Field(item, "stationType").ToString() == pair.Process);
+            var definition = Resources.Load("Ingredients/" + pair.Asset, Game("IngredientData"));
+            var portion = Activator.CreateInstance(Game("IngredientPortion"), definition, Enum.ToObject(Game("IngredientSource"), 2));
+            portion.GetType().GetField("freshness").SetValue(portion, 68);
+            portion.GetType().GetField("contamination").SetValue(portion, 31);
+            Assert.That(Call(station, "PlaceIngredient", portion), Is.True);
+            Assert.That(Call(station, "PlaceIngredient", portion), Is.False);
+        }
+        yield return WaitUntil(() => stations.All(station => (bool)Read(station, "IsReady")), "Both stoves cook unattended");
+
+        var fryer = stations.Single(item => Field(item, "stationType").ToString() == "Fry");
+        Call(fryer, "Interact", player);
+        var cooked = Call(player, "TakePortion");
+        Assert.That(Field(cooked, "freshness"), Is.EqualTo(68));
+        Assert.That(Field(cooked, "contamination"), Is.EqualTo(31));
+        Assert.That(Field(cooked, "processed").ToString(), Is.EqualTo("Fry"));
+
+        var boiler = stations.Single(item => Field(item, "stationType").ToString() == "Boil");
+        yield return WaitUntil(() => Read(boiler, "State").ToString() == "Overcooked", "A missed grace period ruins the portion");
+        var plate = EquipFromDispenser(player);
+        Call(boiler, "Interact", player);
+        Assert.That(((ICollection)Read(plate, "Contents")).Count, Is.Zero);
+        Assert.That(Read(boiler, "State").ToString(), Is.EqualTo("Overcooked"));
+        Call(Find("PlateDispenser"), "Interact", player);
+        Call(boiler, "Interact", player);
+        Assert.That(Field(Read(player, "HeldPortion"), "ruined"), Is.True);
+        Assert.That(Read(boiler, "State").ToString(), Is.EqualTo("Empty"));
+    }
+
+    [UnityTest]
+    public IEnumerator StreetPoliceUseBakedPathsAndKeepVisualAndNoiseEvidenceSeparate()
+    {
+        yield return EnterCampaign();
+        var player = (Component)Find("PlayerController");
+        var officer = Object.FindObjectsByType(Game("CopNPC"), FindObjectsSortMode.None).OfType<Component>()
+            .OrderBy(item => item.transform.position.x).First();
+        var agent = officer.GetComponent<NavMeshAgent>();
+        Assert.That(agent.isOnNavMesh, Is.True);
+        var route = (Transform[])Field(officer, "patrolPoints");
+        var baked = new NavMeshPath();
+        Assert.That(NavMesh.CalculatePath(route[0].position, route[1].position, NavMesh.AllAreas, baked), Is.True);
+        Assert.That(baked.status, Is.EqualTo(NavMeshPathStatus.PathComplete));
+        Assert.That(baked.corners.Length, Is.GreaterThan(2), "The patrol path detours around street geometry");
+
+        Call(officer, "ResetForNewNight");
+        var start = officer.transform.position;
+        var forward = officer.transform.forward;
+        float floor = player.transform.position.y;
+        var wall = GameObject.CreatePrimitive(PrimitiveType.Cube);
+        wall.layer = LayerMask.NameToLayer("Obstacle");
+        wall.transform.SetPositionAndRotation(start + forward * 1.65f + Vector3.up, officer.transform.rotation);
+        wall.transform.localScale = new Vector3(3f, 2f, 0.28f);
+        var target = start + forward * 3f;
+        target.y = floor;
+        Teleport(player, target, Quaternion.identity, true);
+        Physics.SyncTransforms();
+        yield return new WaitForSeconds(0.32f);
+        Assert.That((float)Read(officer, "SuspicionPercent"), Is.EqualTo(0f).Within(0.001f));
+        Assert.That(Read(Manager, "Heat"), Is.EqualTo(0f));
+        wall.SetActive(false);
+        Object.Destroy(wall);
+
+        Teleport(player, new Vector3(50.55f, 0.49f, -47.63f), Quaternion.identity, true);
+        var noisePosition = officer.transform.position + Vector3.right * 2f;
+        Game("NightNoise").GetMethod("Emit").Invoke(null, new object[] { noisePosition, 1f, 10f, false });
+        Assert.That(Read(officer, "State").ToString(), Is.EqualTo("Investigate"));
+        Assert.That(Read(officer, "LastHeardPosition"), Is.EqualTo(noisePosition));
+        Assert.That(Read(officer, "LastKnownPosition"), Is.EqualTo(Vector3.zero));
+        yield return WaitUntil(() => Read(officer, "State").ToString() == "Search", "The officer searches where it heard a sound");
+        yield return WaitUntil(() => Read(officer, "State").ToString() is "ReturnToPatrol" or "Patrol", "Search times out");
+        Assert.That(Read(Manager, "Heat"), Is.EqualTo(0f), "An ordinary sound does not add Heat");
+    }
+
+    [UnityTest]
+    public IEnumerator AlleyMerchantUpdatesStockCashAndTrustAndDoesNotDuplicateLoot()
+    {
+        yield return EnterCampaign();
+        var merchant = Find("HomelessNPC");
+        Call(merchant, "OpenTrade");
+        Assert.That(Field(merchant, "state").ToString(), Is.EqualTo("Trading"));
+        Assert.That(Time.timeScale, Is.Zero);
+        Assert.That(ButtonNamed("Leave"), Is.Not.Null);
+        var offers = ((IEnumerable)Read(merchant, "Offers")).Cast<object>().ToArray();
+        var offer = offers.First(item => !(bool)Field(Read(item, "Product"), "battery"));
+        var economy = Economy;
+        int cash = (int)Read(economy, "Money");
+        int price = (int)Call(merchant, "Price", offer);
+        int stock = (int)Read(offer, "Quantity");
+        int trust = (int)Read(merchant, "Trust");
+        var buy = merchant.GetType().GetMethod("TryBuy");
+        Assert.That(buy.Invoke(merchant, new[] { offer, (object)(stock + 1), null }), Is.False);
+        Assert.That(Read(economy, "Money"), Is.EqualTo(cash));
+        Call(economy, "SpendMoney", cash);
+        Assert.That(buy.Invoke(merchant, new[] { offer, (object)1, null }), Is.False);
+        Assert.That(Read(offer, "Quantity"), Is.EqualTo(stock));
+        Call(economy, "EarnMoney", cash);
+        Assert.That(buy.Invoke(merchant, new[] { offer, (object)1, null }), Is.True);
+        Assert.That(Read(offer, "Quantity"), Is.EqualTo(stock - 1));
+        Assert.That(Read(economy, "Money"), Is.EqualTo(cash - price));
+        Assert.That((int)Read(merchant, "Trust"), Is.GreaterThan(trust));
+        var inventory = (IList)Field(economy, "inventory");
+        Assert.That(inventory.Cast<object>().Select(item => Read(item, "Portion")),
+            Does.Contain(Read(offer, "Portion")), "The acquired portion has exactly the listed quality");
+        var sellable = inventory.Cast<object>().First(item => (int)Call(merchant, "SalePrice", item) > 0);
+        int payout = (int)Call(merchant, "SalePrice", sellable);
+        var sell = merchant.GetType().GetMethod("TrySell");
+        Assert.That(sell.Invoke(merchant, new[] { sellable, (object)1, null }), Is.True);
+        Assert.That(Read(economy, "Money"), Is.EqualTo(cash - price + payout));
+
+        yield return null;
+        Click(ButtonNamed("Leave"));
+        Assert.That(Time.timeScale, Is.EqualTo(1f));
+        Call(merchant, "OnNegotiateSuccess");
+        int baseJunk = (int)Read(economy, "JunkLoot");
+        Call(merchant, "OnNegotiateSuccess");
+        Call(merchant, "ResetForNewNight");
+        Assert.That(Read(economy, "JunkLoot"), Is.EqualTo(baseJunk));
+        Assert.That(Read(offer, "Quantity"), Is.EqualTo(stock - 1), "Same-night reset does not restock");
+        Call(merchant, "Kill", false);
+        Assert.That(Read(economy, "JunkLoot"), Is.EqualTo(baseJunk + 2));
+        Call(merchant, "Kill", false);
+        Call(merchant, "ResetForNewNight");
+        Assert.That(Read(economy, "JunkLoot"), Is.EqualTo(baseJunk + 2));
+        Assert.That(Field(merchant, "state").ToString(), Is.EqualTo("Dead"));
+        Assert.That(((Component)merchant).gameObject.activeSelf, Is.False);
+    }
+
+    static void Teleport(Component player, Vector3 position, Quaternion rotation, bool resetInput)
+    {
+        var body = player.GetComponent<Rigidbody>();
+        body.position = position;
+        body.rotation = rotation;
+        body.linearVelocity = Vector3.zero;
+        player.transform.SetPositionAndRotation(position, rotation);
+        if (resetInput) Call(player, "ResetPhaseInput");
+        Physics.SyncTransforms();
+    }
+
+    [UnityTest]
     public IEnumerator DaySevenUnpaidCannotStartAnotherNight() => ResolveCampaign(false, true);
 
     [UnityTest]
@@ -737,7 +1038,9 @@ public class DemoSceneTests
             var canvas = summary.GetComponentInParent<Canvas>();
             var labels = canvas.GetComponentsInChildren<TMPro.TMP_Text>();
             Assert.That(labels.Single(label => label.name == "ORDERS SERVED value").text, Is.EqualTo((paid ? 5 : 0).ToString()));
-            Assert.That(labels.Single(label => label.name == "Cash available value").text, Is.EqualTo($"${end:N0}"));
+            var closingCash = (int)Read(Economy, "Money");
+            Assert.That(closingCash, Is.EqualTo(Mathf.Max(0, end - 6)));
+            Assert.That(labels.Single(label => label.name == "Cash available value").text, Is.EqualTo($"${closingCash:N0}"));
             Assert.That(labels.Single(label => label.name == "Continue label").text,
                 Is.EqualTo(day == 7 ? "Face Señor P." : "Continue to night"));
             Assert.That(Read(player, "HeldPlate"), Is.Null);

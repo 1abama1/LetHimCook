@@ -47,6 +47,7 @@ public class Dumpster : MonoBehaviour, IInteractable
     {
         if (!CanInteract(player)) return;
         _searching = true;
+        NightNoise.Emit(transform.position, 0.7f, 8f);
         StartCoroutine(Search(player));
     }
 

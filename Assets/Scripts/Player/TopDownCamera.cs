@@ -19,7 +19,8 @@ public class TopDownCamera : MonoBehaviour
             _smoothPosition = desiredPosition;
             _initialized = true;
         }
-        _smoothPosition = Vector3.Lerp(_smoothPosition, desiredPosition, smoothSpeed * Time.deltaTime);
+        float blend = 1f - Mathf.Exp(-smoothSpeed * Time.deltaTime);
+        _smoothPosition = Vector3.Lerp(_smoothPosition, desiredPosition, blend);
         float amount = ModalPause.IsPaused ? 0f : Mathf.InverseLerp(35f, 100f, StoryManager.Instance?.Paranoia ?? 0f)
             * Mathf.Clamp01(PlayerPrefs.GetFloat("CameraShake", 0.4f)) * 0.13f;
         Vector3 sway = new Vector3(Mathf.Sin(Time.time * 9f), 0f, Mathf.Cos(Time.time * 7f)) * amount;

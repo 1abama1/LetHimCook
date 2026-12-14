@@ -41,7 +41,7 @@ public class MurderSystem : MonoBehaviour
 
         if (_attackAction == null) return;
         
-        if (DialogueSystem.Instance != null && DialogueSystem.Instance.IsActive)
+        if (_player == null || !_player.GameplayInputAvailable || GameManager.Instance?.State != CampaignState.NightScavenging)
         {
             _stealthHoldTimer = 0f;
             return;
@@ -75,6 +75,7 @@ public class MurderSystem : MonoBehaviour
         _player?.FreezeMovement(0.4f);
         onAttack?.Invoke();
         AudioManager.Instance?.Play("attack");
+        NightNoise.Emit(transform.position, 0.9f, 10f, true);
 
         Vector3 hitPoint = transform.position + transform.forward * (attackRange * 0.5f);
         int hitsCount = Physics.OverlapSphereNonAlloc(hitPoint, attackRange, _hitColliders, hitLayer);
@@ -99,6 +100,7 @@ public class MurderSystem : MonoBehaviour
             if (homeless != null && homeless.state != HomelessState.Dead)
             {
                 homeless.Kill(true);
+                NightNoise.Emit(transform.position, 0.25f, 3f, true);
                 if (_animator != null) _animator.SetTrigger("StealthKill");
                 _player?.FreezeMovement(1.5f);
                 onStealthKill?.Invoke();

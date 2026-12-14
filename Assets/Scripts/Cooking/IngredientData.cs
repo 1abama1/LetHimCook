@@ -20,6 +20,8 @@ public class IngredientData : ScriptableObject
     public ProcessType requiredProcess = ProcessType.None;
     [Min(0.25f)] public float processingSeconds = 4f;
 
+    [Min(0f)] public float overcookGraceSeconds;
+
     public int baseValue = 5;
     public Color tintColor = Color.white;
     public GameObject rotParticlePrefab;

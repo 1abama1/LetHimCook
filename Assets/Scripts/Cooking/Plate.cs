@@ -56,7 +56,7 @@ public class Plate : MonoBehaviour, IInteractable
         // Если игрок держит ингредиент — положить на тарелку
         if (player.HeldIngredient != null)
         {
-            if (TryAddIngredient(player.HeldPortion)) player.TakePortion();
+            TryAddTransferredIngredient(player.HeldPortion, () => player.TakePortion());
             return;
         }
 
@@ -71,15 +71,18 @@ public class Plate : MonoBehaviour, IInteractable
     public bool CanInteract(PlayerController player) => GameManager.Instance?.currentPhase == GamePhase.Day
         && !_serving && _owner == null && player.HeldPlate == null
         && GetComponentInParent<Countertop>() == null && GetComponentInParent<AssemblyStation>() == null
-        && (player.HeldIngredient == null || _contents.Count < maxIngredients);
+        && (player.HeldIngredient == null || !player.HeldPortion.ruined && _contents.Count < maxIngredients);
 
     public string Prompt(PlayerController player) => player.HeldIngredient == null ? "E  Pick up plate" : "E  Add to plate";
 
-    public bool TryAddIngredient(IngredientPortion portion)
+    public bool TryAddIngredient(IngredientPortion portion) => TryAddTransferredIngredient(portion, null);
+
+    internal bool TryAddTransferredIngredient(IngredientPortion portion, System.Action commitSource)
     {
         var ing = portion.definition;
-        if (_serving || ing == null || _contents.Count >= maxIngredients) return false;
+        if (_serving || ing == null || portion.ruined || _contents.Count >= maxIngredients) return false;
         _contents.Add(portion);
+        commitSource?.Invoke();
         SpawnIcon(ing);
         RefreshDishVisual();
         AudioManager.Instance?.PlayAt("ingredient_add", transform.position);

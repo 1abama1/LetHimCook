@@ -31,6 +31,8 @@ public class StoryManager : MonoBehaviour
     private string _lastPrompt;
     private IngredientData _lastIngredient;
     private int _lastStamina = -1;
+    private int _lastHeat = -1;
+    private bool _lastRuined;
     private int _lastPlateCount = -2;
     private DaySummaryUI _daySummary;
     private int _serviceDay;
@@ -115,15 +117,21 @@ public class StoryManager : MonoBehaviour
         IngredientData ingredient = _player.HeldIngredient;
         int plateCount = _player.HeldPlate != null ? _player.HeldPlate.Contents.Count : -1;
         string prompt = _player.CurrentPrompt;
-        if (_lastPrompt != prompt || _lastIngredient != ingredient || _lastStamina != stamina || _lastPlateCount != plateCount)
+        bool ruined = _player.HeldPortion.ruined;
+        int heat = game.State == CampaignState.NightScavenging ? Mathf.RoundToInt(game.Heat) : -1;
+        if (_lastPrompt != prompt || _lastIngredient != ingredient || _lastStamina != stamina || _lastPlateCount != plateCount
+            || _lastHeat != heat || _lastRuined != ruined)
         {
+            _lastHeat = heat;
+            _lastRuined = ruined;
             _lastPrompt = prompt;
             _lastIngredient = ingredient;
             _lastStamina = stamina;
             _lastPlateCount = plateCount;
-            string holding = ingredient != null ? $"   Held: {ingredient.ingredientName}"
+            string holding = ingredient != null ? $"   Held: {(ruined ? "Ruined " : "")}{ingredient.ingredientName}"
                 : plateCount >= 0 ? $"   Plate ({plateCount})" : "";
             string status = $"Stamina {stamina}%{holding}";
+            if (heat >= 0) status += $"   Heat {heat} · Wanted {game.WantedLevel}/5";
             _contextHud.text = string.IsNullOrEmpty(prompt) ? status : $"{prompt}\n{status}";
         }
 
@@ -146,7 +154,10 @@ public class StoryManager : MonoBehaviour
             var ingredientToPrepare = _player.HeldIngredient;
             _tutorialHud.text = ingredientToPrepare.requiredProcess == IngredientData.ProcessType.None
                 || ingredientToPrepare.requiredProcess == _player.HeldPortion.processed
-                ? "Add the ingredient to the plate with E." : "Use the matching cooking station to prepare the ingredient.";
+                ? "Add the ingredient to the plate."
+                : ingredientToPrepare.requiredProcess == IngredientData.ProcessType.Chop
+                    ? $"Place it on a cutting board, then hold {(_player.UsesGamepad ? "West" : "Space")} to chop."
+                    : "Place it on the matching stove. Collect it before it burns.";
         }
         else
             _tutorialHud.text = _prepared ? "Finish the recipe, then pick up the plate."

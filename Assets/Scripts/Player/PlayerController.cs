@@ -1,6 +1,7 @@
 using UnityEngine;
 using UnityEngine.InputSystem;
 
+[DefaultExecutionOrder(-25)]
 [RequireComponent(typeof(Rigidbody))]
 public class PlayerController : MonoBehaviour
 {
@@ -8,10 +9,17 @@ public class PlayerController : MonoBehaviour
     public float moveSpeed        = 5f;
     public float sprintMultiplier = 1.6f;
     public float sneakMultiplier  = 0.5f;
+    [Min(0.1f)] public float acceleration = 40f;
+    [Min(0.1f)] public float deceleration = 55f;
+    [Min(1f)] public float rotationSpeed = 1080f;
+    [Range(0f, 0.9f)] public float analogDeadZone = 0.15f;
 
     [Header("Interaction")]
     public float     interactRange     = 1.5f;  
     public LayerMask interactableLayer = ~0;
+    [Range(30f, 180f)] public float interactionHalfAngle = 100f;
+    [Min(0f)] public float targetHysteresis = 0.16f;
+    [Min(0f)] public float inputBuffer = 0.12f;
 
     private Rigidbody  _rb;
     private Animator   _animator;
@@ -22,7 +30,7 @@ public class PlayerController : MonoBehaviour
     private bool       _isLocked; // Блокировка движения (для анимаций)
     private bool       _isInDialogue;
     private Coroutine  _freezeCoroutine;
-    private Collider[] _interactHits = new Collider[48];
+    private readonly Collider[] _interactHits = new Collider[48];
 
     // Кешированные хэши параметров Animator — исключают string lookup каждый кадр.
     private static readonly int SpeedHash    = Animator.StringToHash("Speed");
@@ -52,172 +60,245 @@ public class PlayerController : MonoBehaviour
     private InputAction  _interactAction;
     private InputAction  _hideAction;
 
+    private InputAction _processAction;
+    private readonly Collider[] _overlapOverflow = new Collider[192];
+    private Vector3 _facing;
+    private float _interactUntil = -1f;
+    private bool _waitForMovementRelease;
+    private bool _waitForSprintRelease;
+    private bool _waitForProcessRelease;
+    private IInteractable _primaryTarget;
+    private CookingStation _processingTarget;
+    private InteractionMarker _marker;
+
+    public Vector3 PlanarVelocity => Vector3.ProjectOnPlane(_rb.linearVelocity, Vector3.up);
+    public bool GameplayInputAvailable => isActiveAndEnabled && !_isLocked && !_isHiding && !_isInDialogue
+        && !ModalPause.WasBlockedThisFrame && GameManager.Instance?.IsWorldAvailable == true;
+    public bool UsesGamepad => _playerInput?.currentControlScheme == "Gamepad";
+
     void Awake()
     {
-        _rb       = GetComponent<Rigidbody>();
+        _rb = GetComponent<Rigidbody>();
         _animator = GetComponent<Animator>();
-
         _rb.constraints = RigidbodyConstraints.FreezeRotation;
         _rb.interpolation = RigidbodyInterpolation.Interpolate;
-
+        _rb.collisionDetectionMode = CollisionDetectionMode.ContinuousDynamic;
         _playerInput = GetComponent<PlayerInput>();
-        if (_playerInput != null)
-        {
-            _moveAction     = _playerInput.actions["Move"];
-            _sprintAction   = _playerInput.actions["Sprint"];
-            _sneakAction    = _playerInput.actions["Sneak"];
-            _interactAction = _playerInput.actions["Interact"];
-            _hideAction     = _playerInput.actions["Hide"];
-        }
+        _facing = transform.forward;
+    }
+
+    void Start()
+    {
+        if (_playerInput != null && _playerInput.currentActionMap == null)
+            _playerInput.SwitchCurrentActionMap("Player");
+        _moveAction = FindAction("Move");
+        _sprintAction = FindAction("Sprint");
+        _sneakAction = FindAction("Sneak");
+        _interactAction = FindAction("Interact");
+        _hideAction = FindAction("Hide");
+        _processAction = FindAction("Process");
+    }
+
+    public InputAction FindAction(string name) => _playerInput?.actions?.FindAction("Player/" + name);
+
+    public static bool ActionPressed(string name)
+    {
+        var player = GameManager.Instance?.playerTransform;
+        return player != null && player.TryGetComponent(out PlayerController controller)
+            && controller.FindAction(name)?.WasPressedThisFrame() == true;
     }
 
     void Update()
     {
-        if (ModalPause.WasBlockedThisFrame || GameManager.Instance?.IsWorldAvailable != true)
+        bool openingOverlay = ActionPressed("Inventory") || ActionPressed("RecipeBook") || ActionPressed("Pause")
+            || GameManager.Instance?.currentPhase == GamePhase.Day && ActionPressed("Shop");
+        if (ModalPause.WasBlockedThisFrame || _isInDialogue || GameManager.Instance?.IsWorldAvailable != true
+            || openingOverlay)
         {
-            _moveInput = Vector3.zero;
-            _isSprinting = false;
+            ClearInput();
             return;
         }
 
-        if (_isInDialogue)
-        {
-            _moveInput = Vector3.zero;
-            UpdateAnimator();
-            return;
-        }
-
-        bool interactPressed = (_interactAction != null && _interactAction.WasPressedThisFrame()) || (Keyboard.current?.eKey.wasPressedThisFrame ?? false);
-        bool hidePressed     = (_hideAction != null && _hideAction.WasPressedThisFrame())     || (Keyboard.current?.fKey.wasPressedThisFrame ?? false);
-
-        var keyboard = Keyboard.current;
-        bool openingOverlay = keyboard != null && (keyboard.tabKey.wasPressedThisFrame || keyboard.rKey.wasPressedThisFrame
-            || keyboard.bKey.wasPressedThisFrame || keyboard.escapeKey.wasPressedThisFrame);
-        if (interactPressed && !openingOverlay && !_isLocked && !_isHiding) TryInteract();
-        if (hidePressed)     ToggleHide();
-
-        Vector2 raw = Vector2.zero;
-        
-        // Чтение ввода: приоритет у Input System, запасной - WASD на клавиатуре
-        if (_moveAction != null) raw = _moveAction.ReadValue<Vector2>();
-        else if (Keyboard.current != null)
-        {
-            raw.x = (Keyboard.current.dKey.isPressed ? 1 : 0) - (Keyboard.current.aKey.isPressed ? 1 : 0);
-            raw.y = (Keyboard.current.wKey.isPressed ? 1 : 0) - (Keyboard.current.sKey.isPressed ? 1 : 0);
-        }
-
+        if (_hideAction?.WasPressedThisFrame() == true) ToggleHide();
         if (_isLocked || _isHiding)
         {
-            _moveInput = Vector3.zero;
-            UpdateAnimator();
+            ClearInput();
             return;
         }
 
-        _moveInput   = new Vector3(raw.x, 0f, raw.y);
-        
-        // Объединенная логика кнопок
-        _isSprinting = !_isSneaking && Stamina > 0.05f && IsMoving && (_sprintAction?.IsPressed() ?? false);
-        Stamina = Mathf.Clamp01(Stamina + (_isSprinting ? -0.3f : 0.22f) * Time.deltaTime);
-        
-        if (_sneakAction != null && _sneakAction.WasPressedThisFrame())
-            _isSneaking = !_isSneaking;
+        var raw = _moveAction?.ReadValue<Vector2>() ?? Vector2.zero;
+        var stick = _moveAction?.activeControl as UnityEngine.InputSystem.Controls.StickControl;
+        if (stick != null) raw = stick.ReadUnprocessedValue();
+        float magnitude = raw.magnitude;
+        if (magnitude <= analogDeadZone) _waitForMovementRelease = false;
+        float strength = Mathf.InverseLerp(analogDeadZone, 1f, magnitude);
+        _moveInput = _waitForMovementRelease ? Vector3.zero : new Vector3(raw.x, 0f, raw.y).normalized * strength;
+        if (_moveInput.sqrMagnitude > 0.001f) _facing = _moveInput.normalized;
 
+        if (_sneakAction?.WasPressedThisFrame() == true) _isSneaking = !_isSneaking;
+        bool sprintHeld = _sprintAction?.IsPressed() == true;
+        if (!sprintHeld) _waitForSprintRelease = false;
+        _isSprinting = !_isSneaking && !_waitForSprintRelease && Stamina > 0.05f
+            && _moveInput.sqrMagnitude > 0.01f && sprintHeld;
+        Stamina = Mathf.Clamp01(Stamina + (_isSprinting ? -0.3f : 0.22f) * Time.deltaTime);
+
+        if (_interactAction?.WasPressedThisFrame() == true) _interactUntil = Time.unscaledTime + inputBuffer;
+        if (Time.unscaledTime <= _interactUntil) TryInteract();
         UpdateAnimator();
     }
 
     void FixedUpdate()
     {
-        if (_isHiding || _isLocked || _isInDialogue || GameManager.Instance?.IsWorldAvailable != true)
+        if (!GameplayInputAvailable)
         {
-            _rb.linearVelocity = new Vector3(0f, _rb.linearVelocity.y, 0f);
+            StopPlanarMovement();
             return;
         }
 
-        float speed = moveSpeed;
-        if (_isSprinting) speed *= sprintMultiplier;
-        if (_isSneaking)  speed *= sneakMultiplier;
+        float speed = moveSpeed * (_isSneaking ? sneakMultiplier : _isSprinting ? sprintMultiplier : 1f);
+        Vector3 target = _moveInput * speed;
+        Vector3 current = PlanarVelocity;
+        if (target.sqrMagnitude > 0.001f && Vector3.Dot(current, target) < 0f)
+            current -= Vector3.Project(current, target);
+        float rate = target.sqrMagnitude < current.sqrMagnitude ? deceleration : acceleration;
+        _rb.linearVelocity = Vector3.MoveTowards(current, target, rate * Time.fixedDeltaTime)
+            + Vector3.up * _rb.linearVelocity.y;
 
-        Vector3 target = Vector3.ClampMagnitude(_moveInput, 1f) * speed;
-        Vector3 current = _rb.linearVelocity;
-        current.y = 0f;
-        Vector3 velocity = Vector3.MoveTowards(current, target, 35f * Time.fixedDeltaTime);
-        velocity.y = _rb.linearVelocity.y;          // Preserve gravity
-        _rb.linearVelocity = velocity;
-
-        if (_moveInput.sqrMagnitude > 0.01f)
+        if (_moveInput.sqrMagnitude > 0.001f)
         {
-            Quaternion targetRot = Quaternion.LookRotation(_moveInput.normalized, Vector3.up);
-            transform.rotation = Quaternion.Slerp(transform.rotation, targetRot, 10f * Time.fixedDeltaTime);
+            var rotation = Quaternion.LookRotation(_facing, Vector3.up);
+            _rb.MoveRotation(Quaternion.RotateTowards(_rb.rotation, rotation, rotationSpeed * Time.fixedDeltaTime));
         }
     }
 
-    void OnDisable()
+    void OnDisable() => ClearInput();
+
+    private void StopPlanarMovement()
     {
+        if (_rb != null && !_rb.isKinematic) _rb.linearVelocity = Vector3.up * _rb.linearVelocity.y;
+    }
+
+    private void ClearInput()
+    {
+        _waitForMovementRelease = (_moveAction?.ReadValue<Vector2>() ?? Vector2.zero).magnitude > analogDeadZone;
+        _waitForSprintRelease = _sprintAction?.IsPressed() == true;
+        _waitForProcessRelease = _processAction?.IsPressed() == true;
         _moveInput = Vector3.zero;
-        if (_rb != null) _rb.linearVelocity = Vector3.zero;
-        if (_animator != null) _animator.SetFloat(SpeedHash, 0f);
+        _isSprinting = false;
+        _interactUntil = -1f;
+        SetProcessingTarget(null);
+        _primaryTarget = null;
+        CurrentPrompt = "";
+        _marker?.Hide();
+        StopPlanarMovement();
+        UpdateAnimator();
     }
 
     public void SetDialogueLock(bool locked)
     {
         _isInDialogue = locked;
-        if (locked)
-        {
-            _moveInput   = Vector3.zero;
-            _isSprinting = false;
-            if (_rb != null) _rb.linearVelocity = new Vector3(0f, _rb.linearVelocity.y, 0f);
-        }
-        UpdateAnimator();
+        if (locked) ClearInput();
     }
 
     void UpdateAnimator()
     {
         if (_animator == null) return;
-        _animator.SetFloat(SpeedHash,    _moveInput.magnitude);
-        _animator.SetBool(SneakingHash,  _isSneaking);
-        _animator.SetBool(HidingHash,    _isHiding);
-        _animator.SetBool(CarryingHash,  HeldIngredient != null || HeldPlate != null);
+        _animator.SetFloat(SpeedHash, GameplayInputAvailable ? PlanarVelocity.magnitude / Mathf.Max(0.01f, moveSpeed) : 0f);
+        _animator.SetBool(SneakingHash, _isSneaking);
+        _animator.SetBool(HidingHash, _isHiding);
+        _animator.SetBool(CarryingHash, HeldIngredient != null || HeldPlate != null);
     }
 
     void LateUpdate()
     {
-        CurrentPrompt = ModalPause.WasBlockedThisFrame || _isLocked || _isHiding || GameManager.Instance?.IsWorldAvailable != true
-            ? "" : FindInteraction()?.Prompt(this) ?? "";
+        if (!GameplayInputAvailable) { ClearInput(); return; }
+        bool processHeld = _processAction?.IsPressed() == true;
+        if (!processHeld) _waitForProcessRelease = false;
+        FindInteraction(_primaryTarget, false, out var primary, out var primaryCollider);
+        FindInteraction(_processingTarget, true, out var processing, out var processCollider);
+        _primaryTarget = primary;
+        SetProcessingTarget(processHeld && !_waitForProcessRelease ? processing as CookingStation : null);
+        _processingTarget?.StartManualProcessing(this);
+        _processingTarget?.AdvanceManualProcessing(this, Time.deltaTime);
+
+        string primaryPrompt = primary?.Prompt(this) ?? "";
+        if (UsesGamepad && primaryPrompt.StartsWith("E  "))
+            primaryPrompt = "South  " + primaryPrompt.Substring(3);
+        string processPrompt = processing is CookingStation board ? board.ProcessPrompt(this) : "";
+        CurrentPrompt = processHeld && processing != null && processing != primary || primary == null
+            ? processPrompt : processing == primary && processPrompt.Length > 0
+                ? primaryPrompt + "  /  " + processPrompt : primaryPrompt;
+        var highlighted = (primary == null || processHeld && processing != null) ? processCollider
+            : primary.CanExecute(this) ? primaryCollider : null;
+        if (highlighted == null) { _marker?.Hide(); return; }
+        if (_marker == null) _marker = InteractionMarker.Create(transform);
+        _marker.Show(highlighted, transform.position);
+    }
+
+    private void SetProcessingTarget(CookingStation target)
+    {
+        if (_processingTarget == target) return;
+        _processingTarget?.StopManualProcessing(this);
+        _processingTarget = target;
+        _processingTarget?.StartManualProcessing(this);
     }
 
     public string CurrentPrompt { get; private set; } = "";
 
     public void TryInteract()
     {
-        if (ModalPause.WasBlockedThisFrame || _isInDialogue || _isLocked || _isHiding
-            || GameManager.Instance?.IsWorldAvailable != true) return;
-        var target = FindInteraction();
-        if (target != null) target.Interact(this);
+        if (!GameplayInputAvailable || _primaryTarget == null) return;
+        FindInteraction(_primaryTarget, false, out var validated, out _);
+        if (!ReferenceEquals(validated, _primaryTarget) || !validated.CanExecute(this)
+            || (_processingTarget != null && !ReferenceEquals(_processingTarget, validated))) return;
+        _interactUntil = -1f;
+        validated.Interact(this);
     }
 
-    private IInteractable FindInteraction()
+    private void FindInteraction(IInteractable previous, bool processing, out IInteractable candidate, out Collider selected)
     {
+        candidate = null;
+        selected = null;
         int mask = interactableLayer == 0 ? ~0 : interactableLayer.value;
         Vector3 origin = transform.position + Vector3.up * 0.65f;
-        int hitCount = Physics.OverlapSphereNonAlloc(origin, interactRange, _interactHits, mask);
+        var hits = _interactHits;
+        int hitCount = Physics.OverlapSphereNonAlloc(origin, interactRange, hits, mask, QueryTriggerInteraction.Collide);
+        if (hitCount == hits.Length)
+        {
+            hits = _overlapOverflow;
+            hitCount = Physics.OverlapSphereNonAlloc(origin, interactRange, hits, mask, QueryTriggerInteraction.Collide);
+        }
+
+        float minimumFacing = Mathf.Cos(interactionHalfAngle * Mathf.Deg2Rad);
         float best = float.PositiveInfinity;
-        IInteractable candidate = null;
+        int bestId = int.MaxValue;
         for (int i = 0; i < hitCount; i++)
         {
-            var hit = _interactHits[i];
+            var hit = hits[i];
             if (hit.transform.IsChildOf(transform)) continue;
             var target = hit.GetComponentInParent<IInteractable>();
-            if (target is not MonoBehaviour behaviour || !behaviour.isActiveAndEnabled || !target.CanInteract(this)) continue;
+            if (target is not MonoBehaviour behaviour || !behaviour.isActiveAndEnabled) continue;
+            if (processing ? target is not CookingStation board || !board.CanProcessManually(this) : !target.CanInteract(this))
+                continue;
+
             Vector3 contact = InteractionContact(hit, origin);
             Vector3 offset = contact - origin;
-            float distance = offset.magnitude;
-            float facing = distance > 0.01f ? Vector3.Dot(transform.forward, offset / distance) : 1f;
-            float score = distance + (1f - facing) * 0.35f;
-            if (score >= best || IsOccluded(origin, contact, behaviour.transform)) continue;
-            candidate = target;
+            var planar = Vector3.ProjectOnPlane(offset, Vector3.up);
+            if (planar.sqrMagnitude < 0.0001f)
+                planar = Vector3.ProjectOnPlane(hit.bounds.center - origin, Vector3.up);
+            float facing = planar.sqrMagnitude < 0.0001f ? 1f : Vector3.Dot(_facing, planar.normalized);
+            if (facing < minimumFacing || offset.sqrMagnitude > interactRange * interactRange) continue;
+
+            float score = offset.magnitude + (1f - facing) * 0.8f;
+            if (!processing && !target.CanExecute(this)) score += interactRange + 2f;
+            if (ReferenceEquals(target, previous)) score -= targetHysteresis;
+            int id = behaviour.GetInstanceID();
+            if (score > best || (score == best && id >= bestId) || IsOccluded(origin, contact, behaviour.transform)) continue;
             best = score;
+            bestId = id;
+            candidate = target;
+            selected = hit;
         }
-        return candidate;
     }
 
     internal bool CanReachInteraction(Collider collider, Transform target)
@@ -245,9 +326,8 @@ public class PlayerController : MonoBehaviour
     {
         _isHiding = false;
         _isSneaking = false;
-        _isSprinting = false;
-        _moveInput = Vector3.zero;
-        UpdateAnimator();
+        _facing = _rb.rotation * Vector3.forward;
+        ClearInput();
     }
 
     public void ToggleHide()
@@ -279,7 +359,7 @@ public class PlayerController : MonoBehaviour
     public bool IsHiding   => _isHiding;
     public bool IsSneaking  => _isSneaking;
     public bool IsSprinting => _isSprinting;
-    public bool IsMoving    => _moveInput.sqrMagnitude > 0.01f;
+    public bool IsMoving    => GameplayInputAvailable && PlanarVelocity.sqrMagnitude > 0.04f;
 #if UNITY_EDITOR || DEVELOPMENT_BUILD
     public bool IsInputLocked => _isLocked || _isInDialogue || _isHiding || ModalPause.IsPaused
         || GameManager.Instance?.IsWorldAvailable != true;
@@ -288,13 +368,15 @@ public class PlayerController : MonoBehaviour
     // ── Ингредиент ──────────────────────────────────────────────
     public void GiveIngredient(IngredientData definition) => GiveIngredient(new IngredientPortion(definition));
 
-    public void GiveIngredient(IngredientPortion portion)
+    public void GiveIngredient(IngredientPortion portion) => TryReceiveIngredient(portion);
+
+    public bool TryReceiveIngredient(IngredientPortion portion)
     {
-        if (portion.definition == null || HeldPlate != null) return;
-        bool wasEmpty = HeldIngredient == null;
+        if (portion.definition == null || HeldPlate != null || HeldIngredient != null) return false;
         _heldPortion = portion;
         UpdateHoldVisual();
-        if (wasEmpty) AudioManager.Instance?.PlayAt("ingredient_pickup", transform.position);
+        AudioManager.Instance?.PlayAt("ingredient_pickup", transform.position);
+        return true;
     }
 
     public IngredientData TakeIngredient() => TakePortion().definition;
@@ -395,7 +477,11 @@ public class PlayerController : MonoBehaviour
 
     public void ClearHandsForNight()
     {
-        if (HeldIngredient != null) PlayerEconomy.Instance?.AddIngredient(TakePortion());
+        if (HeldIngredient != null)
+        {
+            var portion = TakePortion();
+            if (!portion.ruined) PlayerEconomy.Instance?.AddIngredient(portion);
+        }
         if (HeldPlate == null) return;
         var plate = HeldPlate;
         plate.ReturnToInventory();
@@ -405,7 +491,11 @@ public class PlayerController : MonoBehaviour
     void OnDrawGizmosSelected()
     {
         Gizmos.color = Color.cyan;
-        Gizmos.DrawWireSphere(transform.position, interactRange);
+        var origin = transform.position + Vector3.up * 0.65f;
+        var facing = Application.isPlaying ? _facing : transform.forward;
+        Gizmos.DrawWireSphere(origin, interactRange);
+        Gizmos.DrawRay(origin, Quaternion.Euler(0f, interactionHalfAngle, 0f) * facing * interactRange);
+        Gizmos.DrawRay(origin, Quaternion.Euler(0f, -interactionHalfAngle, 0f) * facing * interactRange);
     }
 }
 
@@ -413,5 +503,6 @@ public interface IInteractable
 {
     void Interact(PlayerController player);
     bool CanInteract(PlayerController player) => true;
+    bool CanExecute(PlayerController player) => true;
     string Prompt(PlayerController player) => $"E  {((MonoBehaviour)this).gameObject.name}";
 }

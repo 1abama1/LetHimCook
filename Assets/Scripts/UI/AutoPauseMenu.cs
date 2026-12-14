@@ -1,7 +1,6 @@
 using TMPro;
 using UnityEngine;
 using UnityEngine.EventSystems;
-using UnityEngine.InputSystem;
 using UnityEngine.SceneManagement;
 using UnityEngine.UI;
 
@@ -59,7 +58,7 @@ public class AutoPauseMenu : MonoBehaviour
 
     void Update()
     {
-        if (Keyboard.current?.escapeKey.wasPressedThisFrame != true) return;
+        if (!PlayerController.ActionPressed("Pause")) return;
         if (_paused && !_main.activeSelf) CloseSettings();
         else if (_paused || (!ModalPause.WasBlockedThisFrame && GameManager.Instance?.IsWorldAvailable == true)) Toggle();
     }

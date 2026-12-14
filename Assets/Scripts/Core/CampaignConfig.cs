@@ -43,6 +43,7 @@ public class CampaignConfig : ScriptableObject
     [Min(1)] public int ArrestFine = 35;
     [Min(1)] public int JunkSalePrice = 8;
     [Min(1)] public int IngredientUnitPrice = 9;
+    [Min(0)] public int OperatingExpense = 6;
     [Range(0f, 100f)] public float StartingReputation = 50f;
     [Range(0f, 100f)] public float StartingParanoia;
     [Min(0)] public int StarterStockPerIngredient = 2;
@@ -55,6 +56,31 @@ public class CampaignConfig : ScriptableObject
     public RuntimeAnimatorController InspectorAnimator;
     public Sprite Apparition;
     public CampaignNarrative Narrative;
+
+    [Header("Police Heat")]
+    [Range(0, 100)] public int WantedLevelTwo = 20;
+    [Range(0, 100)] public int WantedLevelThree = 40;
+    [Range(0, 100)] public int WantedLevelFour = 65;
+    [Range(0, 100)] public int WantedLevelFive = 85;
+    [Min(0)] public float HeatDecayPerSecond = 0.2f;
+    [Min(0)] public float HeatDecayDelay = 16f;
+    [Min(0)] public float HeatAfterServiceDecay = 8f;
+    [Min(0)] public float HeatSearchBonus = 1.1f;
+    [Range(0, 100)] public float HeatForSightedPursuit = 8f;
+    [Range(0, 100)] public float HeatForAlarm = 14f;
+    [Range(0, 100)] public float HeatForWitnessedCrime = 22f;
+    [Range(0, 100)] public float HeatForArrest = 18f;
+    [Range(1, 5)] public int ReservePatrolLevel = 3;
+
+    public int WantedLevel(float heat)
+    {
+        int level = 1;
+        if (heat >= WantedLevelTwo) level++;
+        if (heat >= WantedLevelThree) level++;
+        if (heat >= WantedLevelFour) level++;
+        if (heat >= WantedLevelFive) level++;
+        return level;
+    }
 
     public float Difficulty(int day) => Mathf.InverseLerp(1f, TotalDays, day);
 }
