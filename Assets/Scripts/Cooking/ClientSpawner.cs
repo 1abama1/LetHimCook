@@ -104,7 +104,7 @@ public class ClientSpawner : MonoBehaviour
         if (npc == null) { Destroy(go); return; }
 
         float difficulty = CampaignConfig.Active.Difficulty(GameManager.Instance?.Day ?? 1);
-        npc.Init(this, ++_orderSequence, recipe, CampaignConfig.Active.CustomerPatience - difficulty * 9f);
+        npc.Init(this, ++_orderSequence, recipe, CampaignConfig.Active.CustomerPatience - difficulty * 9f + recipe.extraPatience);
         _spawnedClients.RemoveAll(client => client == null);
         _spawnedClients.Add(npc);
         _queue.Add(npc);

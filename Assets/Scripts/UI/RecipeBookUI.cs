@@ -113,7 +113,7 @@ public class RecipeBookUI : MonoBehaviour
                     if (stack?.ingredient == null || stack.amount <= 0) continue;
                     var portion = stack.Portion;
                     string status = portion.processed == IngredientData.ProcessType.None ? "" : " · ready";
-                    content.AppendLine($"{stack.ingredient.ingredientName} ×{stack.amount} · {portion.freshness}%{status}");
+                    content.AppendLine($"{stack.ingredient.ingredientName} ×{stack.amount} · {portion.QualityLabel} {portion.freshness}%{status}");
                 }
                 content.AppendLine($"Salvage ×{economy.JunkLoot}");
             }
@@ -136,7 +136,7 @@ public class RecipeBookUI : MonoBehaviour
                             ? $" ({definition.requiredProcess})" : "";
                         requirements.Add(name + process);
                     }
-                    content.AppendLine($"{recipe.recipeName} · ${recipe.basePayment}").AppendLine(string.Join(" + ", requirements)).AppendLine();
+                    content.AppendLine($"<b>{recipe.recipeName}</b>   ${recipe.basePayment}   /   Day {recipe.firstDay}+").AppendLine(string.Join(" + ", requirements));
                 }
             }
         }
@@ -177,7 +177,7 @@ public class RecipeBookUI : MonoBehaviour
         var rt = _panel.GetComponent<RectTransform>();
         rt.anchorMin = new Vector2(0.5f, 0.5f);
         rt.anchorMax = new Vector2(0.5f, 0.5f);
-        rt.sizeDelta = new Vector2(800, 600);
+        rt.sizeDelta = new Vector2(910, 740);
 
         // Header (Debt)
         var headerGo = new GameObject("Header", typeof(RectTransform));
@@ -209,7 +209,7 @@ public class RecipeBookUI : MonoBehaviour
         _recipesContent = textGo.AddComponent<TextMeshProUGUI>();
         StoryManager.ApplyFont(_recipesContent);
         _recipesContent.enableAutoSizing = true;
-        _recipesContent.fontSizeMin = 12f;
+        _recipesContent.fontSizeMin = 16f;
         _recipesContent.fontSizeMax = 25f;
         _recipesContent.color = new Color(0.15f, 0.15f, 0.15f); // Темный текст для "бумаги"
         _recipesContent.alignment = TextAlignmentOptions.TopLeft;

@@ -133,7 +133,8 @@ public class NightManager : MonoBehaviour
         foreach (var obj in nightObjects) if (obj != null) obj.SetActive(false);
         foreach (var obj in dayObjects)   if (obj != null) obj.SetActive(true);
 
-        SetAmbient(dayAmbientColor);
+        int day = GameManager.Instance?.Day ?? 1;
+        SetAmbient(day <= 2 ? dayAmbientColor : day <= 5 ? new Color(0.62f, 0.73f, 0.52f) : new Color(0.40f, 0.45f, 0.43f));
 
         RenderSettings.fogDensity = dayFogDensity;
 

@@ -69,6 +69,7 @@ public class MurderSystem : MonoBehaviour
 
     public void TryAttack()
     {
+        if (!isActiveAndEnabled || StoryManager.Instance != null) return;
         if (_cooldownTimer > 0) return;
         _cooldownTimer = attackCooldown;
         if (_animator != null) _animator.SetTrigger("Attack");

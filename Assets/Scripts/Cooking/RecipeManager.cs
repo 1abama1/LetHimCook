@@ -49,7 +49,7 @@ public class RecipeManager : MonoBehaviour
 
     public RecipeData SelectOrder(int sequence)
     {
-        var valid = allRecipes.FindAll(recipe => recipe != null && recipe.requiredIngredientNames?.Length > 0);
+        var valid = allRecipes.FindAll(recipe => recipe != null && recipe.firstDay <= (GameManager.Instance?.Day ?? 1) && recipe.requiredIngredientNames?.Length > 0);
         return valid.Count == 0 ? null : valid[sequence % valid.Count];
     }
 
@@ -69,7 +69,7 @@ public class RecipeManager : MonoBehaviour
         foreach (var portion in contents)
         {
             var definition = portion.definition;
-            if (definition == null || string.IsNullOrWhiteSpace(definition.ingredientName)
+            if (portion.ruined || definition == null || string.IsNullOrWhiteSpace(definition.ingredientName)
                 || (definition.requiredProcess != IngredientData.ProcessType.None
                     && portion.processed != definition.requiredProcess)
                 || !counts.TryGetValue(definition.ingredientName, out int count) || count == 0)
@@ -84,18 +84,26 @@ public class RecipeManager : MonoBehaviour
         int quality = 0;
         int contamination = 0;
         bool unsafeFood = false;
+        bool reserve = false;
         foreach (var portion in portions)
         {
             quality += portion.freshness;
             contamination = Mathf.Max(contamination, portion.contamination);
             unsafeFood |= portion.IsUnsafe;
+            reserve |= portion.source == IngredientSource.Story;
         }
         float average = quality / (float)portions.Count;
         int satisfaction = Mathf.Clamp(Mathf.RoundToInt(Mathf.Lerp(recipe.clientSatisfactionSpoiled,
             recipe.clientSatisfactionFresh, average / 100f) - contamination * 0.4f), 0, 100);
         float risk = Mathf.Clamp01(contamination / 100f + Mathf.Max(0f, 45f - average) / 140f);
-        int payment = Mathf.Max(0, Mathf.RoundToInt(recipe.basePayment * (unsafeFood ? 0.58f : 1f)));
+        int payment = Quote(recipe.basePayment, unsafeFood, reserve, RestaurantReputation.Instance?.reputation ?? 50f);
         return new FoodEvaluation(payment, satisfaction, risk, unsafeFood);
+    }
+
+    public static int Quote(int price, bool unsafeFood, bool reserve, float reputation)
+    {
+        float factor = reserve ? 1.40f : unsafeFood ? 0.58f : 1f + Mathf.Clamp((reputation - 50f) / 500f, -0.1f, 0.1f);
+        return Mathf.Max(0, Mathf.RoundToInt(price * factor));
     }
 
     public ServeResult TryServeOrder(ClientNPC customer, long orderId, Plate plate)
@@ -113,6 +121,8 @@ public class RecipeManager : MonoBehaviour
         }
 
         var evaluation = Evaluate(recipe, plate.Contents);
+        bool reserve = false;
+        foreach (var item in plate.Contents) reserve |= item.source == IngredientSource.Story;
         bool sick = evaluation.SicknessRisk > 0f && Random.value < evaluation.SicknessRisk;
         if (!plate.TryBeginServing()) return ServeResult.EmptyPlate;
         customer.CommitService();
@@ -120,14 +130,16 @@ public class RecipeManager : MonoBehaviour
 
         int payment = sick ? 0 : evaluation.Payment;
         economy.ReceiveOrderPayment(payment);
+        if (payment > 0) AudioManager.Instance?.Play("till");
         RestaurantReputation.Instance?.ChangeReputation(sick ? -13f : evaluation.Unsafe ? -5f : 4f);
         StoryManager.Instance?.RecordService(evaluation.Satisfaction, sick, evaluation.Unsafe);
         if (evaluation.Unsafe) InspectorAI.ReportUnsafeService();
+        if (reserve) StoryManager.Instance?.RecordReserveSale();
         customer.ReactToService(sick, evaluation.Unsafe);
         onDishCompleted.Invoke(recipe, evaluation.Unsafe);
         if (currentRecipe == recipe) AssignRecipe(null);
         NotificationManager.Instance?.ShowCustom(sick ? "Customer fell ill. No payment."
-            : evaluation.Unsafe ? $"Complaint / +${payment}" : $"Order served / +${payment}", sick ? Color.red : Color.white);
+            : reserve ? $"Unmarked mince / +${payment}" : evaluation.Unsafe ? $"Complaint / +${payment}" : $"Order served / +${payment}", sick ? Color.red : Color.white);
         return ServeResult.Served;
     }
 }

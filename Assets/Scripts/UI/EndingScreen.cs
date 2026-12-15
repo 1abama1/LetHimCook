@@ -68,6 +68,10 @@ public class EndingScreen : MonoBehaviour
         var narrative = CampaignConfig.Active.Narrative;
         string ending = paid ? narrative?.paidEnding : narrative?.unpaidEnding;
         if (string.IsNullOrWhiteSpace(ending)) ending = paid ? PaidMessage : UnpaidMessage;
+        _messageLabel.enableAutoSizing = true;
+        _messageLabel.fontSizeMin = 19;
+        _messageLabel.fontSizeMax = messageFontSize;
+        AudioManager.Instance?.Play(paid ? "till" : "freezer");
         _messageLabel.text = ending + "\n\n" + summary;
         _titleLabel.color = paid ? victoryColor : defeatColor;
         ModalPause.Acquire(this);

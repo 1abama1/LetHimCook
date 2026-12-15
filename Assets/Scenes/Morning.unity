@@ -9207,6 +9207,30 @@ MonoBehaviour:
     clip: {fileID: 8300000, guid: cc90fe93d05a5f44ab57b73523200fb8, type: 3}
     volume: 0.23
     pitchVariance: 1.08
+  - key: tension
+    clip: {fileID: 8300000, guid: ecdd6ac797464487989e3e47eafd0b1a, type: 3}
+    volume: 0.65
+    pitchVariance: 1
+  - key: critical
+    clip: {fileID: 8300000, guid: 41032d82e704428294f9fe546862a037, type: 3}
+    volume: 0.65
+    pitchVariance: 1
+  - key: cellar
+    clip: {fileID: 8300000, guid: 0232d8bce52e42b0964afac30a56305c, type: 3}
+    volume: 0.65
+    pitchVariance: 1
+  - key: freezer
+    clip: {fileID: 8300000, guid: 1a20eaf3716a4a4d922d0331c5cd1d27, type: 3}
+    volume: 0.65
+    pitchVariance: 1
+  - key: grinder
+    clip: {fileID: 8300000, guid: f09d009d1a3245cda6433e6958f7d061, type: 3}
+    volume: 0.65
+    pitchVariance: 1
+  - key: till
+    clip: {fileID: 8300000, guid: 11ace966f9174a60be92edebc0a0d13d, type: 3}
+    volume: 0.65
+    pitchVariance: 1
   poolSize: 16
   nightMusic: {fileID: 8300000, guid: 4a7c295cb0fb93248bae91c126f79105, type: 3}
   dayMusic: {fileID: 8300000, guid: c95d248d80908bc4a808064fcd2f03ac, type: 3}
@@ -9353,6 +9377,9 @@ MonoBehaviour:
   - {fileID: 11400000, guid: 727e1bc0df4a5484692aa8704e62a522, type: 2}
   - {fileID: 11400000, guid: dd24fec0f75575e46a2c5b2f49307d2a, type: 2}
   - {fileID: 11400000, guid: e8aadaa7f986332439f403b6ebdc1e62, type: 2}
+  - {fileID: 11400000, guid: b147cb1c0c474ab5b27bbcca5e8aa98a, type: 2}
+  - {fileID: 11400000, guid: 1b47b102970948f2a8f1d34d013b434b, type: 2}
+  - {fileID: 11400000, guid: ac759c9a7ada45a78a3f8e4c34da57eb, type: 2}
   onRecipeAssigned:
     m_PersistentCalls:
       m_Calls: []
@@ -17258,7 +17285,7 @@ MonoBehaviour:
   negotiateDialogueId: homeless_negotiate
   aggressiveDialogueId: homeless_hostile
   merchantStock: {fileID: 11400000, guid: bd167cb8558917c4e9c393a13fcf45eb, type: 2}
-  merchantName: Man in the alley
+  merchantName: Vincenzo
   stealDetectionChance: 0.4
   state: 0
   onLootStolen:

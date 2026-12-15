@@ -10,6 +10,8 @@ public class RecipeData : ScriptableObject
 
     public string[] requiredIngredientNames;
 
+    [Range(1, 7)] public int firstDay = 1;
+    [Min(0)] public float extraPatience;
     public int basePayment = 20;
     public string Id => name;
 

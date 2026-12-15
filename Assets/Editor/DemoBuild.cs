@@ -96,7 +96,7 @@ namespace LetHimCook.Editor
                 || config.FirstCustomerDelay >= config.DayDuration || config.MaxCustomers < 1
                 || config.CustomerPatience <= 9 || config.IngredientUnitPrice <= 0)
                 throw new InvalidOperationException($"Campaign asset {path} has inconsistent timings or pricing.");
-            if (config.StartingInventory == null || config.StartingInventory.Length != 5
+            if (config.StartingInventory == null || config.StartingInventory.Length != 7
                 || config.StartingInventory.Any(ingredient => ingredient == null)
                 || config.StoryIngredient == null
                 || config.InspectorAnimator == null || config.Apparition == null)
@@ -249,8 +249,8 @@ namespace LetHimCook.Editor
                     ("IsWalking", AnimatorControllerParameterType.Bool));
             var recipeManager = Single<RecipeManager>(roots, path);
             var recipes = recipeManager.allRecipes;
-            if (recipes.Count < 3 || recipes.Any(recipe => recipe == null) || recipes.Distinct().Count() != recipes.Count)
-                throw new InvalidOperationException("Customer orders require at least three distinct recipes.");
+            if (recipes.Count < 6 || recipes.Any(recipe => recipe == null) || recipes.Distinct().Count() != recipes.Count)
+                throw new InvalidOperationException("Customer orders require at least six distinct recipes.");
             var definitions = Resources.LoadAll<IngredientData>("Ingredients");
             foreach (var recipe in recipes)
                 if (recipe.requiredIngredientNames == null || recipe.requiredIngredientNames.Length == 0
@@ -283,6 +283,12 @@ namespace LetHimCook.Editor
             if (dispenser.PlatePrefab.maxIngredients < Single<RecipeManager>(roots, path).allRecipes
                 .Where(recipe => recipe != null).Select(recipe => recipe.requiredIngredientNames?.Length ?? 0).DefaultIfEmpty().Max())
                 throw new InvalidOperationException("The plate prefab cannot hold the largest order.");
+            var freezer = Resources.Load<GameObject>("Campaign/PF_Station_Freezer")?.GetComponent<ColdRoom>();
+            if (freezer == null || freezer.parcels?.Length != 4 || freezer.parcels.Any(item => item == null)
+                || freezer.grinder == null || freezer.grinder.crank == null || freezer.grinder.entrance != freezer
+                || freezer.interior == null || freezer.kitchen == null
+                || !freezer.GetComponentsInChildren<ColdRoom>().Any(c => c.action == ColdRoom.FreezerAction.Exit))
+                throw new InvalidOperationException("Freezer, grinder or return route is incomplete.");
             var stations = All<CookingStation>(roots);
             foreach (var process in new[] { IngredientData.ProcessType.Chop, IngredientData.ProcessType.Fry, IngredientData.ProcessType.Boil })
                 if (!stations.Any(station => station.stationType == process))

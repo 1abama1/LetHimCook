@@ -30,7 +30,7 @@ public class IngredientCabinet : MonoBehaviour, IInteractable
         if (!CanInteract(player)) return;
         if (player.HeldIngredient != null)
         {
-            PlayerEconomy.Instance?.AddIngredient(player.TakePortion());
+            if (PlayerEconomy.Instance.TryStore(player.HeldPortion)) player.TakePortion();
             return;
         }
 

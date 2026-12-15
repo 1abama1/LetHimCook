@@ -140,7 +140,8 @@ public class PlayerController : MonoBehaviour
         if (!sprintHeld) _waitForSprintRelease = false;
         _isSprinting = !_isSneaking && !_waitForSprintRelease && Stamina > 0.05f
             && _moveInput.sqrMagnitude > 0.01f && sprintHeld;
-        Stamina = Mathf.Clamp01(Stamina + (_isSprinting ? -0.3f : 0.22f) * Time.deltaTime);
+        float dread = Mathf.InverseLerp(60f, 100f, StoryManager.Instance?.Paranoia ?? 0f);
+        Stamina = Mathf.Clamp01(Stamina + (_isSprinting ? -0.3f - 0.06f * dread : 0.22f - 0.03f * dread) * Time.deltaTime);
 
         if (_interactAction?.WasPressedThisFrame() == true) _interactUntil = Time.unscaledTime + inputBuffer;
         if (Time.unscaledTime <= _interactUntil) TryInteract();

@@ -5,7 +5,7 @@ using UnityEngine.Events;
 
 public enum ResourceType { FreshIngredient, SpoiledIngredient, Money, JunkLoot }
 public enum IngredientSource { Stock, Shop, Scavenged, Story, Merchant }
-public enum TransactionType { Other, FoodSale, Purchase, ResourceSale, Fine, Bribe, Debt, OperatingExpense }
+public enum TransactionType { Other, FoodSale, Purchase, ResourceSale, Fine, Bribe, Debt, OperatingExpense, Household }
 
 public readonly struct EconomyTransaction
 {
@@ -45,7 +45,7 @@ public struct IngredientPortion
         contamination = definition != null ? definition.initialContamination : 0;
     }
 
-    public bool IsContaminated => contamination >= 25;
+    public bool IsContaminated => contamination >= 25 || source == IngredientSource.Story;
     public bool IsUnsafe => ruined || freshness < 50 || IsContaminated;
 
     public string QualityLabel => ruined ? "Ruined" : IsContaminated ? "Contaminated" : FreshnessLabel;
@@ -169,9 +169,13 @@ public class PlayerEconomy : MonoBehaviour
     public void AddScavengedIngredient(IngredientData ingredient) =>
         AddIngredient(new IngredientPortion(ingredient, IngredientSource.Scavenged));
 
-    public void AddIngredient(IngredientPortion portion)
+    public void AddIngredient(IngredientPortion portion) => TryStore(portion);
+
+    public bool TryStore(IngredientPortion portion)
     {
-        if (StoreIngredient(portion, 1)) NotifyInventory();
+        if (!StoreIngredient(portion, 1)) return false;
+        NotifyInventory();
+        return true;
     }
 
     private bool StoreIngredient(IngredientPortion portion, int count)
@@ -319,6 +323,16 @@ public class PlayerEconomy : MonoBehaviour
         Record((int)total, TransactionType.ResourceSale, commit);
         NotifyInventory();
         return true;
+    }
+
+    private int _lastHouseholdDay;
+    public int PayHousehold(int day)
+    {
+        if ((day != 3 && day != 6) || day <= _lastHouseholdDay) return 0;
+        _lastHouseholdDay = day;
+        int paid = Mathf.Min(_money, CampaignConfig.Active.GroceryAllowance);
+        if (paid > 0) Record(-paid, TransactionType.Household);
+        return paid;
     }
 
     internal void PayOperatingExpenses()

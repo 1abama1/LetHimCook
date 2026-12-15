@@ -52,7 +52,7 @@ public sealed class DaySummaryUI : MonoBehaviour
         _debt.text = Money(debt);
         _shortfall.text = Money(Mathf.Max(0, debt - cash));
         _fundingFill.anchorMax = new Vector2(funding, 1f);
-        _funding.text = debt == 0 ? "DEBT CLEARED" : $"{funding:P0} OF REQUIRED CASH AVAILABLE";
+        _funding.text = debt == 0 ? "DEBT CLEARED" : $"{funding:P0} FUNDED" + (remaining > 0 ? $"     /     NEED ${Mathf.CeilToInt(Mathf.Max(0, debt - cash) / (float)remaining)} NET PER DAY" : "");
         _quality.text = $"REPUTATION {reputation:F0}/100      SATISFACTION {(satisfaction.HasValue ? $"{satisfaction:F0}%" : "—")}";
         _buttonText.text = remaining > 0 ? "Continue to night" : "Face Señor P.";
 

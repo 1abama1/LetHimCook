@@ -162,7 +162,7 @@ public class IngredientSelectUI : MonoBehaviour
         nameGo.transform.SetParent(card.transform, false);
         var nameTmp = nameGo.AddComponent<TextMeshProUGUI>();
         StoryManager.ApplyFont(nameTmp);
-        nameTmp.text          = ingredient.ingredientName;
+        nameTmp.text = portion.source == IngredientSource.Story ? "Unmarked patty" : ingredient.ingredientName;
         nameTmp.fontSize      = 11f;
         nameTmp.alignment     = TextAlignmentOptions.Center;
         nameTmp.color         = Color.white;

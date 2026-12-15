@@ -22,6 +22,8 @@ public class IngredientData : ScriptableObject
 
     [Min(0f)] public float overcookGraceSeconds;
 
+    [Min(0)] public int marketPrice;
+    public int MarketPrice => marketPrice > 0 ? marketPrice : CampaignConfig.Active.IngredientUnitPrice;
     public int baseValue = 5;
     public Color tintColor = Color.white;
     public GameObject rotParticlePrefab;

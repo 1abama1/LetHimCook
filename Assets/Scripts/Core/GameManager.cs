@@ -34,6 +34,7 @@ public class GameManager : MonoBehaviour
     public CampaignState State { get; private set; } = CampaignState.Prologue;
     public int Day { get; private set; } = 1;
     public bool IsTransitioning { get; private set; }
+    public ColdRoom Freezer { get; private set; }
     public float Heat { get; private set; }
     public int WantedLevel => CampaignConfig.Active.WantedLevel(Heat);
     private float _lastHeatAt = float.NegativeInfinity;
@@ -64,7 +65,11 @@ public class GameManager : MonoBehaviour
 #if UNITY_EDITOR || DEVELOPMENT_BUILD
         gameObject.AddComponent<DemoDebugPanel>();
 #endif
+        var room = Resources.Load<GameObject>("Campaign/PF_Station_Freezer");
+        if (room != null) Freezer = Instantiate(room).GetComponent<ColdRoom>();
         InspectorAI.Install(this);
+        if (playerTransform != null && playerTransform.TryGetComponent(out MurderSystem sandbox))
+            sandbox.enabled = false;
         NightReturn.Install(nightSpawnPosition);
         if (NotificationManager.Instance == null) gameObject.AddComponent<NotificationManager>();
         IsTransitioning = true;
@@ -101,9 +106,11 @@ public class GameManager : MonoBehaviour
                 yield return EnterPreparation();
                 break;
             case CampaignState.MorningPreparation:
+                if (Freezer != null) Freezer.Leave();
                 State = CampaignState.RestaurantOpen;
                 phaseTimer = CampaignConfig.Active.DayDuration;
-                if (Day >= 3) InspectorAI.BeginVisits(Day);
+                if (InspectorAI.ShouldVisit(Day, StoryManager.Instance?.SicknessCount ?? 0, Random.value))
+                    InspectorAI.BeginVisits(Day);
                 onDayBegin.Invoke();
                 break;
             case CampaignState.RestaurantOpen:

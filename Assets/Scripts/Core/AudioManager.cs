@@ -25,6 +25,8 @@ public sealed class AudioManager : MonoBehaviour
     [SerializeField] private AudioClip alleyAmbience;
     [SerializeField] [Range(0f, 1f)] private float musicVolume = 0.4f;
 
+    public float AmbienceVolume => _ambientSource.volume;
+    internal AudioClip Cue(string key) => TryGetSound(key, out var entry) ? entry.clip : null;
     public float MusicVolume => musicVolume;
 
     private AudioLowPassFilter _ambienceFilter;
@@ -94,6 +96,7 @@ public sealed class AudioManager : MonoBehaviour
         _musicSource.volume = musicVolume;
 
         CreatePool();
+        if (gameObject.scene.name == "Morning") gameObject.AddComponent<KitchenScore>();
 
         foreach (SoundEntry entry in sfxList)
         {
@@ -328,6 +331,16 @@ public sealed class AudioManager : MonoBehaviour
         bool paused = ModalPause.IsPaused;
         if (_loopsPaused == paused) return;
         _loopsPaused = paused;
+        if (paused)
+        {
+            _musicSource.Pause();
+            _ambientSource.Pause();
+        }
+        else
+        {
+            _musicSource.UnPause();
+            _ambientSource.UnPause();
+        }
         for (int i = 0; i < _loops.Length; i++)
         {
             if (_loops[i] == null) continue;

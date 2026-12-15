@@ -27,7 +27,6 @@ public class CookingStation : MonoBehaviour, IInteractable
     [SerializeField] private Transform choppingKnife;
 
     private IngredientPortion _portion;
-    private bool _storyProcessing;
     private PlayerController _processor;
     private float _timer;
     private float _duration;
@@ -61,8 +60,6 @@ public class CookingStation : MonoBehaviour, IInteractable
     public bool IsReady => State == StationState.Ready;
     public float CookProgress => _duration > 0f ? Mathf.Clamp01(1f - _timer / _duration) : 0f;
 
-    private bool CanProcessStory => stationType == IngredientData.ProcessType.Boil
-        && StoryManager.Instance?.StoryBatchAvailable == true;
     private static bool IsDay => GameManager.Instance?.currentPhase == GamePhase.Day;
     private bool CanCollect => State is StationState.Ready or StationState.Overcooked
         || ProcessingMode == StationProcessingMode.Manual && CurrentIngredient != null;
@@ -82,17 +79,17 @@ public class CookingStation : MonoBehaviour, IInteractable
 
     public bool CanInteract(PlayerController player)
     {
-        if (!IsDay || _storyProcessing) return false;
+        if (!IsDay) return false;
         if (player.HeldPlate != null)
             return State == StationState.Ready && player.HeldPlate.Contents.Count < player.HeldPlate.maxIngredients;
         if (player.HeldIngredient != null) return CanPlace(player.HeldPortion);
-        return CanCollect || State == StationState.Empty && CanProcessStory;
+        return CanCollect;
     }
 
     public bool CanProcessManually(PlayerController player) => IsDay
         && ProcessingMode == StationProcessingMode.Manual
         && State is StationState.Loaded or StationState.Paused or StationState.Processing
-        && !_storyProcessing && player.HeldIngredient == null && player.HeldPlate == null;
+        && player.HeldIngredient == null && player.HeldPlate == null;
 
     public string ProcessPrompt(PlayerController player) =>
         $"Hold {(player.UsesGamepad ? "West" : "Space")} to chop · {Mathf.RoundToInt(CookProgress * 100f)}%";
@@ -103,7 +100,7 @@ public class CookingStation : MonoBehaviour, IInteractable
         if (State == StationState.Overcooked) return "E  Clear ruined food";
         if (IsReady) return $"E  Collect {CurrentIngredient.ingredientName}";
         if (CurrentIngredient != null) return $"E  Take back {CurrentIngredient.ingredientName}";
-        return CanProcessStory ? "E  Finish the unmarked batch" : "";
+        return "";
     }
 
     public void Interact(PlayerController player)
@@ -121,10 +118,7 @@ public class CookingStation : MonoBehaviour, IInteractable
         {
             if (player.TryReceiveIngredient(_portion)) ClearSlot();
         }
-        else if (CanProcessStory)
-        {
-            StartCoroutine(ProcessStory());
-        }
+
     }
 
     private bool CanPlace(IngredientPortion portion) => State == StationState.Empty && portion.definition != null
@@ -204,7 +198,7 @@ public class CookingStation : MonoBehaviour, IInteractable
             float worldScale = Mathf.Max(0.001f, Mathf.Abs(parent.lossyScale.y));
             _currentVisual.transform.localPosition = _visualRestPosition + Vector3.up * (_placementTime * 0.55f / worldScale);
         }
-        if (!IsDay || _storyProcessing || ProcessingMode != StationProcessingMode.Passive) return;
+        if (!IsDay || ProcessingMode != StationProcessingMode.Passive) return;
         if (IsCooking) AdvanceTimer(Time.deltaTime);
         else if (IsReady)
         {
@@ -243,6 +237,7 @@ public class CookingStation : MonoBehaviour, IInteractable
     private void Overcook()
     {
         _portion.ruined = true;
+        StoryManager.Instance?.SoilKitchen(8);
         State = StationState.Overcooked;
         progressBar?.SetColor(new Color(0.77f, 0.25f, 0.15f));
         if (!_ingredientHidden && _currentVisual != null)
@@ -262,30 +257,6 @@ public class CookingStation : MonoBehaviour, IInteractable
         BeginPassiveParticles(true);
     }
 
-    IEnumerator ProcessStory()
-    {
-        State = StationState.Processing;
-        _storyProcessing = true;
-        _duration = _timer = 6f;
-        PlayCookingAudio();
-        BeginPassiveParticles(false);
-        while (_timer > 0f)
-        {
-            _timer -= Time.deltaTime;
-            progressBar?.UpdateProgress(CookProgress);
-            yield return null;
-        }
-        if (StoryManager.Instance?.TryProcessStoryBatch(PlayerEconomy.Instance) == true)
-        {
-            AudioManager.Instance?.Play("cook_done");
-            NotificationManager.Instance?.ShowCustom("Unmarked batch added to your cupboard.", Color.yellow);
-        }
-        _storyProcessing = false;
-        State = StationState.Empty;
-        StopCookingFeedback();
-        progressBar?.UpdateProgress(0f);
-    }
-
     public void StoreRemainingIngredient()
     {
         if (CurrentIngredient != null && !_portion.ruined) PlayerEconomy.Instance?.AddIngredient(_portion);
@@ -295,7 +266,6 @@ public class CookingStation : MonoBehaviour, IInteractable
     public void ResetStation()
     {
         StopAllCoroutines();
-        _storyProcessing = false;
         ClearSlot();
     }
 
@@ -378,11 +348,6 @@ public class CookingStation : MonoBehaviour, IInteractable
     private void OnDisable()
     {
         StopAllCoroutines();
-        if (_storyProcessing)
-        {
-            _storyProcessing = false;
-            State = StationState.Empty;
-        }
         if (_processor != null) StopManualProcessing(_processor);
         StopCookingFeedback();
     }

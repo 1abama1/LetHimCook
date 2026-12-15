@@ -25,6 +25,40 @@ public class StoryManager : MonoBehaviour
     private TMP_Text _orderHud;
     private TMP_Text _contextHud;
     private TMP_Text _tutorialHud;
+    private TMP_Text _ledger;
+    private int _lastMinute = -1;
+    private float _ticketTime;
+    private float _nextLedgerUpdate;
+
+    static int ClockMinute(GameManager game)
+    {
+        var config = CampaignConfig.Active;
+        float now = game.phaseTimer;
+        if (game.State == CampaignState.NightScavenging)
+            return (1380 + Mathf.FloorToInt(240 * (1 - now / config.NightDuration))) % 1440;
+        if (game.State == CampaignState.MorningPreparation)
+            return 480 + Mathf.FloorToInt(210 * (1 - now / config.PreparationDuration));
+        float service = 1 - now / config.DayDuration;
+        int closing = game.Day == config.TotalDays ? 1200 : 1320;
+        return service < 0.5f ? 690 + Mathf.FloorToInt(420 * service)
+            : 1080 + Mathf.FloorToInt((closing - 1080) * (service - 0.5f) * 2);
+    }
+
+    void UpdateLedger(GameManager game)
+    {
+        if (Time.time < _nextLedgerUpdate) return;
+        _nextLedgerUpdate = Time.time + 0.25f;
+        int minute = ClockMinute(game);
+        if (minute != _lastMinute && minute % 180 == 0 && _lastMinute >= 0) AudioManager.Instance?.Play("till");
+        _lastMinute = minute;
+        var inspector = InspectorAI.Current;
+        string status = inspector != null && inspector.Present
+            ? $"CORBO  {inspector.SecondsLeft}s   /   Suspicion {inspector.SuspicionPercent:P0}"
+            : game.Freezer != null && game.Freezer.Inside ? $"FREEZER   /   {BatchesRemaining} sealed"
+            : game.State == CampaignState.MorningPreparation && StoryBatchAvailable ? "PREP   /   FREDDO is open"
+            : game.State == CampaignState.NightScavenging ? "ALLEY" : game.State == CampaignState.MorningPreparation ? "PREP" : "SERVICE";
+        _ledger.text = $"{minute/60:00}:{minute%60:00}   {status}   /   Hygiene {Hygiene}   /   Dread {Paranoia:F0}";
+    }
     private PlayerController _player;
     private ClientSpawner _clients;
     private ClientNPC _lastCustomer;
@@ -54,7 +88,7 @@ public class StoryManager : MonoBehaviour
     public int SatisfactionTotal { get; private set; }
     public float Paranoia { get; private set; }
     public bool AlleyIncidentOccurred => HasFlag("alley_death");
-    public bool StoryBatchAvailable => HasFlag("grinder_choice") && !HasFlag("batch_processed");
+    public bool StoryBatchAvailable => HasFlag("grinder_choice") && BatchesRemaining > 0;
     public bool TutorialActive => CurrentDay == 1 && !_tutorialSkipped;
     public bool HasTakenPlate { get; private set; }
     public bool HasFlag(string flag) => _flags.Contains(flag);
@@ -102,17 +136,27 @@ public class StoryManager : MonoBehaviour
         var game = GameManager.Instance;
         bool visible = game.IsWorldAvailable && !ModalPause.IsPaused;
         _contextHud.transform.parent.gameObject.SetActive(visible);
+        _ledger.transform.parent.gameObject.SetActive(visible);
+        if (visible) UpdateLedger(game);
         bool showTutorial = visible && TutorialActive;
         _tutorialHud.transform.parent.gameObject.SetActive(showTutorial);
         var customer = visible ? _clients?.WindowCustomer : null;
         if (!ReferenceEquals(customer, _lastCustomer))
         {
+            _ticketTime = Time.time;
             _lastCustomer = customer;
             _orderHud.transform.parent.gameObject.SetActive(customer != null);
             if (customer != null) _orderHud.text = $"ORDER  {customer.WantedRecipe.recipeName}";
         }
         if (!visible) return;
 
+        if (customer != null)
+        {
+            var ticket = _orderHud.transform.parent;
+            float ease = Mathf.SmoothStep(0, 1, (Time.time - _ticketTime) * 5);
+            ticket.localScale = new Vector3(1, 0.8f + 0.2f * ease, 1);
+            _orderHud.color = customer.PatiencePercent < 0.22f ? new Color(1f,0.54f,0.41f) : new Color(1f,0.83f,0.55f);
+        }
         int stamina = Mathf.RoundToInt(_player.Stamina * 100f);
         IngredientData ingredient = _player.HeldIngredient;
         int plateCount = _player.HeldPlate != null ? _player.HeldPlate.Contents.Count : -1;
@@ -184,22 +228,45 @@ public class StoryManager : MonoBehaviour
         }
         _dailyOrders++;
         _dailySatisfaction += satisfaction;
-        if (sick) _flags.Add("customer_sick");
+        if (sick)
+        {
+            SicknessCount++;
+            SoilKitchen(15);
+            _flags.Add("customer_sick");
+        }
+        else if (!unsafeFood) SoilKitchen(-3);
         AddParanoia(sick ? 12f : unsafeFood ? 5f : 0f);
     }
 
     public void AddParanoia(float amount) => Paranoia = Mathf.Clamp(Paranoia + amount, 0f, 100f);
 
-    public bool TryProcessStoryBatch(PlayerEconomy economy)
+    public int BatchesRemaining { get; private set; }
+    public int SicknessCount { get; private set; }
+    public int Hygiene { get; private set; } = 100;
+    public void SoilKitchen(int amount) => Hygiene = Mathf.Clamp(Hygiene - amount, 0, 100);
+    public void RecordReserveSale()
     {
-        if (!StoryBatchAvailable || economy == null || CampaignConfig.Active.StoryIngredient == null) return false;
-        _flags.Add("batch_processed");
-        var portion = new IngredientPortion(CampaignConfig.Active.StoryIngredient, IngredientSource.Story)
+        _flags.Add("reserve_served");
+        AddParanoia(6);
+        SoilKitchen(7);
+    }
+
+    internal bool FinishGrinding()
+    {
+        var game = GameManager.Instance;
+        var config = CampaignConfig.Active;
+        if (!StoryBatchAvailable || game.State != CampaignState.MorningPreparation || !game.IsWorldAvailable
+            || ModalPause.IsPaused || config.StoryIngredient == null || PlayerEconomy.Instance == null) return false;
+        BatchesRemaining--;
+        if (!PlayerEconomy.Instance.TryStore(new IngredientPortion(config.StoryIngredient, IngredientSource.Story)))
         {
-            processed = IngredientData.ProcessType.Fry
-        };
-        economy.AddIngredient(portion);
-        AddParanoia(25f);
+            BatchesRemaining++;
+            return false;
+        }
+        _flags.Add("batch_processed");
+        AddParanoia(15f);
+        SoilKitchen(16);
+        game.phaseTimer = Mathf.Max(0, game.phaseTimer - config.PreparationDuration * config.PrepPenalty);
         return true;
     }
 
@@ -212,6 +279,26 @@ public class StoryManager : MonoBehaviour
         string body = HasFlag(story.alternateOnFlag) && !string.IsNullOrWhiteSpace(story.alternateBody)
             ? story.alternateBody : story.body;
         body = body.Replace("{debt}", totalDebt.ToString("N0", CultureInfo.InvariantCulture));
+        if (day == 3 || day == 6)
+        {
+            int paid = PlayerEconomy.Instance.PayHousehold(day);
+            body += $"\n\nGroceries  -${paid} of ${CampaignConfig.Active.GroceryAllowance}";
+            if (paid < CampaignConfig.Active.GroceryAllowance)
+            {
+                body += "   /   Felicia puts the rest on credit.";
+                AddParanoia(5f);
+            }
+        }
+        if (day == 6)
+        {
+            bool clean = Hygiene >= 70;
+            _flags.Add(clean ? "family_clean" : "family_concerned");
+            body += clean ? "\nFelicia tastes the sauce. \u201cLike Sundays again.\u201d"
+                : "\nBeatrice wrinkles her nose. \u201cIt smells like pennies.\u201d Felicia puts the spoon down.";
+            if (!clean) AddParanoia(6);
+        }
+        if (day > 1 && PlayerEconomy.Instance.Money < (day - 1) * totalDebt / totalDays) AddParanoia(2);
+        if (day > 1) SoilKitchen(-8);
         string tutorial = day == 1
             ? "\n\nWASD move / Shift sprint / Ctrl crouch / E interact\nF hide / G light / Tab inventory / R recipes / B market / Esc pause"
             : "";
@@ -228,6 +315,7 @@ public class StoryManager : MonoBehaviour
 
         yield return ShowNotice(story.morningTitle, story.morningBody);
         _flags.Add(story.morningEventId);
+        if (story.morningEventId == "grinder_choice") BatchesRemaining = 4;
     }
 
     public IEnumerator ShowDaySummary()
@@ -288,6 +376,7 @@ public class StoryManager : MonoBehaviour
         _confirmed = false;
         _title.text = title;
         _body.text = body;
+        _body.maxVisibleCharacters = 0;
         _continue.GetComponentInChildren<TMP_Text>().text = primary;
         _alternate.gameObject.SetActive(alternate != null);
         if (alternate != null) _alternate.GetComponentInChildren<TMP_Text>().text = alternate;
@@ -295,9 +384,23 @@ public class StoryManager : MonoBehaviour
         _alternate.onClick.RemoveAllListeners();
         _continue.onClick.AddListener(() => { _pay = true; _confirmed = true; });
         _alternate.onClick.AddListener(() => { onAlternate?.Invoke(); _confirmed = true; });
+        AudioManager.Instance?.Play("ui_open");
         _canvas.gameObject.SetActive(true);
         EventSystem.current?.SetSelectedGameObject(_continue.gameObject);
-        while (!_confirmed) yield return null;
+        float elapsed = 0;
+        int clicks = 0;
+        while (!_confirmed)
+        {
+            elapsed += Time.unscaledDeltaTime;
+            _body.maxVisibleCharacters = Mathf.CeilToInt(elapsed * 95);
+            if (clicks < 6 && elapsed > clicks * 0.14f && _body.maxVisibleCharacters < body.Length)
+            {
+                clicks++;
+                AudioManager.Instance?.Play("ingredient_pickup");
+            }
+            yield return null;
+        }
+        AudioManager.Instance?.Play("ui_confirm");
         _canvas.gameObject.SetActive(false);
     }
 
@@ -313,7 +416,8 @@ public class StoryManager : MonoBehaviour
     {
         _hudCanvas = MakeCanvas("Debt HUD", 20, false);
         _debtHud = HudLabel("Debt", 25f, new Vector2(0.5f, 1f), new Vector2(650f, 42f), new Vector2(0f, -29f));
-        _orderHud = HudLabel("Window order", 26f, new Vector2(0.5f, 1f), new Vector2(365f, 46f), new Vector2(0f, -80f));
+        _ledger = HudLabel("Ledger clock", 20f, new Vector2(0.5f, 1f), new Vector2(820f, 34f), new Vector2(0f, -70f));
+        _orderHud = HudLabel("Window order", 26f, new Vector2(0.5f, 1f), new Vector2(430f, 46f), new Vector2(0f, -115f));
         _orderHud.color = new Color(1f, 0.83f, 0.55f);
         _orderHud.transform.parent.gameObject.SetActive(false);
         _contextHud = HudLabel("Interaction and stamina", 26f, new Vector2(0.5f, 0f), new Vector2(680f, 72f), new Vector2(0f, 48f));
@@ -327,7 +431,7 @@ public class StoryManager : MonoBehaviour
         scrim.anchorMax = Vector2.one;
         scrim.anchorMin = Vector2.zero;
         scrim.offsetMin = scrim.offsetMax = Vector2.zero;
-        background.GetComponent<Image>().color = new Color(0.035f, 0.045f, 0.035f, 0.99f);
+        background.GetComponent<Image>().color = new Color(0.067f, 0.078f, 0.024f, 0.78f);
 
         _title = AddLabel(scrim, "Title", 60f);
         _title.color = new Color(0.86f, 0.72f, 0.51f);
@@ -351,6 +455,9 @@ public class StoryManager : MonoBehaviour
         image.color = new Color(0.025f, 0.033f, 0.025f, 0.80f);
         SetRect(image.rectTransform, anchor, size, position);
         var label = AddLabel(go.transform, "Label", fontSize);
+        label.enableAutoSizing = true;
+        label.fontSizeMin = 16;
+        label.fontSizeMax = fontSize;
         label.rectTransform.anchorMin = Vector2.zero;
         label.rectTransform.anchorMax = Vector2.one;
         label.rectTransform.offsetMin = new Vector2(10f, 0f);

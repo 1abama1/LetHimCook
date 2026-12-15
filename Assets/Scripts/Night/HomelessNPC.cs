@@ -23,7 +23,7 @@ public class HomelessNPC : MonoBehaviour, IInteractable
 
     [Header("Trading")]
     [SerializeField] private NightMerchantStock merchantStock;
-    [SerializeField] private string merchantName = "Man in the alley";
+    [SerializeField] private string merchantName = "Vincenzo";
     [Range(0f, 1f)] public float stealDetectionChance = 0.4f;
     public HomelessState state = HomelessState.Idle;
 
@@ -94,7 +94,7 @@ public class HomelessNPC : MonoBehaviour, IInteractable
         && state is not (HomelessState.Dead or HomelessState.Trading);
 
     public string Prompt(PlayerController player) => player.IsSneaking && !_baseLootClaimed && state != HomelessState.Alert
-        ? "E  Try to take his bag" : !_met ? "E  Talk to the stranger" : "E  Ask to trade";
+        ? "E  Try to take his bag" : !_met ? "E  Talk to Vincenzo" : "E  Ask to trade";
 
     public void Interact(PlayerController player)
     {

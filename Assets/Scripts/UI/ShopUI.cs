@@ -189,7 +189,7 @@ public class ShopUI : MonoBehaviour
         if (!_isShopping || economy == null || ingredient == null || !_purchasableIngredients.Contains(ingredient))
             return;
 
-        int unitPrice = economy.freshIngredientCostPerUnit;
+        int unitPrice = ingredient.MarketPrice;
         long total = (long)_quantity * unitPrice;
         if (!economy.BuyIngredient(ingredient, _quantity, unitPrice))
         {
@@ -243,7 +243,7 @@ public class ShopUI : MonoBehaviour
         _sellLabel.text = junkCount > 0 ? $"Sell all  +${salvageValue}" : "Sell all";
 
         RefreshStock((IReadOnlyList<IngredientStack>)economy.inventory ?? Array.Empty<IngredientStack>());
-        RefreshMarket(economy.Money, economy.freshIngredientCostPerUnit);
+        RefreshMarket(economy.Money);
     }
 
     private void RefreshStock(IReadOnlyList<IngredientStack> inventory)
@@ -284,14 +284,15 @@ public class ShopUI : MonoBehaviour
         _emptyStockLabel.gameObject.SetActive(rowIndex == 0);
     }
 
-    private void RefreshMarket(int cash, int unitPrice)
+    private void RefreshMarket(int cash)
     {
-        long cost = (long)_quantity * unitPrice;
         for (int i = 0; i < _purchasableIngredients.Count; i++)
         {
             if (i == _marketCards.Count) _marketCards.Add(CreateMarketCard());
             var view = _marketCards[i];
             var ingredient = _purchasableIngredients[i];
+            int unitPrice = ingredient.MarketPrice;
+            long cost = (long)_quantity * unitPrice;
             _usableByName.TryGetValue(ingredient.ingredientName, out long inStock);
             bool canAfford = cash >= cost;
             view.ingredient = ingredient;

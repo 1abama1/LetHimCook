@@ -43,7 +43,10 @@ public class CampaignConfig : ScriptableObject
     [Min(1)] public int ArrestFine = 35;
     [Min(1)] public int JunkSalePrice = 8;
     [Min(1)] public int IngredientUnitPrice = 9;
-    [Min(0)] public int OperatingExpense = 6;
+    [Min(0)] public int GroceryAllowance = 40;
+    [Min(1)] public float GrindSeconds = 4.5f;
+    [Range(0, 0.5f)] public float PrepPenalty = 0.1f;
+    [Min(0)] public int OperatingExpense = 18;
     [Range(0f, 100f)] public float StartingReputation = 50f;
     [Range(0f, 100f)] public float StartingParanoia;
     [Min(0)] public int StarterStockPerIngredient = 2;

@@ -12,7 +12,7 @@ public class InspectorAI : MonoBehaviour, IInteractable
     public float suspicionDecayRate = 3f;
     public float suspicionMax = 100f;
     public int fineAmount = 65;
-    public int bribeAmount = 40;
+    public int bribeAmount = 50;
 
     public UnityEvent onInspectorWatching = new();
     public UnityEvent<float> onSuspicionChanged = new();
@@ -83,6 +83,10 @@ public class InspectorAI : MonoBehaviour, IInteractable
         root.SetActive(false);
     }
 
+    public int SecondsLeft => Mathf.CeilToInt(_remaining);
+    public static bool ShouldVisit(int day, int sick, float roll) =>
+        day == 5 || ((day == 4 || day == 6) && sick > 3 && roll < 0.75f);
+
     public static void BeginVisits(int day)
     {
         if (_current == null) return;
@@ -106,6 +110,12 @@ public class InspectorAI : MonoBehaviour, IInteractable
         transform.position = _arrival;
         gameObject.SetActive(true);
         ResetSuspicion();
+        var story = StoryManager.Instance;
+        if (story != null)
+        {
+            AddSuspicion(Mathf.Min(55f, (100 - story.Hygiene) * 0.55f + story.SicknessCount * 4f));
+            story.AddParanoia(3f);
+        }
         onInspectorWatching.Invoke();
         NotificationManager.Instance?.ShowCustom($"Corbo is inspecting. Fine ${fineAmount} / Bribe ${bribeAmount}", Color.yellow);
     }
@@ -114,7 +124,12 @@ public class InspectorAI : MonoBehaviour, IInteractable
     {
         if (!Present || ModalPause.IsPaused) return;
         _remaining -= Time.deltaTime;
-        if (_remaining <= 0f) { Depart(); return; }
+        if (_remaining <= 0f)
+        {
+            NotificationManager.Instance?.ShowCustom("Corbo signs the inspection sheet.", Color.white);
+            Depart();
+            return;
+        }
 
         if (waypoints?.Length > 0 && _state == State.Inspecting)
         {
@@ -146,6 +161,10 @@ public class InspectorAI : MonoBehaviour, IInteractable
                 observed = true;
         int wanted = GameManager.Instance?.WantedLevel ?? 1;
         float scrutiny = 1f + 0.08f * (wanted - 1);
+        // Uncollected burnt food is a heat violation regardless of provenance.
+        bool overheated = System.Array.Exists(_stations, s => s != null && s.State == StationState.Overcooked);
+        bool filthy = StoryManager.Instance != null && StoryManager.Instance.Hygiene < 45;
+        if (overheated || filthy) { AddSuspicion((overheated ? 12 : 6) * scrutiny * Time.deltaTime); return; }
         AddSuspicion((observed ? 24f * scrutiny : -suspicionDecayRate) * Time.deltaTime);
     }
 
@@ -162,11 +181,13 @@ public class InspectorAI : MonoBehaviour, IInteractable
 
     public void AddSuspicion(float amount)
     {
+        if (!Present) return;
         float next = Mathf.Clamp(suspicion + amount, 0f, suspicionMax);
         if (Mathf.Approximately(next, suspicion)) return;
         suspicion = next;
         onSuspicionChanged.Invoke(suspicion);
         if (suspicion < suspicionMax) return;
+        StoryManager.Instance?.AddParanoia(8);
         onFineIssued.Invoke();
         AudioManager.Instance?.Play("inspector_fine");
         GameManager.Instance?.TriggerInspectorFine(fineAmount);
@@ -200,7 +221,7 @@ public class InspectorAI : MonoBehaviour, IInteractable
         }
         onBribeTaken.Invoke();
         AudioManager.Instance?.Play("bribe");
-        NotificationManager.Instance?.ShowCustom("Corbo accepts the envelope.", Color.white);
+        NotificationManager.Instance?.ShowCustom("Corbo takes the Taurasi and cash. The freezer stays locked.", Color.white);
         Depart();
         return true;
     }

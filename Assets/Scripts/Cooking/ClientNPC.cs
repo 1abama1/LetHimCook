@@ -203,7 +203,9 @@ public class ClientNPC : MonoBehaviour
         {
             StoryManager.ApplyFont(tmp);
             tmp.text      = wantedRecipe != null ? wantedRecipe.recipeName : "?";
-            tmp.fontSize  = 10f;
+            tmp.enableAutoSizing = true;
+            tmp.fontSizeMin = 6f;
+            tmp.fontSizeMax = 10f;
             tmp.alignment = TextAlignmentOptions.Center;
             tmp.color     = new Color(0.2f, 0.1f, 0f);
         }
@@ -393,7 +395,8 @@ public class ClientNPC : MonoBehaviour
         _patienceSliderGO?.SetActive(false);
         if (!sick && !unsafeFood)
         {
-            _orderBubbleGO?.SetActive(false);
+            var thanks = _orderBubbleGO?.GetComponentInChildren<TMP_Text>();
+            if (thanks != null) thanks.text = "Grazie!";
             AudioManager.Instance?.Play("order_success");
         }
         else

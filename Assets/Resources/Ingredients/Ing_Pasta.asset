@@ -1,0 +1,35 @@
+%YAML 1.1
+%TAG !u! tag:unity3d.com,2011:
+--- !u!114 &11400000
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 0}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: adbeb561656d5d7429cccfd2bc55dd66, type: 3}
+  m_Name: Ing_Pasta
+  m_EditorClassIdentifier: Assembly-CSharp::IngredientData
+  ingredientName: Pasta
+  sprite: {fileID: 0}
+  initialContamination: 0
+  dailyFreshnessLoss: 8
+  rotLevel: 15
+  cookedVersion: {fileID: 0}
+  requiredProcess: 3
+  processingSeconds: 3
+  overcookGraceSeconds: 0
+  marketPrice: 8
+  baseValue: 6
+  tintColor: {r: 1, g: 1, b: 1, a: 1}
+  rotParticlePrefab: {fileID: 0}
+  modelPrefab: {fileID: 5259963365690432047, guid: 28a4ce5a9e68ff04f986913beea28d19, type: 3}
+  countertopOffset: {x: 0, y: 0, z: 0}
+  countertopRotation: {x: 0, y: 0, z: 0}
+  plateOffset: {x: 0, y: 0, z: 0}
+  plateRotation: {x: 0, y: 0, z: 0}
+  playerHoldOffset: {x: 0, y: 0, z: 0}
+  playerHoldRotation: {x: 0, y: 0, z: 0}
+  visualScale: 1

@@ -18,6 +18,7 @@ MonoBehaviour:
   dailyFreshnessLoss: 0
   cookedVersion: {fileID: 0}
   requiredProcess: 0
+  marketPrice: 10
   baseValue: 5
   tintColor: {r: 1, g: 1, b: 1, a: 1}
   rotParticlePrefab: {fileID: 0}

@@ -136,7 +136,7 @@ public sealed class MainMenuSettingsPanel : MonoBehaviour
             });
         }
 
-        CreateText("Controls", card, "WASD move / Shift sprint / Ctrl crouch / E use / F hide / G light\nTab inventory / R recipes / B market / Esc pause",
+        CreateText("Controls", card, "WASD move / Shift sprint / Ctrl crouch / E use / F hide / G light\nHold Space to chop / Tab stock / R recipes / B market / Esc pause",
             13f, MutedTextColor, TextAlignmentOptions.Center, new Vector2(560f, 55f), new Vector2(0f, -363f));
 
         BackButton = CreateButton(card, "BackButton", "BACK", new Vector2(220f, 46f), new Vector2(-150f, -427f), TextAlignmentOptions.MidlineLeft);
@@ -145,7 +145,7 @@ public sealed class MainMenuSettingsPanel : MonoBehaviour
         TMP_Text hint = CreateText(
             "Hint",
             card,
-            "ESC  BACK",
+            "RBS Lite  /  1ABAMA1\nUz0r0  /  BobbikMan",
             12f,
             MutedTextColor,
             TextAlignmentOptions.MidlineRight,

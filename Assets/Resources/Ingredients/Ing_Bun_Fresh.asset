@@ -17,6 +17,7 @@ MonoBehaviour:
   rotLevel: 5
   cookedVersion: {fileID: 0}
   requiredProcess: 0
+  marketPrice: 7
   baseValue: 8
   tintColor: {r: 0.9568628, g: 0.6431373, b: 0.3764706, a: 1}
   rotParticlePrefab: {fileID: 0}
