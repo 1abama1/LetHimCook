@@ -236,4 +236,102 @@ public class DemoRulesTests
             Object.DestroyImmediate(b);
         }
     }
+
+    [TestCase(60f, 1f, false)]
+    [TestCase(60.1f, 1f, true)]
+    [TestCase(100f, 0f, false)]
+    public void ApparitionRequiresBothGuiltAndEnabledEffects(float guilt, float intensity, bool expected)
+    {
+        Assert.That(Game("ParanoiaPresentation").GetMethod("CanManifest").Invoke(null, new object[] { guilt, intensity }), Is.EqualTo(expected));
+    }
+
+    [TestCase(3, 9, 0f, false)]
+    [TestCase(4, 3, 0f, false)]
+    [TestCase(4, 4, 0.5f, true)]
+    [TestCase(5, 0, 1f, true)]
+    [TestCase(6, 5, 0.9f, false)]
+    [TestCase(7, 9, 0f, false)]
+    public void CorboSchedule(int day, int sick, float roll, bool expected)
+    {
+        Assert.That(Game("InspectorAI").GetMethod("ShouldVisit").Invoke(null, new object[] { day, sick, roll }), Is.EqualTo(expected));
+    }
+
+    [Test]
+    public void GroceryMoneyIsCappedAndCannotBeCollectedTwice()
+    {
+        var root = new GameObject("Household");
+        try
+        {
+            var wallet = root.AddComponent(Game("PlayerEconomy"));
+            Call(wallet, "Awake");
+            Assert.That(Call(wallet,"PayHousehold", 2), Is.Zero);
+            Assert.That(Call(wallet,"PayHousehold", 3), Is.EqualTo(40));
+            Assert.That(Call(wallet,"PayHousehold", 3), Is.Zero);
+            Call(wallet, "SpendMoney", 55);
+            Assert.That(Call(wallet,"PayHousehold", 6), Is.EqualTo(5));
+            Assert.That(Money(wallet), Is.Zero);
+        }
+        finally { Object.DestroyImmediate(root); }
+    }
+
+    [Test]
+    public void ReserveRaguRequiresHeatAndPreservesSourceRisk()
+    {
+        object Stock(string path) => Resources.Load(path, Game("IngredientData"));
+        var recipe = AssetDatabase.LoadAssetAtPath("Assets/Recipes/Recipe_Ragu.asset", Game("RecipeData"));
+        var pasta = Portion(Stock("Ingredients/Ing_Pasta"), 3);
+        var sauce = Portion(Stock("Ingredients/Ing_Passata"), 3);
+        var reserve = Stock("Campaign/SealedBatch");
+        var match = Game("RecipeManager").GetMethod("Matches");
+        Assert.That(match.Invoke(null, new object[] { recipe, Contents(pasta,sauce,Portion(reserve,0,3)) }), Is.False);
+        var cooked = Contents(pasta,sauce,Portion(reserve,2,3));
+        Assert.That(match.Invoke(null, new object[] { recipe, cooked }), Is.True);
+        var result = Game("RecipeManager").GetMethod("Evaluate").Invoke(null,new object[] { recipe,cooked });
+        Assert.That(result.GetType().GetField("SicknessRisk").GetValue(result),Is.EqualTo(0.2f).Within(0.001f));
+        Assert.That(result.GetType().GetField("Unsafe").GetValue(result),Is.True);
+    }
+    [Test]
+    public void InventoryRejectsInvalidPortionsAndOverflowWithoutLosingStock()
+    {
+        var host = new GameObject("Storage");
+        var food = (Object)Ingredient("Pasta");
+        try
+        {
+            var wallet = host.AddComponent(Game("PlayerEconomy"));
+            var portion = Portion(food);
+            Assert.That(Call(wallet, "TryStore", Activator.CreateInstance(Game("IngredientPortion"))), Is.False);
+            Assert.That(Call(wallet, "TryStore", portion), Is.True);
+            var inventory = (IList)Game("PlayerEconomy").GetField("inventory").GetValue(wallet);
+            var stack = inventory[inventory.Count - 1];
+            var amount = stack.GetType().GetField("amount");
+            amount.SetValue(stack, int.MaxValue);
+            Assert.That(Call(wallet, "TryStore", portion), Is.False);
+            Assert.That(amount.GetValue(stack), Is.EqualTo(int.MaxValue));
+            portion.GetType().GetField("ruined").SetValue(portion, true);
+            int count = inventory.Count;
+            Assert.That(Call(wallet, "TryStore", portion), Is.False);
+            Assert.That(inventory.Count, Is.EqualTo(count));
+        }
+        finally
+        {
+            Object.DestroyImmediate(host);
+            Object.DestroyImmediate(food);
+        }
+    }
+
+    [TestCase(49, false)]
+    [TestCase(50, true)]
+    [TestCase(51, true)]
+    public void BribeRequiresTheWholeAmount(int balance, bool paid)
+    {
+        var host = new GameObject("Wallet");
+        try
+        {
+            var wallet = host.AddComponent(Game("PlayerEconomy"));
+            Game("PlayerEconomy").GetField("_money", BindingFlags.NonPublic | BindingFlags.Instance).SetValue(wallet, balance);
+            Assert.That(Call(wallet, "ApplyBribeCost", 50), Is.EqualTo(paid));
+            Assert.That(Money(wallet), Is.EqualTo(paid ? balance - 50 : balance));
+        }
+        finally { Object.DestroyImmediate(host); }
+    }
 }

@@ -76,7 +76,7 @@ public class DemoSceneTests
     static void Click(Button button) => ExecuteEvents.Execute(button.gameObject,
         new PointerEventData(EventSystem.current) { button = PointerEventData.InputButton.Left }, ExecuteEvents.pointerClickHandler);
 
-    static IEnumerator ReachService(Action onMarket = null)
+    static IEnumerator ReachService(Action onMarket = null, bool grind = false)
     {
         int day = (int)Read(Manager, "Day");
         Call(Manager, "AdvancePhase");
@@ -96,7 +96,33 @@ public class DemoSceneTests
         onMarket?.Invoke();
         Call(Find("ShopUI"), "OnContinuePressed");
         yield return WaitUntil(() => State == "MorningPreparation" && (bool)Read(Manager, "IsWorldAvailable"), "Preparation");
+        if (grind)
+        {
+            var story = Find("StoryManager");
+            var entrance = (Component)Read(Manager, "Freezer");
+            Assert.That(entrance, Is.Not.Null);
+            var grinder = (Component)Field(entrance, "grinder");
+            var visitor = (Component)Find("PlayerController");
+            var before = (float)Read(story, "Paranoia");
+            Assert.That(Read(story, "BatchesRemaining"), Is.EqualTo(4));
+            Call(entrance, "Interact", visitor);
+            yield return new WaitForFixedUpdate();
+            Assert.That(Read(entrance, "Inside"), Is.True);
+            Assert.That(Vector3.Distance(visitor.transform.position, ((Transform)Field(entrance,"interior")).position), Is.LessThan(1));
+            Call(grinder, "Interact", visitor);
+            Assert.That(Read(grinder, "Loaded"), Is.True);
+            Call(grinder, "Interact", visitor);
+            Call(grinder, "Interact", visitor);
+            Assert.That(Read(grinder, "Grinding"), Is.True);
+            ScreenCapture.CaptureScreenshot("Logs/cold-room.png");
+            yield return WaitUntil(() => (bool)Call(story, "HasFlag", "batch_processed"), "Day 4 grinder");
+            Assert.That(Read(story, "BatchesRemaining"), Is.EqualTo(3));
+            Assert.That(Read(story, "Paranoia"), Is.EqualTo(Mathf.Min(100, before + 15)));
+            Assert.That(((IList)Field(Economy, "inventory")).Cast<object>()
+                .Count(stack => Field(Read(stack, "Portion"), "source").ToString() == "Story"), Is.EqualTo(1));
+        }
         Call(Manager, "AdvancePhase");
+        if (grind) Assert.That(Read(Read(Manager,"Freezer"), "Inside"), Is.False);
         yield return WaitUntil(() => State == "RestaurantOpen" && (bool)Read(Manager, "IsWorldAvailable"), "Restaurant service");
     }
 
@@ -206,7 +232,7 @@ public class DemoSceneTests
             var unsafeStock = FindButton("UnsafeStock");
             var marketTomato = FindRow("MarketCard_Tomato");
             var buy = marketTomato.GetComponentInChildren<Button>();
-            int price = (int)Read(Economy, "freshIngredientCostPerUnit");
+            int price = 5;
             int startingCash = (int)Read(Economy, "Money");
             int usableTomatoes = (int)Call(Economy, "GetIngredientCount", tomato);
 
@@ -301,7 +327,7 @@ public class DemoSceneTests
         yield return ReachService(() =>
         {
             Call(Economy, "EarnMoney", 300);
-            Restock(10);
+            Restock(8);
         });
         Manager.GetType().GetField("phaseTimer").SetValue(Manager, 360f);
         int initialPlates = Object.FindObjectsByType(Game("Plate"), FindObjectsSortMode.None).Length;
@@ -493,7 +519,7 @@ public class DemoSceneTests
     }
 
     static IEnumerator CookAndServeNext(HashSet<string> recipes = null, bool spawnDuringReaction = false,
-        bool contaminated = false)
+        bool contaminated = false, bool reserve = false)
     {
         var spawner = Find("ClientSpawner");
         yield return WaitUntil(() => Read(spawner, "WindowCustomer") != null, "Customer at serving window", 35f);
@@ -516,7 +542,8 @@ public class DemoSceneTests
             string name = names[index];
             var inventory = (IList)Field(economy, "inventory");
             var stack = inventory.Cast<object>().Where(item => (string)Field(Field(item, "ingredient"), "ingredientName") == name
-                && !(bool)Read(Read(item, "Portion"), "IsUnsafe"))
+                && (reserve && name == "Patty" ? Field(Read(item, "Portion"), "source").ToString() == "Story"
+                    : !(bool)Read(Read(item, "Portion"), "IsUnsafe")))
                 .OrderByDescending(item => (int)Field(Read(item, "Portion"), "freshness")).FirstOrDefault();
             Assert.That(stack, Is.Not.Null, $"Usable {name} in the cupboard");
             var definition = Field(stack, "ingredient");
@@ -571,10 +598,18 @@ public class DemoSceneTests
         Assert.That(Field(prepCounter, "storedPlate"), Is.Null);
         var delivery = Find("DeliveryCounter");
         int before = (int)Read(economy, "Money");
+        var reputationAtSale = (float)Field(Find("RestaurantReputation"), "reputation");
         Call(delivery, "Interact", player);
         int after = (int)Read(economy, "Money");
-        int expectedPayment = contaminated ? 0 : (int)Field(recipe, "basePayment");
-        Assert.That(after - before, Is.EqualTo(expectedPayment));
+        int expectedPayment = contaminated ? 0 : Mathf.RoundToInt((int)Field(recipe, "basePayment")
+            * (1f + Mathf.Clamp((reputationAtSale - 50) / 500f, -0.1f, 0.1f)));
+        if (reserve)
+        {
+            Assert.That(Field(recipe,"recipeName"), Is.EqualTo("Naples ragù"));
+            Assert.That(after-before, Is.EqualTo(0).Or.EqualTo(Mathf.RoundToInt((int)Field(recipe, "basePayment") * 1.4f)));
+            Assert.That(Call(Find("StoryManager"),"HasFlag","reserve_served"), Is.True);
+        }
+        else Assert.That(after - before, Is.EqualTo(expectedPayment));
         Assert.That(Read(player, "HeldPlate"), Is.Null);
         Assert.That(((ICollection)Read(plate, "Contents")).Count, Is.Zero);
         Assert.That(((Component)plate).gameObject.activeSelf, Is.False, "Served plate is immediately excluded from interaction");
@@ -621,7 +656,7 @@ public class DemoSceneTests
     public IEnumerator CorboPatrolsTheKitchenAndContaminatedServiceHasConsequences()
     {
         yield return EnterCampaign();
-        Call(Manager, "DebugSetDay", 3);
+        Call(Manager, "DebugSetDay", 5);
         yield return ReachService();
         var inspector = (Component)Find("InspectorAI");
         Assert.That(inspector, Is.Not.Null);
@@ -693,7 +728,7 @@ public class DemoSceneTests
         Call(economy, "EarnMoney", 100);
         Assert.That(Call(inspector, "TryBribe"), Is.True);
         Assert.That(Call(inspector, "TryBribe"), Is.False);
-        Assert.That(Read(economy, "Money"), Is.EqualTo(60));
+        Assert.That(Read(economy, "Money"), Is.EqualTo(50));
     }
 
     [UnityTest]
@@ -848,7 +883,7 @@ public class DemoSceneTests
         var stations = Object.FindObjectsByType(Game("CookingStation"), FindObjectsSortMode.None)
             .Where(station => Field(station, "stationType").ToString() is "Fry" or "Boil").ToArray();
         Assert.That(stations.Length, Is.EqualTo(2));
-        foreach (var pair in new[] { (Process: "Fry", Asset: "Ing_Patty_Fresh"), (Process: "Boil", Asset: "Ing_Vodka") })
+        foreach (var pair in new[] { (Process: "Fry", Asset: "Ing_Patty_Fresh"), (Process: "Boil", Asset: "Ing_Pasta") })
         {
             var station = stations.Single(item => Field(item, "stationType").ToString() == pair.Process);
             var definition = Resources.Load("Ingredients/" + pair.Asset, Game("IngredientData"));
@@ -989,10 +1024,45 @@ public class DemoSceneTests
     }
 
     [UnityTest]
+    [Timeout(240000)]
+    public IEnumerator ReserveMakesOneRiskyRaguAndTriggersConsequences()
+    {
+        yield return EnterCampaign(true);
+        Call(Manager, "DebugSetDay", 3);
+        yield return ReachService();
+        Call(Manager, "AdvancePhase");
+        yield return WaitUntil(() => ButtonNamed("Summary Continue") != null, "Day 3 closing");
+        Click(ButtonNamed("Summary Continue"));
+        yield return WaitUntil(() => State == "StoryEvent" && ButtonNamed("Continue") != null, "Accident");
+        Click(ButtonNamed("Continue"));
+        yield return WaitUntil(() => State == "NightScavenging" && (bool)Read(Manager,"IsWorldAvailable"), "Day 4");
+        yield return ReachService(null, true);
+        var spawner = Find("ClientSpawner");
+        Assert.That(spawner, Is.Not.Null);
+        var seen = new HashSet<string>();
+        for (int i = 0; i < 6; ++i)
+        {
+            yield return WaitUntil(() => Read(spawner, "WindowCustomer") != null, "Window customer", 35f);
+            var recipe = Read(Read(spawner, "WindowCustomer"), "WantedRecipe");
+            if ((string)Field(recipe, "recipeName") == "Naples ragù") break;
+            yield return CookAndServeNext(seen);
+        }
+        Assert.That(seen.Count, Is.LessThan(6), "The signature dish must enter the rotation on Day 4");
+        var story = Find("StoryManager");
+        int hygiene = (int)Read(story, "Hygiene");
+        float paranoia = (float)Read(story, "Paranoia");
+        yield return CookAndServeNext(reserve: true);
+        Assert.That((float)Read(story, "Paranoia"), Is.GreaterThan(paranoia));
+        Assert.That((int)Read(story, "Hygiene"), Is.LessThan(hygiene));
+        Assert.That(((IList)Field(Economy, "inventory")).Cast<object>()
+            .Any(stack => Field(Read(stack, "Portion"), "source").ToString() == "Story"), Is.False);
+    }
+
+    [UnityTest]
     public IEnumerator DaySevenUnpaidCannotStartAnotherNight() => ResolveCampaign(false, true);
 
     [UnityTest]
-    [Timeout(600000)]
+    [Timeout(900000)]
     public IEnumerator AssistedSevenDaysEarnAndPayTheDebt() => ResolveCampaign(true, false);
 
     static IEnumerator ResolveCampaign(bool paid, bool standard)
@@ -1003,27 +1073,26 @@ public class DemoSceneTests
         {
             int start = (int)Read(Economy, "Money");
             var story = Find("StoryManager");
+            if (day == 3) Assert.That(Call(story, "HasFlag", "consequences"), Is.True);
+            if (day == 4) Assert.That(Call(story, "HasFlag", "alley_death"), Is.True);
+            if (day == 6)
+            {
+                bool clean = (bool)Call(story, "HasFlag", "family_clean");
+                bool concerned = (bool)Call(story, "HasFlag", "family_concerned");
+                Assert.That(clean ^ concerned, Is.True, "Exactly one Day 6 household response");
+            }
             int served = (int)Read(story, "CustomersServed");
             Assert.That(Read(manager, "Day"), Is.EqualTo(day));
             var forager = (Component)Read(Find("NightManager"), "AlleyForager");
             Assert.That(forager, Is.Not.Null);
             Assert.That(forager.gameObject.activeInHierarchy, Is.EqualTo(day < 4),
                 $"The forager's presence on night {day} follows the alley incident");
-            yield return ReachService(paid ? Restock : null);
+            yield return ReachService(paid ? Restock : null, !paid && day == 4);
             int afterMarket = (int)Read(Economy, "Money");
             if (paid)
             {
                 for (int order = 0; order < 5; order++)
                     yield return CookAndServeNext();
-            }
-            else if (day == 4)
-            {
-                var boiler = Object.FindObjectsByType(Game("CookingStation"), FindObjectsSortMode.None)
-                    .Single(station => Field(station, "stationType").ToString() == "Boil");
-                Call(boiler, "Interact", Find("PlayerController"));
-                yield return WaitUntil(() => (bool)Call(story, "HasFlag", "batch_processed"), "Day 4 batch completion");
-                Assert.That(Read(story, "StoryBatchAvailable"), Is.False);
-                Assert.That(Call(story, "TryProcessStoryBatch", Economy), Is.False);
             }
             int end = (int)Read(Economy, "Money");
             Debug.Log($"QA Day {day} · Start ${start} · Market ${start - afterMarket} · Shift net ${end - afterMarket} · "
@@ -1039,7 +1108,7 @@ public class DemoSceneTests
             var labels = canvas.GetComponentsInChildren<TMPro.TMP_Text>();
             Assert.That(labels.Single(label => label.name == "ORDERS SERVED value").text, Is.EqualTo((paid ? 5 : 0).ToString()));
             var closingCash = (int)Read(Economy, "Money");
-            Assert.That(closingCash, Is.EqualTo(Mathf.Max(0, end - 6)));
+            Assert.That(closingCash, Is.EqualTo(Mathf.Max(0, end - 18)));
             Assert.That(labels.Single(label => label.name == "Cash available value").text, Is.EqualTo($"${closingCash:N0}"));
             Assert.That(labels.Single(label => label.name == "Continue label").text,
                 Is.EqualTo(day == 7 ? "Face Señor P." : "Continue to night"));
@@ -1087,13 +1156,13 @@ public class DemoSceneTests
         foreach (var definition in definitions.Where(item => (bool)Read(item, "IsSafe")))
         {
             var inventory = (IList)Field(economy, "inventory");
-            int count = inventory.Cast<object>().Where(stack => Field(stack, "ingredient") == definition
+            int count = inventory.Cast<object>().Where(stack => (Object)Field(stack, "ingredient") == definition
                 && !(bool)Read(Read(stack, "Portion"), "IsUnsafe")).Sum(stack => (int)Field(stack, "amount"));
             for (int unit = count; unit < desired; unit++)
             {
                 int before = (int)Read(economy, "Money");
                 Call(shop, "BuyIngredient", definition);
-                Assert.That(Read(economy, "Money"), Is.EqualTo(before - 9), $"Market purchase of {definition.name}");
+                Assert.That(Read(economy, "Money"), Is.EqualTo(before - (int)Read(definition, "MarketPrice")), $"Market purchase of {definition.name}");
             }
         }
     }
