@@ -5,7 +5,7 @@ using UnityEngine.Events;
 public enum StationProcessingMode { Automatic, Manual, Passive, Assembly }
 public enum StationState { Empty, Loaded, Processing, Paused, Ready, Overcooked }
 
-public class CookingStation : MonoBehaviour, IInteractable
+public class CookingStation : MonoBehaviour, IContextualInteractable, IInteractionAnchored, IManualWorkTarget
 {
     public string stationName = "Cutting Board";
     public IngredientData.ProcessType stationType;
@@ -40,10 +40,13 @@ public class CookingStation : MonoBehaviour, IInteractable
     private float _placementTime;
     private Vector3 _knifeRestPosition;
     private ParticleSystem _particles;
-
-    private static MaterialPropertyBlock _propBlock;
-    private static readonly int BaseColorId = Shader.PropertyToID("_BaseColor");
-    private static readonly int ColorId = Shader.PropertyToID("_Color");
+    private Collider _cachedCollider;
+    private GameObject _grimeOverlay;
+    private float _dirtLevel;
+    private bool _unsafeSoiled;
+    private float _cleanProgress;
+    private float _nextCleanAudio;
+    private float _nextCleanClick;
 
     public StationProcessingMode ProcessingMode => processingMode != StationProcessingMode.Automatic
         ? processingMode : stationType switch
@@ -59,13 +62,20 @@ public class CookingStation : MonoBehaviour, IInteractable
     public bool IsCooking => State == StationState.Processing;
     public bool IsReady => State == StationState.Ready;
     public float CookProgress => _duration > 0f ? Mathf.Clamp01(1f - _timer / _duration) : 0f;
+    public float DirtLevel => _dirtLevel;
+    public bool IsDirty => _dirtLevel >= 0.35f;
+    public bool IsUnsafeSurface => _unsafeSoiled;
+    public Transform InteractionAnchor => itemAnchor != null ? itemAnchor : transform;
 
     private static bool IsDay => GameManager.Instance?.currentPhase == GamePhase.Day;
-    private bool CanCollect => State is StationState.Ready or StationState.Overcooked
-        || ProcessingMode == StationProcessingMode.Manual && CurrentIngredient != null;
+    private bool CanCollect => _processor == null && (State is StationState.Ready or StationState.Overcooked
+        || ProcessingMode == StationProcessingMode.Manual && CurrentIngredient != null);
+    private bool CanClean(PlayerController player) => IsDay && State == StationState.Empty && IsDirty
+        && player != null && player.HeldPlate == null && player.HeldIngredient == null;
 
     void Start()
     {
+        _cachedCollider = GetComponentInChildren<Collider>();
         if (progressBar == null)
         {
             var bar = new GameObject($"{stationName}_Bar");
@@ -75,21 +85,59 @@ public class CookingStation : MonoBehaviour, IInteractable
         }
         if (choppingKnife != null) _knifeRestPosition = choppingKnife.localPosition;
         RefreshVisual();
+        RefreshDirtVisual();
     }
 
     public bool CanInteract(PlayerController player)
     {
-        if (!IsDay) return false;
+        if (!IsDay || player == null) return false;
         if (player.HeldPlate != null)
             return State == StationState.Ready && player.HeldPlate.CanAccept(_portion);
         if (player.HeldIngredient != null) return CanPlace(player.HeldPortion);
-        return CanCollect;
+        return CanCollect || CanClean(player);
+    }
+
+    public float ContextualPriorityBonus(PlayerController player)
+    {
+        if (!IsDay || player == null) return 0f;
+        if (player.HeldPlate != null)
+            return State == StationState.Ready && player.HeldPlate.CanAccept(_portion) ? -0.55f : 0f;
+        if (player.HeldIngredient != null)
+            return CanPlace(player.HeldPortion) ? -0.55f : 0f;
+        if (State == StationState.Ready) return -0.60f;
+        if (State == StationState.Overcooked) return -0.45f;
+        if (ProcessingMode == StationProcessingMode.Manual && CurrentIngredient != null) return -0.20f;
+        return CanClean(player) ? -0.18f : 0f;
     }
 
     public bool CanProcessManually(PlayerController player) => IsDay
         && ProcessingMode == StationProcessingMode.Manual
         && State is StationState.Loaded or StationState.Paused or StationState.Processing
         && player.HeldIngredient == null && player.HeldPlate == null;
+
+    public bool CanWorkManually(PlayerController player) => CanProcessManually(player) || CanClean(player);
+
+    public string ManualWorkPrompt(PlayerController player) =>
+        CanProcessManually(player)
+            ? ProcessPrompt(player)
+            : $"Hold {(player.UsesGamepad ? "West" : "Space")} to clean · {Mathf.RoundToInt(_cleanProgress * 100f)}%";
+
+    public void StartManualWork(PlayerController player)
+    {
+        if (CanProcessManually(player)) StartManualProcessing(player);
+    }
+
+    public void StopManualWork(PlayerController player)
+    {
+        StopManualProcessing(player);
+        if (State == StationState.Empty) RefreshCleaningBar();
+    }
+
+    public void AdvanceManualWork(PlayerController player, float delta)
+    {
+        if (CanProcessManually(player)) AdvanceManualProcessing(player, delta);
+        else if (CanClean(player)) AdvanceCleaning(delta / 1.6f);
+    }
 
     public string ProcessPrompt(PlayerController player) =>
         $"Hold {(player.UsesGamepad ? "West" : "Space")} to chop · {Mathf.RoundToInt(CookProgress * 100f)}%";
@@ -100,6 +148,7 @@ public class CookingStation : MonoBehaviour, IInteractable
         if (State == StationState.Overcooked) return "E  Clear ruined food";
         if (IsReady) return $"E  Collect {CurrentIngredient.ingredientName}";
         if (CurrentIngredient != null) return $"E  Take back {CurrentIngredient.ingredientName}";
+        if (CanClean(player)) return $"E / Hold {(player.UsesGamepad ? "West" : "Space")}  Clean {stationName}";
         return "";
     }
 
@@ -118,7 +167,11 @@ public class CookingStation : MonoBehaviour, IInteractable
         {
             if (player.TryReceiveIngredient(_portion)) ClearSlot();
         }
-
+        else if (CanClean(player) && Time.unscaledTime >= _nextCleanClick)
+        {
+            _nextCleanClick = Time.unscaledTime + 0.12f;
+            AdvanceCleaning(0.38f);
+        }
     }
 
     private bool CanPlace(IngredientPortion portion) => State == StationState.Empty && portion.definition != null
@@ -137,6 +190,7 @@ public class CookingStation : MonoBehaviour, IInteractable
     {
         _portion = portion;
         _ingredientHidden = false;
+        _cleanProgress = 0f;
         _duration = Mathf.Max(0.25f, portion.definition.processingSeconds);
         _timer = _duration;
         _nextChop = 0.08f;
@@ -208,11 +262,15 @@ public class CookingStation : MonoBehaviour, IInteractable
         {
             _readyRemaining -= Time.deltaTime;
             if (_readyRemaining <= 0f) Overcook();
-            else if (!_warned && _readyRemaining <= 1.5f)
+            else if (_readyRemaining <= 2.0f)
             {
-                _warned = true;
-                progressBar?.SetColor(new Color(0.94f, 0.58f, 0.19f));
-                AudioManager.Instance?.PlayAt("warning", FeedbackPosition);
+                if (!_warned)
+                {
+                    _warned = true;
+                    AudioManager.Instance?.PlayAt("warning", FeedbackPosition);
+                }
+                float blink = Mathf.PingPong(Time.time * 5f, 1f);
+                progressBar?.SetColor(Color.Lerp(new Color(0.95f, 0.52f, 0.16f), new Color(0.95f, 0.22f, 0.14f), blink));
             }
         }
     }
@@ -231,8 +289,11 @@ public class CookingStation : MonoBehaviour, IInteractable
         if (CurrentIngredient.cookedVersion != null) _portion.definition = CurrentIngredient.cookedVersion;
         _portion.processed = stationType;
         _readyRemaining = Mathf.Max(0.25f, grace > 0f ? grace : readyGraceSeconds);
+        AddDirt(_portion.IsUnsafe ? 0.55f : 0.25f, _portion.IsUnsafe);
+        if (_portion.IsUnsafe) StoryManager.Instance?.SoilKitchen(3);
         RefreshVisual();
         _placementTime = 0f;
+        if (ProcessingMode == StationProcessingMode.Passive) BeginReadySteam();
         StoryManager.Instance?.RecordPreparation();
         AudioManager.Instance?.PlayAt("cook_done", transform.position);
         onIngredientReady?.Invoke(CurrentIngredient);
@@ -241,21 +302,11 @@ public class CookingStation : MonoBehaviour, IInteractable
     private void Overcook()
     {
         _portion.ruined = true;
+        AddDirt(1f, true);
         StoryManager.Instance?.SoilKitchen(8);
         State = StationState.Overcooked;
         progressBar?.SetColor(new Color(0.77f, 0.25f, 0.15f));
-        if (!_ingredientHidden && _currentVisual != null)
-        {
-            _propBlock ??= new MaterialPropertyBlock();
-            foreach (var renderer in _currentVisual.GetComponentsInChildren<Renderer>())
-            {
-                renderer.GetPropertyBlock(_propBlock);
-                var charred = new Color(0.23f, 0.17f, 0.12f);
-                _propBlock.SetColor(BaseColorId, charred);
-                _propBlock.SetColor(ColorId, charred);
-                renderer.SetPropertyBlock(_propBlock);
-            }
-        }
+        RefreshVisual();
         AudioManager.Instance?.PlayAt("warning", transform.position);
         NotificationManager.Instance?.ShowCustom($"{CurrentIngredient.ingredientName} is ruined.", Color.yellow);
         BeginPassiveParticles(true);
@@ -285,8 +336,54 @@ public class CookingStation : MonoBehaviour, IInteractable
         progressBar?.ResetColor();
         progressBar?.UpdateProgress(0f);
         RefreshVisual();
+        RefreshCleaningBar();
         onIngredientTaken?.Invoke();
     }
+
+    private void AddDirt(float amount, bool unsafeSource)
+    {
+        _dirtLevel = Mathf.Clamp01(_dirtLevel + amount);
+        _unsafeSoiled |= unsafeSource;
+        RefreshDirtVisual();
+    }
+
+    internal void ForceDirtyForTest(float amount = 0.7f, bool unsafeSource = false) => AddDirt(amount, unsafeSource);
+
+    private void AdvanceCleaning(float amount)
+    {
+        if (!IsDirty || State != StationState.Empty) return;
+        _cleanProgress = Mathf.Clamp01(_cleanProgress + amount);
+        RefreshCleaningBar();
+        if (Time.time >= _nextCleanAudio)
+        {
+            _nextCleanAudio = Time.time + 0.35f;
+            AudioManager.Instance?.PlayAt("ingredient_pickup", FeedbackPosition);
+        }
+        if (_cleanProgress < 1f) return;
+
+        _dirtLevel = 0f;
+        _unsafeSoiled = false;
+        _cleanProgress = 0f;
+        RefreshDirtVisual();
+        progressBar?.ResetColor();
+        progressBar?.UpdateProgress(0f);
+        var particles = GetParticles();
+        particles.Emit(new ParticleSystem.EmitParams { startColor = new Color(0.72f, 0.95f, 0.96f), startSize = 0.06f }, 6);
+        StoryManager.Instance?.RestoreHygiene(6);
+        KitchenMess.EmitCleanSparkle(FeedbackPosition);
+        InspectorAI.Current?.NotifyPlayerCleaned(transform.position, 6f);
+        NotificationManager.Instance?.ShowCustom($"{stationName} cleaned  /  +6 Hygiene", new Color(0.75f, 0.94f, 0.85f));
+    }
+
+    private void RefreshCleaningBar()
+    {
+        if (State != StationState.Empty || _cleanProgress <= 0f) return;
+        progressBar?.SetColor(new Color(0.32f, 0.84f, 0.88f));
+        progressBar?.UpdateProgress(_cleanProgress);
+    }
+
+    private void RefreshDirtVisual() =>
+        KitchenMess.UpdateSurfaceGrime(ref _grimeOverlay, transform, _cachedCollider, _dirtLevel, _unsafeSoiled);
 
     private void ResetKnife()
     {
@@ -349,6 +446,17 @@ public class CookingStation : MonoBehaviour, IInteractable
         particles.Play();
     }
 
+    private void BeginReadySteam()
+    {
+        var particles = GetParticles();
+        var main = particles.main;
+        main.startColor = new Color(0.95f, 0.93f, 0.84f, 0.42f);
+        var emission = particles.emission;
+        emission.enabled = true;
+        emission.rateOverTime = 3.5f;
+        particles.Play();
+    }
+
     private void OnDisable()
     {
         StopAllCoroutines();
@@ -379,6 +487,7 @@ public class CookingStation : MonoBehaviour, IInteractable
                     _currentVisual = FoodPresentation.Spawn(prefab, anchor, FeedbackPosition,
                         FoodPresentation.Upright(transform.forward));
                     _visualRestPosition = _currentVisual.transform.localPosition;
+                    FoodPresentation.ApplyPortionState(_currentVisual, _portion);
                     _currentVisual.SetActive(!_ingredientHidden);
                     return;
                 }
@@ -402,17 +511,7 @@ public class CookingStation : MonoBehaviour, IInteractable
                         sr.sprite = CurrentIngredient.sprite;
                 }
 
-                if (CurrentIngredient.tintColor != Color.white)
-                {
-                    if (_propBlock == null) _propBlock = new MaterialPropertyBlock();
-                    foreach (var r in _currentVisual.GetComponentsInChildren<Renderer>())
-                    {
-                        r.GetPropertyBlock(_propBlock);
-                        _propBlock.SetColor(BaseColorId, CurrentIngredient.tintColor);
-                        _propBlock.SetColor(ColorId, CurrentIngredient.tintColor);
-                        r.SetPropertyBlock(_propBlock);
-                    }
-                }
+                FoodPresentation.ApplyPortionState(_currentVisual, _portion);
             }
         }
     }

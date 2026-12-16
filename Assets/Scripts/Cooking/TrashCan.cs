@@ -7,8 +7,9 @@ using System.Collections;
 /// • Игрок держит тарелку   → очищает тарелку (ингредиенты пропадают, тарелка остаётся).
 /// Опционально: анимация крышки и частицы выброса.
 /// </summary>
-public class TrashCan : MonoBehaviour, IInteractable
+public class TrashCan : MonoBehaviour, IContextualInteractable, IInteractionAnchored
 {
+    public Transform InteractionAnchor => transform;
     [Header("Visual / FX")]
     [Tooltip("Transform крышки мусорки. Если задан — крышка откроется при взаимодействии.")]
     public Transform lid;
@@ -46,6 +47,8 @@ public class TrashCan : MonoBehaviour, IInteractable
 
     // ── IInteractable ──────────────────────────────────────────────
     public bool CanInteract(PlayerController player) => player.HeldIngredient != null || player.HeldPlate?.Contents.Count > 0;
+    public float ContextualPriorityBonus(PlayerController player) =>
+        player != null && player.HeldPortion.ruined ? -0.55f : 0f;
     public string Prompt(PlayerController player) => "E  Discard food";
 
     public void Interact(PlayerController player)

@@ -172,7 +172,7 @@ public class StoryManager : MonoBehaviour
             _lastIngredient = ingredient;
             _lastStamina = stamina;
             _lastPlateCount = plateCount;
-            string holding = ingredient != null ? $"   Held: {(ruined ? "Ruined " : "")}{ingredient.ingredientName}"
+            string holding = ingredient != null ? $"   Held: {FoodPresentation.FormatHeldLabel(_player.HeldPortion)}"
                 : plateCount >= 0 ? $"   Plate ({plateCount})" : "";
             string status = $"Stamina {stamina}%{holding}";
             if (heat >= 0) status += $"   Heat {heat} · Wanted {game.WantedLevel}/5";
@@ -243,7 +243,17 @@ public class StoryManager : MonoBehaviour
     public int BatchesRemaining { get; private set; }
     public int SicknessCount { get; private set; }
     public int Hygiene { get; private set; } = 100;
-    public void SoilKitchen(int amount) => Hygiene = Mathf.Clamp(Hygiene - amount, 0, 100);
+    public void SoilKitchen(int amount)
+    {
+        Hygiene = Mathf.Clamp(Hygiene - amount, 0, 100);
+        if (amount > 0) KitchenWaste.OnKitchenSoiled(Hygiene, amount);
+    }
+
+    public void RestoreHygiene(int amount)
+    {
+        if (amount <= 0) return;
+        Hygiene = Mathf.Clamp(Hygiene + amount, 0, 100);
+    }
     public void RecordReserveSale()
     {
         _flags.Add("reserve_served");

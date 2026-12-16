@@ -2,8 +2,9 @@ using UnityEngine;
 
 // The room is a separate set in Morning. Each doorway uses the same interaction
 // selector as the kitchen. The grinder commits only after a second, timed input.
-public sealed class ColdRoom : MonoBehaviour, IInteractable
+public sealed class ColdRoom : MonoBehaviour, IInteractionAnchored
 {
+    public Transform InteractionAnchor => transform;
     public Transform interior;
     public Transform kitchen;
     public Transform crank;

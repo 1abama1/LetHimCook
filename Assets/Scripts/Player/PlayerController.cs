@@ -70,7 +70,9 @@ public class PlayerController : MonoBehaviour
     private bool _waitForSprintRelease;
     private bool _waitForProcessRelease;
     private IInteractable _primaryTarget;
-    private CookingStation _processingTarget;
+    private Collider _primaryCollider;
+    private IManualWorkTarget _processingTarget;
+    private Collider _processingCollider;
     private InteractionMarker _marker;
 
     public Vector3 PlanarVelocity => Vector3.ProjectOnPlane(_rb.linearVelocity, Vector3.up);
@@ -153,6 +155,7 @@ public class PlayerController : MonoBehaviour
         Stamina = Mathf.Clamp01(Stamina + (_isSprinting ? -0.3f - 0.06f * dread : 0.22f - 0.03f * dread) * Time.deltaTime);
 
         if (_interactAction?.WasPressedThisFrame() == true) _interactUntil = Time.unscaledTime + inputBuffer;
+        RefreshInteractionTargets();
         if (Time.unscaledTime <= _interactUntil) TryInteract();
         UpdateAnimator();
     }
@@ -198,6 +201,8 @@ public class PlayerController : MonoBehaviour
         _interactUntil = -1f;
         SetProcessingTarget(null);
         _primaryTarget = null;
+        _primaryCollider = null;
+        _processingCollider = null;
         CurrentPrompt = "";
         _marker?.Hide();
         StopPlanarMovement();
@@ -224,42 +229,59 @@ public class PlayerController : MonoBehaviour
     {
         if (_hasChoppingParameter)
             _animator.SetBool(ChoppingHash, GameplayInputAvailable
-                && _processingTarget != null && _processingTarget.IsProcessingManually(this));
+                && _processingTarget is CookingStation station && station.IsProcessingManually(this));
+    }
+
+    private void RefreshInteractionTargets()
+    {
+        bool processHeld = _processAction?.IsPressed() == true;
+        if (!processHeld) _waitForProcessRelease = false;
+        FindInteraction(_primaryTarget, false, out var primary, out var primaryCollider);
+        FindInteraction(_processingTarget as IInteractable, true, out var processing, out var processCollider);
+        _primaryTarget = primary;
+        _primaryCollider = primaryCollider;
+        _processingCollider = processCollider;
+        SetProcessingTarget(processHeld && !_waitForProcessRelease ? processing as IManualWorkTarget : null);
     }
 
     void LateUpdate()
     {
         if (!GameplayInputAvailable) { ClearInput(); return; }
-        bool processHeld = _processAction?.IsPressed() == true;
-        if (!processHeld) _waitForProcessRelease = false;
-        FindInteraction(_primaryTarget, false, out var primary, out var primaryCollider);
-        FindInteraction(_processingTarget, true, out var processing, out var processCollider);
-        _primaryTarget = primary;
-        SetProcessingTarget(processHeld && !_waitForProcessRelease ? processing as CookingStation : null);
-        _processingTarget?.StartManualProcessing(this);
-        _processingTarget?.AdvanceManualProcessing(this, Time.deltaTime);
+        RefreshInteractionTargets();
+        _processingTarget?.StartManualWork(this);
+        _processingTarget?.AdvanceManualWork(this, Time.deltaTime);
         UpdateChoppingPose();
 
+        bool processHeld = _processAction?.IsPressed() == true && !_waitForProcessRelease;
+        var primary = _primaryTarget;
+        var processing = _processingTarget as IInteractable ?? (FindManualCandidate());
         string primaryPrompt = primary?.Prompt(this) ?? "";
         if (UsesGamepad && primaryPrompt.StartsWith("E  "))
             primaryPrompt = "South  " + primaryPrompt.Substring(3);
-        string processPrompt = processing is CookingStation board ? board.ProcessPrompt(this) : "";
-        CurrentPrompt = processHeld && processing != null && processing != primary || primary == null
-            ? processPrompt : processing == primary && processPrompt.Length > 0
-                ? primaryPrompt + "  /  " + processPrompt : primaryPrompt;
-        var highlighted = (primary == null || processHeld && processing != null) ? processCollider
-            : primary.CanExecute(this) ? primaryCollider : null;
+        string processPrompt = processing is IManualWorkTarget work ? work.ManualWorkPrompt(this) : "";
+        CurrentPrompt = processHeld && processing != null && !ReferenceEquals(processing, primary) || primary == null
+            ? processPrompt : ReferenceEquals(processing, primary) && processPrompt.Length > 0
+                ? (primaryPrompt.Contains("Hold ") ? primaryPrompt : primaryPrompt + "  /  " + processPrompt) : primaryPrompt;
+        var highlighted = (primary == null || processHeld && processing != null) ? (_processingCollider != null ? _processingCollider : _primaryCollider)
+            : primary.CanExecute(this) ? _primaryCollider : null;
         if (highlighted == null) { _marker?.Hide(); return; }
         if (_marker == null) _marker = InteractionMarker.Create(transform);
         _marker.Show(highlighted, transform.position);
     }
 
-    private void SetProcessingTarget(CookingStation target)
+    private IInteractable FindManualCandidate()
     {
-        if (_processingTarget == target) return;
-        _processingTarget?.StopManualProcessing(this);
+        FindInteraction(_processingTarget as IInteractable, true, out var manual, out var col);
+        if (manual != null) _processingCollider = col;
+        return manual;
+    }
+
+    private void SetProcessingTarget(IManualWorkTarget target)
+    {
+        if (ReferenceEquals(_processingTarget, target)) return;
+        _processingTarget?.StopManualWork(this);
         _processingTarget = target;
-        _processingTarget?.StartManualProcessing(this);
+        _processingTarget?.StartManualWork(this);
     }
 
     public string CurrentPrompt { get; private set; } = "";
@@ -274,12 +296,12 @@ public class PlayerController : MonoBehaviour
         validated.Interact(this);
     }
 
-    private void FindInteraction(IInteractable previous, bool processing, out IInteractable candidate, out Collider selected)
+    private void FindInteraction(IInteractable previous, bool manualWork, out IInteractable candidate, out Collider selected)
     {
         candidate = null;
         selected = null;
         int mask = interactableLayer == 0 ? ~0 : interactableLayer.value;
-        Vector3 origin = transform.position + Vector3.up * 0.65f;
+        Vector3 origin = transform.position + Vector3.up * 0.85f;
         var hits = _interactHits;
         int hitCount = Physics.OverlapSphereNonAlloc(origin, interactRange, hits, mask, QueryTriggerInteraction.Collide);
         if (hitCount == hits.Length)
@@ -297,22 +319,39 @@ public class PlayerController : MonoBehaviour
             if (hit.transform.IsChildOf(transform)) continue;
             var target = hit.GetComponentInParent<IInteractable>();
             if (target is not MonoBehaviour behaviour || !behaviour.isActiveAndEnabled) continue;
-            if (processing ? target is not CookingStation board || !board.CanProcessManually(this) : !target.CanInteract(this))
+            if (manualWork ? target is not IManualWorkTarget work || !work.CanWorkManually(this) : !target.CanInteract(this))
                 continue;
 
             Vector3 contact = InteractionContact(hit, origin);
-            Vector3 offset = contact - origin;
+            if ((contact - origin).sqrMagnitude > interactRange * interactRange) continue;
+
+            Vector3 scorePoint = contact;
+            if (target is IInteractionAnchored anchored && anchored.InteractionAnchor != null
+                && hit.bounds.extents.x <= 0.65f && hit.bounds.extents.z <= 0.65f)
+            {
+                Vector3 anchorPos = anchored.InteractionAnchor.position;
+                if ((anchorPos - origin).magnitude <= interactRange + 0.35f)
+                    scorePoint = anchorPos;
+            }
+
+            Vector3 offset = scorePoint - origin;
             var planar = Vector3.ProjectOnPlane(offset, Vector3.up);
             if (planar.sqrMagnitude < 0.0001f)
                 planar = Vector3.ProjectOnPlane(hit.bounds.center - origin, Vector3.up);
             float facing = planar.sqrMagnitude < 0.0001f ? 1f : Vector3.Dot(_facing, planar.normalized);
-            if (facing < minimumFacing || offset.sqrMagnitude > interactRange * interactRange) continue;
+            if (facing < minimumFacing) continue;
 
-            float score = offset.magnitude + (1f - facing) * 0.8f;
-            if (!processing && !target.CanExecute(this)) score += interactRange + 2f;
-            if (ReferenceEquals(target, previous)) score -= targetHysteresis;
+            float score = Vector3.Distance(origin, scorePoint) + (1f - facing) * 0.8f;
+            if (!manualWork)
+            {
+                if (!target.CanExecute(this)) score += interactRange + 2.5f;
+                else if (target is IContextualInteractable contextual) score += contextual.ContextualPriorityBonus(this);
+            }
+            if (ReferenceEquals(target, previous) && (manualWork || target.CanExecute(this)))
+                score -= targetHysteresis;
+
             int id = behaviour.GetInstanceID();
-            if (score > best || (score == best && id >= bestId) || IsOccluded(origin, contact, behaviour.transform)) continue;
+            if (score > best || (score == best && id >= bestId) || IsOccluded(origin, scorePoint, behaviour.transform)) continue;
             best = score;
             bestId = id;
             candidate = target;
@@ -325,7 +364,7 @@ public class PlayerController : MonoBehaviour
         if (collider == null || !collider.enabled || !collider.gameObject.activeInHierarchy
             || (interactableLayer.value != 0 && (interactableLayer.value & (1 << collider.gameObject.layer)) == 0))
             return false;
-        Vector3 origin = transform.position + Vector3.up * 0.65f;
+        Vector3 origin = transform.position + Vector3.up * 0.85f;
         Vector3 contact = InteractionContact(collider, origin);
         return (contact - origin).sqrMagnitude <= interactRange * interactRange
             && !IsOccluded(origin, contact, target);
@@ -336,8 +375,9 @@ public class PlayerController : MonoBehaviour
 
     private bool IsOccluded(Vector3 origin, Vector3 contact, Transform target)
     {
-        int mask = ~LayerMask.GetMask("Player", "Ignore Raycast");
-        return Physics.Linecast(origin, contact, out var hit, mask, QueryTriggerInteraction.Ignore)
+        // Only solid walls/obstacles should occlude, not neighboring countertops/stations on Interactable.
+        int mask = ~LayerMask.GetMask("Player", "Ignore Raycast", "Interactable");
+        return Physics.Linecast(origin, contact + Vector3.up * 0.05f, out var hit, mask, QueryTriggerInteraction.Ignore)
             && !hit.transform.IsChildOf(target) && !hit.transform.IsChildOf(transform);
     }
 
@@ -470,6 +510,7 @@ public class PlayerController : MonoBehaviour
                 {
                     _currentIngredientVisual = FoodPresentation.Spawn(prefabToSpawn, holdAnchor,
                         holdAnchor.position + Vector3.up * 0.025f, FoodPresentation.Upright(transform.forward));
+                    FoodPresentation.ApplyPortionState(_currentIngredientVisual, _heldPortion);
                     return;
                 }
 
@@ -498,6 +539,7 @@ public class PlayerController : MonoBehaviour
                     col.enabled = false;
                 var rb = _currentIngredientVisual.GetComponent<Rigidbody>();
                 if (rb != null) rb.isKinematic = true;
+                FoodPresentation.ApplyPortionState(_currentIngredientVisual, _heldPortion);
             }
         }
         // Тарелка уже привязана через SetParent в GivePlate / TakePlate — ничего дополнительного не нужно.
@@ -513,6 +555,8 @@ public class PlayerController : MonoBehaviour
         if (HeldPlate == null) return;
         var plate = HeldPlate;
         plate.ReturnToInventory();
+        if (!plate.IsDispensed && plate.HomeCounter != null && plate.HomeCounter.TryReturnHomePlate(this, plate))
+            return;
         RemoveHeldPlate(plate);
     }
 

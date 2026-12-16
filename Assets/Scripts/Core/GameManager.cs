@@ -67,6 +67,7 @@ public class GameManager : MonoBehaviour
 #endif
         var room = Resources.Load<GameObject>("Campaign/PF_Station_Freezer");
         if (room != null) Freezer = Instantiate(room).GetComponent<ColdRoom>();
+        KitchenWaste.EnsureInstalled(this);
         InspectorAI.Install(this);
         if (playerTransform != null && playerTransform.TryGetComponent(out MurderSystem sandbox))
             sandbox.enabled = false;

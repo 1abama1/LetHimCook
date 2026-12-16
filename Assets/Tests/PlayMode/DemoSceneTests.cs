@@ -1391,6 +1391,71 @@ public class DemoSceneTests
         Assert.That(((Component)plate).transform.Find("PF_Food_Dish_Burger(Clone)"), Is.Not.Null);
     }
 
+    [UnityTest]
+    public IEnumerator FryerTakesPriorityOverAdjacentPlateAndCleaningRestoresHygiene()
+    {
+        yield return EnterCampaign();
+        yield return ReachService();
+
+        var player = (Component)Find("PlayerController");
+        var fryer = Object.FindObjectsByType(Game("CookingStation"), FindObjectsSortMode.None).OfType<Component>()
+            .Single(station => Field(station, "stationType").ToString() == "Fry");
+        var adjacentCounter = Object.FindObjectsByType(Game("Countertop"), FindObjectsSortMode.None).OfType<Component>()
+            .Where(counter => counter != null && (Object)Field(counter, "storedPlate") == null
+                && (Object)Field(counter, "storedIngredient") == null)
+            .OrderBy(counter => Vector3.Distance(counter.transform.position, fryer.transform.position))
+            .First();
+
+        var plate = EquipFromDispenser(player);
+        Call(adjacentCounter, "Interact", player);
+        Assert.That(Field(adjacentCounter, "storedPlate"), Is.SameAs(plate));
+
+        var patty = Resources.Load("Ingredients/Ing_Patty_Fresh", Game("IngredientData"));
+        player.GetType().GetMethod("GiveIngredient", new[] { Game("IngredientData") }).Invoke(player, new object[] { patty });
+        Call(fryer, "Interact", player);
+        Assert.That(Read(fryer, "IsCooking"), Is.True);
+
+        // Stand directly between the fryer and the counter holding the plate, slightly closer to the plate.
+        Vector3 mid = Vector3.Lerp(fryer.transform.position, adjacentCounter.transform.position, 0.58f);
+        mid.y = player.transform.position.y;
+        mid.z = Mathf.Min(fryer.transform.position.z, adjacentCounter.transform.position.z) - 0.95f;
+        Teleport(player, mid, Quaternion.identity, true);
+        yield return new WaitForFixedUpdate();
+        yield return null;
+        Assert.That((string)Read(player, "CurrentPrompt"), Is.EqualTo("E  Pick up plate"),
+            "While the fryer is busy, the adjacent plate is the valid target");
+
+        yield return WaitUntil(() => (bool)Read(fryer, "IsReady"), "Patty finishes cooking");
+        yield return null;
+        Assert.That((string)Read(player, "CurrentPrompt"), Is.EqualTo("E  Collect Patty"),
+            "Ready food on the fryer must take contextual priority over the adjacent plate");
+        Call(player, "TryInteract");
+        Assert.That(Read(player, "HeldIngredient"), Is.SameAs(patty));
+        Assert.That(Read(player, "HeldPlate"), Is.Null);
+        Call(player, "TakePortion");
+
+        // Wall occlusion prevents interacting through walls.
+        var wall = GameObject.CreatePrimitive(PrimitiveType.Cube);
+        wall.layer = LayerMask.NameToLayer("Obstacle");
+        wall.transform.position = new Vector3(mid.x, player.transform.position.y + 1f, mid.z + 0.55f);
+        wall.transform.localScale = new Vector3(4f, 2.5f, 0.2f);
+        Physics.SyncTransforms();
+        yield return null;
+        Assert.That((string)Read(player, "CurrentPrompt"), Is.EqualTo(""));
+        wall.SetActive(false);
+        Object.Destroy(wall);
+
+        // Cleaning dirty station restores StoryManager hygiene.
+        var story = Find("StoryManager");
+        Call(story, "SoilKitchen", 12);
+        int soiledHygiene = (int)Read(story, "Hygiene");
+        Call(fryer, "ForceDirtyForTest", 0.8f, false);
+        Assert.That(Read(fryer, "IsDirty"), Is.True);
+        Call(fryer, "AdvanceManualWork", player, 2.0f);
+        Assert.That(Read(fryer, "IsDirty"), Is.False);
+        Assert.That((int)Read(story, "Hygiene"), Is.EqualTo(Mathf.Min(100, soiledHygiene + 6)));
+    }
+
     static void Restock() => Restock(3);
 
     static void Restock(int desired)

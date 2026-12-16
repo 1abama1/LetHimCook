@@ -4,8 +4,9 @@ using UnityEngine;
 /// Шкафчик/холодильник: игрок жмёт E → открывается меню выбора ингредиента из инвентаря.
 /// Повторное нажатие E (или Esc / клик вне меню) — закрывает меню.
 /// </summary>
-public class IngredientCabinet : MonoBehaviour, IInteractable
+public class IngredientCabinet : MonoBehaviour, IContextualInteractable, IInteractionAnchored
 {
+    public Transform InteractionAnchor => transform;
     [Header("Visual")]
     [Tooltip("Иконка на дверце шкафа (опционально).")]
     public SpriteRenderer previewRenderer;

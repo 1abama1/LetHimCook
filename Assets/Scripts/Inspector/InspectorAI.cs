@@ -200,6 +200,13 @@ public class InspectorAI : MonoBehaviour, IInteractable
         onSuspicionChanged.Invoke(0f);
     }
 
+    public void NotifyPlayerCleaned(Vector3 position, float hygieneGain)
+    {
+        if (!Present) return;
+        if ((position - transform.position).sqrMagnitude <= visionRange * visionRange)
+            AddSuspicion(-Mathf.Clamp(hygieneGain * 0.6f, 2f, 8f));
+    }
+
     public bool CanInteract(PlayerController player) => Present && !_bribed;
     public string Prompt(PlayerController player) =>
         $"E  Bribe Corbo (${bribeAmount}) / Suspicion {SuspicionPercent:P0}";

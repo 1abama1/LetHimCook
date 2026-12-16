@@ -1,9 +1,10 @@
 using UnityEngine;
 
-public class DeliveryCounter : MonoBehaviour, IInteractable
+public class DeliveryCounter : MonoBehaviour, IContextualInteractable, IInteractionAnchored
 {
     [SerializeField] private ClientSpawner _spawner;
     public ClientSpawner Spawner => _spawner;
+    public Transform InteractionAnchor => transform;
 
     void Start()
     {
@@ -15,6 +16,9 @@ public class DeliveryCounter : MonoBehaviour, IInteractable
 
     public bool CanExecute(PlayerController player) =>
         _spawner != null && _spawner.WindowCustomer != null && player.HeldPlate?.Contents.Count > 0;
+
+    public float ContextualPriorityBonus(PlayerController player) =>
+        CanExecute(player) ? -0.60f : 0f;
 
     public string Prompt(PlayerController player)
     {

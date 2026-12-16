@@ -1,6 +1,6 @@
 using UnityEngine;
 
-public sealed class PlateDispenser : MonoBehaviour, IInteractable
+public sealed class PlateDispenser : MonoBehaviour, IContextualInteractable, IInteractionAnchored
 {
     [SerializeField] private Plate platePrefab;
     [SerializeField] private Transform spawnAnchor;
@@ -11,6 +11,7 @@ public sealed class PlateDispenser : MonoBehaviour, IInteractable
     public Transform SpawnAnchor => spawnAnchor;
     public Transform VisualStackRoot => visualStackRoot;
     public Collider InteractionCollider => interactionCollider;
+    public Transform InteractionAnchor => spawnAnchor != null ? spawnAnchor : transform;
     public bool IsConfigured => platePrefab != null && !platePrefab.gameObject.scene.IsValid()
         && platePrefab.StartsEmpty && spawnAnchor != null && visualStackRoot != null && interactionCollider != null;
 

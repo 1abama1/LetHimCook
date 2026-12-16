@@ -2,7 +2,7 @@ using UnityEngine;
 using UnityEngine.Events;
 using System.Collections.Generic;
 
-public class Plate : MonoBehaviour, IInteractable
+public class Plate : MonoBehaviour, IContextualInteractable, IInteractionAnchored
 {
     [Header("Settings")]
     public int maxIngredients = 4;
@@ -23,6 +23,8 @@ public class Plate : MonoBehaviour, IInteractable
     private MeshFilter _plateMesh;
     private GameObject _dishVisual;
     internal bool IsDispensed { get; set; }
+    internal Countertop HomeCounter { get; set; }
+    public Transform InteractionAnchor => transform;
     public bool StartsEmpty => !startingIngredients.Exists(ingredient => ingredient != null);
 
     void Awake()
@@ -85,6 +87,9 @@ public class Plate : MonoBehaviour, IInteractable
     public bool CanExecute(PlayerController player) =>
         player.HeldIngredient == null || CanAccept(player.HeldPortion);
 
+    public float ContextualPriorityBonus(PlayerController player) =>
+        player != null && player.HeldIngredient != null && CanAccept(player.HeldPortion) ? -0.55f : 0f;
+
     public string Prompt(PlayerController player)
     {
         if (player.HeldIngredient == null) return "E  Pick up plate";
@@ -99,6 +104,7 @@ public class Plate : MonoBehaviour, IInteractable
         var ing = portion.definition;
         _contents.Add(portion);
         commitSource?.Invoke();
+        GetComponentInParent<Countertop>()?.NotifyPortionPlated(portion);
         SpawnIcon(portion);
         RefreshDishVisual();
         AudioManager.Instance?.PlayAt("ingredient_add", transform.position);
@@ -239,8 +245,10 @@ public class Plate : MonoBehaviour, IInteractable
             float lateral = _icons.Count == 0 ? 0f : (_icons.Count % 2 == 0 ? -0.12f : 0.12f);
             Vector3 aboveRim = transform.TransformPoint(bounds.center.x, bounds.center.y, bounds.max.z);
             Vector3 position = aboveRim + transform.right * lateral + transform.forward * (0.016f * _icons.Count);
-            _icons.Add(FoodPresentation.Spawn(prefab, root, position,
-                Quaternion.LookRotation(-transform.up, transform.forward), 0.6f));
+            var spawned = FoodPresentation.Spawn(prefab, root, position,
+                Quaternion.LookRotation(-transform.up, transform.forward), 0.6f);
+            FoodPresentation.ApplyPortionState(spawned, portion);
+            _icons.Add(spawned);
             return;
         }
 
@@ -260,12 +268,8 @@ public class Plate : MonoBehaviour, IInteractable
             if (sr != null && ing.sprite != null) sr.sprite = ing.sprite;
         }
 
-        // Применяем tintColor если есть Renderer (работает и для 3D и для спрайтов)
-        if (ing.tintColor != Color.white)
-        {
-            foreach (var r in go.GetComponentsInChildren<Renderer>())
-                r.material.color = ing.tintColor;
-        }
+        // Применяем состояние/цвет через MaterialPropertyBlock без утечки материалов
+        FoodPresentation.ApplyPortionState(go, portion);
 
         // ОТКЛЮЧАЕМ ФИЗИКУ ДЛЯ МОДЕЛИ НА ТАРЕЛКЕ
         foreach (var col in go.GetComponentsInChildren<Collider>())
