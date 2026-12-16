@@ -2605,7 +2605,7 @@ MonoBehaviour:
   m_Enabled: 1
   m_EditorHideFlags: 0
   m_Script: {fileID: 11500000, guid: e6ea88e16a362f14ba458ede6d1d78f3, type: 3}
-  m_Name:
+  m_Name: 
   m_EditorClassIdentifier: Assembly-CSharp::Countertop
   storedIngredient: {fileID: 0}
   storedPlate: {fileID: 3581203796048612210, guid: 1cba40f6b1fed384faa32133dae70249, type: 3}
@@ -9560,7 +9560,7 @@ MonoBehaviour:
   m_Enabled: 1
   m_EditorHideFlags: 0
   m_Script: {fileID: 11500000, guid: 2afe7141b2fbce842a998f1ba5ce98da, type: 3}
-  m_Name:
+  m_Name: 
   m_EditorClassIdentifier: Assembly-CSharp::RestaurantReputation
   reputation: 50
   onReputationChanged:
@@ -9579,7 +9579,7 @@ MonoBehaviour:
   m_Enabled: 1
   m_EditorHideFlags: 0
   m_Script: {fileID: 11500000, guid: b026ffcc1fdea8c41ad7f63591c5a5a8, type: 3}
-  m_Name:
+  m_Name: 
   m_EditorClassIdentifier: Assembly-CSharp::DaySummaryUI
 --- !u!1 &883042668
 GameObject:
@@ -11271,7 +11271,7 @@ MonoBehaviour:
   m_Enabled: 1
   m_EditorHideFlags: 0
   m_Script: {fileID: 11500000, guid: 7a5ac11cc976e418e8d13136b07e1f52, type: 3}
-  m_Name:
+  m_Name: 
   m_EditorClassIdentifier: Unity.AI.Navigation::Unity.AI.Navigation.NavMeshSurface
   m_SerializedVersion: 0
   m_AgentTypeID: 0
@@ -12331,7 +12331,7 @@ MonoBehaviour:
   m_Enabled: 1
   m_EditorHideFlags: 0
   m_Script: {fileID: 11500000, guid: 51c21f4b3cbf9da48a1b67284ad3cb89, type: 3}
-  m_Name:
+  m_Name: 
   m_EditorClassIdentifier: Assembly-CSharp::CopNPC
   patrolPoints:
   - {fileID: 851578844}
@@ -12436,7 +12436,7 @@ Animator:
   m_LinearVelocityBlending: 0
   m_StabilizeFeet: 0
   m_AnimatePhysics: 0
-  m_WarningMessage:
+  m_WarningMessage: 
   m_HasTransformHierarchy: 1
   m_AllowConstantClipSamplingOptimization: 1
   m_KeepAnimatorStateOnDisable: 0
@@ -14547,7 +14547,7 @@ Transform:
   m_GameObject: {fileID: 1636412530}
   serializedVersion: 2
   m_LocalRotation: {x: 0, y: 0, z: 0, w: 1}
-  m_LocalPosition: {x: -0.0000040054665, y: 0.0009937596, z: 0.0013496494}
+  m_LocalPosition: {x: -0.0019214249, y: -0.00039878613, z: 0.0007507862}
   m_LocalScale: {x: 1, y: 1, z: 1}
   m_ConstrainProportionsScale: 0
   m_Children: []
@@ -18975,7 +18975,7 @@ MonoBehaviour:
   m_Enabled: 1
   m_EditorHideFlags: 0
   m_Script: {fileID: 11500000, guid: bbe4d898814bce44bbd98da781d18ce1, type: 3}
-  m_Name:
+  m_Name: 
   m_EditorClassIdentifier: Assembly-CSharp::PlateDispenser
   platePrefab: {fileID: 3581203796048612210, guid: 1cba40f6b1fed384faa32133dae70249, type: 3}
   spawnAnchor: {fileID: 96539672}

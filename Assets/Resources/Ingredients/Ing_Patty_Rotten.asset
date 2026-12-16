@@ -14,18 +14,24 @@ MonoBehaviour:
   m_EditorClassIdentifier: Assembly-CSharp::IngredientData
   ingredientName: Patty
   sprite: {fileID: 21300000, guid: 5ddec565c7cb0d1448e3618d4d7026a0, type: 3}
-  rotLevel: 70
   initialContamination: 45
+  dailyFreshnessLoss: 8
+  rotLevel: 70
   cookedVersion: {fileID: 0}
   requiredProcess: 2
+  processingSeconds: 4
+  overcookGraceSeconds: 0
+  marketPrice: 0
   baseValue: 3
   tintColor: {r: 0.4196079, g: 0.5568628, b: 0.1372549, a: 1}
   rotParticlePrefab: {fileID: 0}
   modelPrefab: {fileID: 5546137365737195193, guid: d92b24065230aff44acc5984fdc28643, type: 3}
+  modelUsesWorldUnits: 0
+  choppedModelPrefab: {fileID: 0}
   countertopOffset: {x: 0, y: 0, z: 0}
   countertopRotation: {x: 0, y: 0, z: 0}
-  plateOffset: {x: 0, y: 0, z: 0}
-  plateRotation: {x: 0, y: 0, z: 0}
-  playerHoldOffset: {x: 0, y: 0, z: 0}
-  playerHoldRotation: {x: 0, y: 0, z: 0}
+  plateOffset: {x: 0, y: 0.04, z: 0}
+  plateRotation: {x: -90, y: 0, z: 0}
+  playerHoldOffset: {x: 0, y: 0.03, z: 0}
+  playerHoldRotation: {x: -90, y: 0, z: 0}
   visualScale: 100
