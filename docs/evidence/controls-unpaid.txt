@@ -1,0 +1,25 @@
+[Controls] Begin unpaid at 640x480
+[Controls] Started at 100
+[Controls] Day 1 balance 100 alley (36.95, 0.49, -47.63)
+[Controls] Prep (36.68, 0.88, -47.76) cupboard (40.69, 1.18, -43.62)
+[Controls] Closed day 1 balance 82 served 0 dread 0
+[Controls] Day 2 balance 82 alley (50.55, 0.48, -47.63)
+[Controls] Prep (36.68, 0.89, -47.76) cupboard (40.69, 1.18, -43.62)
+[Controls] Closed day 2 balance 64 served 0 dread 5
+[Controls] Day 3 balance 24 alley (50.55, 0.48, -47.63)
+[Controls] Prep (36.68, 0.89, -47.76) cupboard (40.69, 1.18, -43.62)
+[Controls] Closed day 3 balance 6 served 0 dread 16
+[Controls] Day 4 balance 6 alley (36.68, 0.89, -47.76)
+[Controls] Prep (50.55, 0.49, -47.63) cupboard (40.69, 1.18, -43.62)
+[Controls] Closed day 4 balance 0 served 0 dread 36
+[Controls] Day 5 balance 0 alley (36.68, 0.89, -47.76)
+[Controls] Prep (36.68, 0.89, -47.76) cupboard (40.69, 1.18, -43.62)
+[Controls] Closed day 5 balance 0 served 0 dread 51
+[Controls] Day 6 balance 0 alley (50.55, 0.48, -47.63)
+[Controls] Prep (50.55, 0.49, -47.63) cupboard (40.69, 1.18, -43.62)
+[Controls] Closed day 6 balance 0 served 0 dread 70
+[Controls] Day 7 balance 0 alley (36.68, 0.89, -47.76)
+[Controls] Prep (36.68, 0.89, -47.76) cupboard (40.69, 1.18, -43.62)
+[Controls] Closed day 7 balance 0 served 0 dread 87
+[Controls] Outcome False remaining 0
+[Controls] PASS unpaid then restart

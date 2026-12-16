@@ -1,3 +1,14 @@
+# Candidate changes since 70ba7d0
+
+- Linked Pasta, Tomato sauce and Naples ragù to the real recipe rotation, station requirements, market, inventory, cupboard and book. Corrected the boiling test fixture that had relied on a drink with no process.
+- Replaced the boiler reward with a gated walk-in, crank, limited portions, provenance, prep charge and a stove requirement. Preserved the authored grinder mesh.
+- Connected family expenses, the Night 3 disappearance, Corbo's schedule and hygiene, escalating dread, animated notices and responsive music. Disabled the prototype incident controller during the campaign.
+- Rebalanced shopping, margins, service revenue and expenses. Added campaign sampling, import reports, test coverage and local Windows frame reports.
+- Repaired all six mixed dumpster pools and validated safe and unsafe definitions separately. Added an Editor-only keyboard and mouse runner for both endings, restart, pursuit, arrest, escape, unsafe service, the walk-in and two Day 5 inspection cases.
+- Reconciled the seven sources and documented pending assets, natural routes and release gates. No final release was issued.
+
+## Earlier record
+
 # Changelog
 
 ## Phase II integration

@@ -1,3 +1,11 @@
+# AI contribution record for this candidate
+
+Codex reviewed the seven supplied files, both branches of project history available locally and live imported scenes. It wrote the requirements and release records, C# changes, tests, campaign data, new lines of dialogue, scripted food and cellar meshes and materials, sound synthesis, five menu sprites, six new WAVs and measurement code. Unity imported and serialized assets and executed tests. Codex also separated safe and unsafe dumpster entries and wrote the Editor-only ControlAcceptance driver and independent ledger checker. The AI selected provisional prices, penalties, encounter chances, scene timing and adaptations. Owners should review these against REQUIREMENTS_CONFLICTS.
+
+Existing repository material includes the kitchen, alley, characters, LOOKOUT grinder mesh, rigs, animation clips, video, fonts, original sound library, gameplay baseline and earlier tests. The supplied roles identify accountable reviewers. They do not establish individual authorship of every imported file. See ASSET_CREDITS for attribution limits. No actor recordings, external participants, faculty approvals, original hand-built family rigs or rights certificates were generated. See FINAL_REPORT and docs/evidence for verification limits.
+
+## Earlier record
+
 # Engineering log
 
 - Created `feature/full-playable-demo` at the audited `shah` HEAD, fetched refs, checked branch ancestry and verified Git LFS.
@@ -19,4 +27,4 @@ Read all five supplied design references. Moved the story into one asset shared 
 - Reproduced a long-shift queue lock and fixed the reacting NPC state being overwritten by a concurrent spawn. Verified the five Corbo route segments against the authored kitchen colliders.
 - Captured the prologue and service Game View and sampled actual Editor counters. Added a readable window-order callout and contrast for the gameplay hints.
 
-Current results are in [MCP_TEST_REPORT.md](MCP_TEST_REPORT.md).
+Results from that earlier session are preserved in [MCP_TEST_REPORT.md](MCP_TEST_REPORT.md). See [FINAL_REPORT.md](FINAL_REPORT.md) for this revision.

@@ -1,23 +1,66 @@
-# Demo QA matrix
+# Verification record
 
-| Feature | Scene and components | Expected behavior | Checked behavior and evidence | Status |
-| --- | --- | --- | --- | --- |
-| Menu and prologue | MainMenu / Morning · MainMenuUI, StoryManager, EventSystem | Start opens a clickable prologue and Continue enters Day 1 | Unity PlayMode raycasts and pointer clicks. The prologue was captured at 1920×1080. | RUNTIME_VERIFIED |
-| Movement, sprint, crouch and stamina | Morning · PlayerInput, PlayerController | Keyboard input drives Rigidbody movement and spends stamina | Input System keyboard events moved the player, activated sprint and crouch and reduced stamina. | RUNTIME_VERIFIED |
-| Camera and flashlight | Morning · TopDownCamera, CameraOcclusion, FlashlightController | Camera frames Angelo, flashlight toggles and uses charge | Night test toggled G and observed battery drain. Game View showed the camera framing the kitchen. Camera occlusion and collision edges await broader coverage. | RUNTIME_VERIFIED |
-| Ingredients, prep and plate | Morning · IngredientCabinet, CookingStation, Countertop, Plate | Stock transfers once and recipes require processing | PlayMode used the cupboard selection, fryer, chopping board and plate. EditMode checked exact quantities and processing. The separate batch case used the boiler. | RUNTIME_VERIFIED |
-| Queue and delivery | Morning · ClientSpawner, ClientNPC, DeliveryCounter, RecipeManager | Customers reach the window, react, leave and advance the queue | Three orders paid through the counter. The forced concurrent arrival and 35-order seven-day run passed after the state guard. | REGRESSION_VERIFIED |
-| Food quality, complaint and sickness | Morning · RecipeManager, ClientNPC, StoryManager, InspectorAI | Unsafe meals can reduce payment and reputation and cause sickness | An incomplete order kept its portion and a contaminated order caused sickness, $0 payout, +12 paranoia and increased inspector suspicion. | RUNTIME_VERIFIED |
-| Market, transactions and debt | Morning · ShopUI, PlayerEconomy | Valid purchases deduct once and $3,000 settles the debt | EditMode ran invalid transactions, transfers and the $2,999 / $3,000 / $3,500 thresholds. The served-order test rejects a duplicate payment. | RUNTIME_VERIFIED |
-| Night search and return | Morning · Dumpster, NightManager, NightReturn | Each dumpster pays once per night, loot feeds stock | The input lookup found a dumpster from outside its collider and the search awarded stock once. New-night reset and walking the return route await direct coverage. | RUNTIME_VERIFIED |
-| Police patrol, suspicion, escape and arrest | Morning · CopNPC, GameManager | Police follow waypoints, catch the player once and forfeit tonight's loot | Actual CopNPC vision led to a $35 arrest. A separate test checked one debit and confiscation with a repeated arrest request. Manual escape remains open. | REGRESSION_VERIFIED |
-| Inspector and reputation | Morning · InspectorAI, RestaurantReputation | Patrol the kitchen, react to contamination and accept at most one bribe | Physics casts and live motion verified the world-space route. Contamination suspicion, bribe success, insufficient funds, repeat rejection and reputation changes passed. | REGRESSION_VERIFIED |
-| Story, family, paranoia and batch | Morning · StoryManager, CampaignNarrative, ParanoiaPresentation | Seven briefings, Day 4 change, optional one-use batch and paranoia escalation | Assisted path reached the briefings and Day 4 flag. The optional batch left one unsafe portion, and end-of-day paranoia was recorded. Per-effect visibility and audio are unverified. | RUNTIME_VERIFIED |
-| Phases, summaries, unpaid ending and restart | Morning · GameManager, ModalPause, EndingScreen | Days 1–7 progress and the final summary resolves one ending | Assisted unpaid case completed Day 7 at $100 and reset on Play Again. PlayMode Escape/Resume held the phase clock. EditMode tested nested modal ownership. | RUNTIME_VERIFIED |
-| Earned paid ending | Morning · shop, stock, stations, customer queue and settlement | Normal economics can fund $3,000 in seven days | After the queue fix, 35 actual food sales produced $3,526 with $495 spent. Settlement reduced $3,131 to $131 and Play Again reset to Day 1. | RUNTIME_VERIFIED |
-| UI settings, inventory, recipes and all resolutions | MainMenu / Morning · Settings, HUD, Shop, Inventory, Recipes, Dialogue | Visible controls are reachable and text fits | MainMenu buttons and major flow panels ran in Editor. The 1920×1080 service screenshot led to a contrast and order-callout change. Full matrix at 1600×900 and 1280×720 remains open. | INTEGRATED |
-| Save and Continue | Campaign | Persistent between-day resume | Current design uses scene restart and supports a fresh New Game. | MISSING |
-| Build and standalone | MainMenu / Morning · URP Windows x64 | Release player launches and enters gameplay | Final BuildPipeline succeeded with zero errors and one PSX shader warning. Final 1280×720 player opened Settings, prologue, night, market, kitchen and service. A $9 purchase left $91. The 1600×900 menu launched. | RUNTIME_VERIFIED |
-| Performance | Morning · Editor Play Mode | Record actual frame and rendering measurements | 82 Day 1 service samples at 1920×1080 with D3D12. Mean main thread 7.88 ms, 14,271 B GC allocation/frame, 614 draws and 31 SetPass calls. | RUNTIME_VERIFIED |
+Unity 6000.3.11f1 on the development PC. Use the evidence corresponding to the revision under review.
 
-Method calls in an assisted test exercise production systems and can bypass walking, timing or UI navigation. The separate keyboard test uses Unity Input System events. Full human playthrough and end-to-end frame pacing remain open.
+The [test index](docs/evidence/test-index.md) lists each case and duration from the two final XML reports.
+
+## Evidence types
+
+**Unity Test Framework.** Scene fixtures exercise actual components. Some reposition the player, call interactions, advance phases or control the clock. [Assisted runs](docs/evidence/verify-ledger.txt) served five or zero dishes every day. End is before operating costs. A later start can include household expenses. These tests cannot establish player pace.
+
+**Normal controls.** ControlAcceptance opens MainMenu in batch Play Mode. It configures background focus and queues Input System keyboard and mouse events. It reads positions, prompts, inventory, ticket requirements, button hit tests and ledger state. All play goes through movement, interactions, UI clicks and clocks. No forced days, payments, transform changes, completed orders or time scaling. The known route and machine access to state preclude judging tutorial clarity. Graphics are disabled, so these runs cannot verify appearance or sound.
+
+**Standalone.** A separate graphical player ran locally. Menu observations and Windows frame samples are independent of the Editor campaigns. Internal checks count as zero external participants.
+
+## Revision history
+
+|Run|Result|Interpretation|
+|---|---|---|
+|70ba7d0|15/15 EditMode, 18/19 PlayMode|An old fixture tried to boil vodka despite its no-process definition. The correction uses pasta.|
+|Early campaign revision|19/20 PlayMode|The reserve fixture looked for a queue at night. It now waits for service and serves preceding tickets.|
+|Verified campaign|[30/30 EditMode](docs/evidence/verify-EditMode.xml), [20/20 PlayMode](docs/evidence/verify-PlayMode.xml)|Both assisted outcomes, police, Corbo, contamination, reserve ragù, service and pause passed.|
+|Five menu icons|[31/31 EditMode](docs/evidence/final-EditMode.xml), 18/20 PlayMode|An interrupted overnight run timed out in paid service and Corbo tests. See Logs/final-PlayMode.xml.|
+|Clean repeat with icons|[31/31 EditMode](docs/evidence/fresh-EditMode.xml), [20/20 PlayMode](docs/evidence/fresh-PlayMode.xml)|Zero failures and skips. This copy predates the separate fresh loot pools.|
+|Loot revision|Two successful configure validations and [31/31 EditMode](docs/evidence/night-EditMode.xml), [20/20 PlayMode](docs/evidence/night-PlayMode.xml) on a clean import.|No failures or skipped tests. Both suites covered the updated scene revision.|
+|Input rehearsals|Missed plate placement, fryer collection and plate prompts|Attempt 6 closed three days at $622, $1,134 and $1,612, then saw Pick up plate instead of Collect Patty. The runner now steps closer and observes the actual plate. No credit for completing that campaign.|
+
+## Scenario evidence and open gates
+
+|ID|Observed|Still to verify|
+|---|---|---|
+|A • First play|Menu, premise, alley, shop and kitchen observed.|Blind sessions with just the visible tutorial.|
+|B • Complete shift|Normal controls served burger, salad and vodka on Day 1, then pasta and tomato sauce. Five served, $540 gross, $18 closing expense and $622 total on Day 1. Separate tests check duplicate payment, cleanup and spoilage.|Review customer reactions by eye and reconcile leftover stock.|
+|C • Night|Normal controls reached Chase twice. [Escape](docs/evidence/controls-escape.txt) retained one contaminated cucumber and two salvage with $100. [Arrest](docs/evidence/controls-arrest.txt) removed a contaminated bun and fresh patty, leaving the original 21 portions and $65.|Repeat after another night and test the salvage sale.|
+|D • Unsafe service|The escape run served contaminated salad via controls. Illness paid zero, took 13 reputation and added 12 dread. A separate scene test covers reserve ragù.|Check reaction animation and compare with a clean order at equal reputation.|
+|E • Corbo|Two input runs reached the Day 5 patrol with hygiene 44. [Payment](docs/evidence/corbo-bribe.txt) reduced $113 to $63 and Corbo left. [Refusal](docs/evidence/corbo-refusal.txt) at $0 preserved the visit. Inspection ended with −10 reputation.|Review the notifications and a fine with positive cash in Windows.|
+|F • Story|Both inspection runs entered with E, loaded and turned the crank twice each on Days 4 and 5, reduced four parcels to zero, reached dread 100 and returned to service. Separate scene tests cover stove and reserve recipe.|Review family visits, hallucination, camera and audio. Complete the entire reserve-to-ragù chain in one input run.|
+|G • Paid|[Passed with normal controls](docs/evidence/controls-paid.txt). 32 sales, $3,593 at collection, $593 after payment, Play Again and fresh $100.|Blind pacing and a standalone replay.|
+|H • Unpaid|[Passed with normal controls](docs/evidence/controls-unpaid.txt). Zero deliveries, $0 at the deadline, unpaid ending and fresh $100.|Review ending text and staging in Windows.|
+|I • Stability|Each control run reached its ending in one Editor session without a progression lock. Neither test asserts visual or sound quality.|Profile a continuous session. Check audio duplication, UI, occlusion and memory growth.|
+|J • Windows|The first package reached the prologue, alley, market, service and first close. The subsequent icon build launched and exited from its extracted ZIP. The corrected build reached Settings, the timed alley, market, prep and service. Buying passata cost $6 and changed usable stock from 21 to 22.|Complete a delivered shift, return, restart and both outcomes on the final package. Repeat on another PC.|
+
+## Repeat the input checks
+
+Use the README Unity and project paths, Showcase and a closed checkout. Use new log names for subsequent trials. Omit -quit because the runner exits itself. A successful ending check verifies the debt flag, balance, Play Again and Day 1 prologue at $100. Logs in docs/evidence are excerpts.
+
+```powershell
+foreach ($route in 'paid','unpaid') {
+    $flags = if ($route -eq 'unpaid') { '-unpaid' } else { '' }
+    $run = Start-Process -WindowStyle Hidden -FilePath $unity -Wait -PassThru -ArgumentList (
+        '-batchmode -nographics -projectPath "{0}" -executeMethod ControlAcceptance.Run {1} -logFile "{0}\Logs\{2}-controls.log"' -f $project,$flags,$route)
+    Write-Output "$route $($run.ExitCode)"
+}
+```
+
+## Campaign evidence
+
+Attempt 7 and the first unpaid attempt timed out over an interruption. [Failed runs](docs/evidence/controls-rehearsals.txt) are retained. The next attempts used active-frame timeout accounting to survive long gaps. Game speed and phase durations were unchanged. Both use Showcase and immediately leave the alley with E. They do not demonstrate Standard, continuous human attention, natural cold-room use or a complete Windows run.
+
+From the project root run these commands against the saved excerpts. A nonzero result signals missing confirmation or a mismatch. For isolated night checks use the same Editor command above with -arrest or -escape. The latter continues into kitchen service when the random search yields an unsafe item. Use -bribe or -refusal to replay the five-day inspection routes in place of -unpaid. The first earns one burger receipt. Both use the same cellar procedure and press E near Corbo.
+
+```powershell
+python Tools/check_campaign.py docs/evidence/controls-paid.txt paid
+python Tools/check_campaign.py docs/evidence/controls-unpaid.txt unpaid
+```
+
+The checker matches each receipt, purchase, household and operating charge, closing balance, debt eligibility, payment and restart marker. It does not verify rendering or animation.

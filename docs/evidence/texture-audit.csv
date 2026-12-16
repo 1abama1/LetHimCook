@@ -1,0 +1,93 @@
+path,source_width,source_height,power_of_two,meta_filterMode
+Assets/Models/Bomg/RGB_Bomg_01.png,512,512,yes,1
+Assets/Models/Bomg/RGB_Bomg_02.png,256,256,yes,1
+Assets/Models/Bomg/RGB_Bomg_03.png,256,256,yes,1
+Assets/Models/Buildings/EtashkaB_Base_color.png,512,512,yes,1
+Assets/Models/Buildings/EtashkaG_Base_color.png,512,512,yes,1
+Assets/Models/Buildings/EtashkaR_Base_color.png,512,512,yes,1
+Assets/Models/Cellar/T_Passata.png,32,32,yes,0
+Assets/Models/Cellar/T_Pasta.png,32,32,yes,0
+Assets/Models/Cellar/T_Ragu.png,32,32,yes,0
+Assets/Models/Cellar/T_Salsa.png,32,32,yes,0
+Assets/Models/Cellar/T_Semolina.png,32,32,yes,0
+Assets/Models/Cook/RGB.png,256,256,yes,0
+Assets/Models/Cop/RGB_Kop.png,256,256,yes,1
+Assets/Models/Customers/RGB_NPS.png,256,256,yes,1
+Assets/Models/Customers/RGB_NPS_02.png,256,256,yes,1
+Assets/Models/Customers/RGB_NPS_03.png,256,256,yes,1
+Assets/Models/Inspektor/RGB_Inspector.png,512,512,yes,1
+Assets/Models/Kitchen/Kuhnya2_Base_color.png,256,256,yes,1
+Assets/Models/Kitchen/Kuhnya_Base_color.png,256,256,yes,1
+Assets/Models/Outside/ASHALT_Base_color.png,128,128,yes,1
+Assets/Models/Outside/BACK1_Base_color.png,128,128,yes,1
+Assets/Models/Outside/BACK2_Base_color.png,128,128,yes,1
+Assets/Models/Outside/TROTUR_Base_color.png,128,128,yes,1
+Assets/Models/Outside/UP_Base_color.png,128,128,yes,1
+Assets/Models/Outside/WALLINS1_Base_color.png,128,128,yes,1
+Assets/Models/Outside/WALLINS2_Base_color.png,128,128,yes,1
+Assets/Models/Outside/WALLOUTS_Base_color.png,128,128,yes,1
+Assets/Models/Prop/Bulochki_Base_color.png,128,128,yes,1
+Assets/Models/Prop/PropBAD_Base_color.png,256,256,yes,1
+Assets/Models/Prop/PropsGood_Base_color.png,256,256,yes,1
+Assets/Models/Prop/Salat_Base_color.png,256,256,yes,1
+Assets/Models/Street/Street2_Base_color.png,256,256,yes,1
+Assets/Models/Street/Street_Base_color.png,256,256,yes,1
+Assets/Models/Street/Zabor_Base_color.png,128,128,yes,1
+Assets/Shaders/PSX/Models/Rocks.png,256,256,yes,0
+Assets/Shaders/PSX/Models/buddhaPreaching.jpg,4096,4096,yes,0
+Assets/Shaders/PSX/Models/rock.jpg,1300,866,no,0
+Assets/Sprites/BULBBLGLER.png,512,512,yes,1
+Assets/Sprites/RECIPE_Doska.png,128,64,yes,0
+Assets/Sprites/bulochka.png,512,512,yes,1
+Assets/Sprites/butilka.png,512,512,yes,1
+Assets/Sprites/hleb.png,512,512,yes,1
+Assets/Sprites/knife.png,512,512,yes,1
+Assets/Sprites/kotleta.png,512,512,yes,1
+Assets/Sprites/morkovka.png,512,512,yes,1
+Assets/Sprites/myaso.png,512,512,yes,1
+Assets/Sprites/ogyriec.png,512,512,yes,1
+Assets/Sprites/tomato.png,512,512,yes,1
+Assets/TextMesh Pro/Examples & Extras/Sprites/Default Sprites.png,512,512,yes,-1
+Assets/TextMesh Pro/Examples & Extras/Sprites/DropCap Numbers.psd,512,512,yes,-1
+Assets/TextMesh Pro/Examples & Extras/Textures/Brushed Metal 3.jpg,512,356,no,-1
+Assets/TextMesh Pro/Examples & Extras/Textures/Floor Cement.jpg,520,390,no,-1
+Assets/TextMesh Pro/Examples & Extras/Textures/Floor Tiles 1 - diffuse.jpg,600,600,no,-1
+Assets/TextMesh Pro/Examples & Extras/Textures/Fruit Jelly (B&W).jpg,512,512,yes,-1
+Assets/TextMesh Pro/Examples & Extras/Textures/Gradient Diagonal (Color).jpg,16,16,yes,-1
+Assets/TextMesh Pro/Examples & Extras/Textures/Gradient Horizontal (Color).jpg,16,16,yes,-1
+Assets/TextMesh Pro/Examples & Extras/Textures/Gradient Vertical (Color).jpg,16,16,yes,-1
+Assets/TextMesh Pro/Examples & Extras/Textures/Mask Zig-n-Zag.psd,128,128,yes,-1
+Assets/TextMesh Pro/Examples & Extras/Textures/Small Crate_diffuse.jpg,512,512,yes,-1
+Assets/TextMesh Pro/Examples & Extras/Textures/Small Crate_normal.jpg,512,512,yes,-1
+Assets/TextMesh Pro/Examples & Extras/Textures/Sunny Days - Seamless.jpg,2048,1024,yes,-1
+Assets/TextMesh Pro/Examples & Extras/Textures/Text Overflow - Linked Text Image 1.png,640,480,no,-1
+Assets/TextMesh Pro/Examples & Extras/Textures/Text Overflow - Linked Text UI Screenshot.png,500,357,no,-1
+Assets/TextMesh Pro/Examples & Extras/Textures/Wipe Pattern - Circle.psd,64,64,yes,-1
+Assets/TextMesh Pro/Examples & Extras/Textures/Wipe Pattern - Diagonal.psd,64,64,yes,-1
+Assets/TextMesh Pro/Examples & Extras/Textures/Wipe Pattern - Radial Double.psd,64,64,yes,-1
+Assets/TextMesh Pro/Examples & Extras/Textures/Wipe Pattern - Radial Quad.psd,64,64,yes,1
+Assets/TextMesh Pro/Sprites/EmojiOne.png,512,512,yes,-1
+Assets/UI/Bars/Reputation/star_icon.png,32,32,yes,0
+Assets/UI/Bars/Reputation/star_icon_fill.png,32,32,yes,0
+Assets/UI/Bars/SneakAttack/sneak_attack_bar.png,22,6,no,0
+Assets/UI/Bars/SneakAttack/sneak_attack_bg.png,64,32,yes,0
+Assets/UI/Bars/sus_bar_fill.png,34,6,no,0
+Assets/UI/Bars/sus_bg_animated.png,768,32,no,0
+Assets/UI/Bars/sus_bg_police_animated.png,192,32,no,0
+Assets/UI/Dialogues/dialogue_button.png,387,73,no,0
+Assets/UI/Dialogues/dialogue_window.png,640,360,no,0
+Assets/UI/Dialogues/dialogue_window_portrait_placeholder.png,128,128,yes,0
+Assets/UI/Icons/BULBBLGLER.png,64,64,yes,1
+Assets/UI/Icons/KRAD.png,64,64,yes,0
+Assets/UI/Icons/MONEY.png,32,32,yes,0
+Assets/UI/Icons/MUSOR.png,32,32,yes,0
+Assets/UI/Icons/battery_icon_animated1.png,96,32,no,0
+Assets/UI/Icons/moon_icon_animated-sheet.png,160,32,no,0
+Assets/UI/Icons/ogyriec.png,64,64,yes,1
+Assets/UI/Icons/question.png,64,64,yes,0
+Assets/UI/Icons/run.png,64,64,yes,0
+Assets/UI/Icons/star_icon.png,32,32,yes,0
+Assets/UI/Icons/star_icon_fill.png,32,32,yes,0
+Assets/UI/Icons/sun_icon_animated.png,160,32,no,0
+Assets/UI/Portraits/BOMZH1.png,128,128,yes,0
+Assets/UI/Portraits/blya2(1).png,128,128,yes,0

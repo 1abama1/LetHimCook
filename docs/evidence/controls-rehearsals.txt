@@ -1,0 +1,56 @@
+controls6-Study
+[Controls] Day 1 balance 100 alley (36.68, 0.89, -47.76)
+[Controls] Paid Burger +125 balance 225 remaining 93,1
+[Controls] Paid Salad +106 balance 331 remaining 71,9
+[Controls] Paid Vodka +73 balance 404 remaining 62,8
+[Controls] Paid Burger +128 balance 532 remaining 42,9
+[Controls] Paid Salad +108 balance 640 remaining 21,7
+[Controls] Closed day 1 balance 622 served 5 dread 0
+[Controls] Day 2 balance 622 alley (36.68, 0.89, -47.76)
+[Controls] Paid Burger +130 balance 752 remaining 93,7
+[Controls] Paid Salad +110 balance 862 remaining 72,9
+[Controls] Paid Vodka +76 balance 938 remaining 64,0
+[Controls] Paid Pasta +102 balance 1040 remaining 47,7
+[Controls] Paid Burger +134 balance 1152 remaining 27,8
+[Controls] Closed day 2 balance 1134 served 10 dread 3
+[Controls] Day 3 balance 1094 alley (52.05, 0.48, -47.68)
+[Controls] Paid Salad +113 balance 1196 remaining 92,3
+[Controls] Paid Vodka +78 balance 1274 remaining 83,1
+[Controls] Paid Pasta +105 balance 1379 remaining 66,8
+[Controls] Paid Tomato sauce +140 balance 1514 remaining 39,1
+[Controls] Paid Burger +138 balance 1630 remaining 19,4
+[Controls] Closed day 3 balance 1612 served 15 dread 12
+[Controls] Day 4 balance 1612 alley (36.68, 0.89, -47.76)
+[Controls] FAIL System.TimeoutException: cooked Patty
+Observed state RestaurantOpen / (50.81, 0.48, -44.65) / E  Pick up plate
+controls7-Study
+[Controls] Day 1 balance 100 alley (36.95, 0.49, -47.63)
+[Controls] Paid Burger +125 balance 225 remaining 93,6
+[Controls] Paid Salad +106 balance 331 remaining 72,9
+[Controls] Paid Vodka +73 balance 404 remaining 63,6
+[Controls] Paid Burger +128 balance 532 remaining 44,0
+[Controls] Paid Salad +108 balance 640 remaining 22,8
+[Controls] Closed day 1 balance 622 served 5 dread 0
+[Controls] Day 2 balance 622 alley (52.03, 0.48, -47.68)
+[Controls] Paid Burger +130 balance 752 remaining 93,6
+[Controls] Paid Salad +110 balance 862 remaining 72,4
+[Controls] Paid Vodka +76 balance 938 remaining 63,2
+[Controls] Paid Pasta +102 balance 1040 remaining 46,8
+[Controls] Paid Burger +134 balance 1152 remaining 26,2
+[Controls] Closed day 2 balance 1134 served 10 dread 3
+[Controls] Day 3 balance 1094 alley (52.07, 0.48, -47.70)
+[Controls] Paid Salad +113 balance 1196 remaining 92,2
+[Controls] Paid Vodka +78 balance 1274 remaining 82,9
+[Controls] Paid Pasta +105 balance 1379 remaining 66,5
+[Controls] Paid Tomato sauce +140 balance 1514 remaining 38,6
+[Controls] Paid Burger +138 balance 1630 remaining 18,8
+[Controls] Closed day 3 balance 1612 served 15 dread 12
+[Controls] Day 4 balance 1612 alley (36.68, 0.89, -47.76)
+[Controls] Paid Burger +138 balance 1728 remaining 93,5
+[Controls] Paid Salad +116 balance 1833 remaining 72,8
+[Controls] FAIL System.TimeoutException: Walk to (43.75, -46.64) from (43.06, 0.48, -46.05)
+Observed state RestaurantOpen / (43.06, 0.48, -46.05) /
+Regression/Logs/unpaid-Audit
+[Controls] Day 1 balance 100 alley (36.95, 0.49, -47.63)
+[Controls] FAIL System.TimeoutException: close
+Observed state MorningPreparation / (50.55, 0.48, -47.63) /

@@ -1,3 +1,13 @@
+# Campaign decisions for the Windows candidate
+
+The [source reconciliation](REQUIREMENTS_CONFLICTS.md) records the alternatives, consequences and pending approvals. The design preserves six already authored environments and prototypes on disk. MainMenu and Morning are the only build scenes. Morning keeps the wallet, dates, dialogue, day state and queue together. A second set behind the cold door lets movement, camera, interaction and pause use their existing owners.
+
+The player's decision is whether to use the reserve after the accident. A cheap supply is valuable if a ticket is about to expire, yet grinding costs prep time, the sale can fail, hygiene falls and Lorenzo returns sooner. Honest success stays possible so that choosing to process another portion means something. Check the hypothesis with real order rates before approving the departure from the original honest-income ceiling.
+
+Household shortfall, arrest, audit and burnt food are recoverable. Only the final ledger decides the ending. The pressure effects leave bill totals and genuine cooking timers readable. The integrated story has no playable violence. The new dialogue and sound are subject to team review.
+
+## Earlier record
+
 # Design decisions
 
 ## Narrative sources

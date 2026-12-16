@@ -1,3 +1,5 @@
+> Historical reference from before the current candidate. Use [the current status](../DEMO_STATUS.md) for release decisions.
+
 # Gameplay overhaul baseline
 
 The checkout was `feature/full-playable-demo` at `26df920`. The TextMesh Pro Liberation Sans fallback font already had an uncommitted change. The build enables `MainMenu` and `Morning`. The campaign teleports between the restaurant and the street inside `Morning`, so its night actors are the production integration targets. The other `Morning` and `Night` scenes are legacy variants or test scenes.

@@ -1,0 +1,31 @@
+Mono path[0] = 'C:/Users/ABAMA/.codex/worktrees/cook-release/LetHimCook/Logs/FinalQA/Builds/Windows/Smoke-s6cz3lz0/LetHimCook/LetHimCook_Data/Managed'
+Input System module state changed to: Initialized.
+Initialize engine version: 6000.3.11f1 (3000ef702840)
+GfxDevice: creating device client; kGfxThreadingModeSplitJobs
+Direct3D:
+    Renderer:        Intel(R) Graphics (ID=0xb090)
+[Frames] Intel(R) Core(TM) Ultra 5 322 / Intel(R) Graphics / 15984 MiB / PC / vSync 1
+[Frames] day=1 phase=NightScavenging size=1920x1200 n=901 ms=15012 fps=60.02 p99ms=16.67 lowFPS=59.97 mainMs=2.80 renderMs=0.95 gpuMs=12.17 gc=0 Draw Calls Count=563 SetPass Calls Count=29 Batches Count=561 Total Used Memory=134841279
+[Frames] day=1 phase=NightScavenging size=1920x1200 n=901 ms=15012 fps=60.02 p99ms=16.67 lowFPS=59.97 mainMs=2.76 renderMs=0.95 gpuMs=12.26 gc=1 Draw Calls Count=550 SetPass Calls Count=28 Batches Count=547 Total Used Memory=134973405
+[Frames] day=1 phase=NightScavenging size=1920x1200 n=296 ms=4932 fps=60.02 p99ms=16.68 lowFPS=59.97 mainMs=2.90 renderMs=1.03 gpuMs=13.63 gc=0 Draw Calls Count=563 SetPass Calls Count=29 Batches Count=561 Total Used Memory=135134963
+[Frames] day=1 phase=MorningPreparation size=1920x1200 n=901 ms=15012 fps=60.02 p99ms=16.67 lowFPS=59.97 mainMs=2.68 renderMs=1.06 gpuMs=13.62 gc=1 Draw Calls Count=530 SetPass Calls Count=29 Batches Count=529 Total Used Memory=153080729
+[Frames] day=1 phase=MorningPreparation size=1920x1200 n=298 ms=4965 fps=60.02 p99ms=16.68 lowFPS=59.97 mainMs=2.62 renderMs=1.05 gpuMs=13.87 gc=0 Draw Calls Count=535 SetPass Calls Count=29 Batches Count=533 Total Used Memory=153334536
+[Frames] day=1 phase=RestaurantOpen size=1920x1200 n=865 ms=14413 fps=60.02 p99ms=16.68 lowFPS=59.97 mainMs=2.70 renderMs=1.04 gpuMs=13.60 gc=1 Draw Calls Count=551 SetPass Calls Count=31 Batches Count=549 Total Used Memory=153872803
+[Frames] day=1 phase=RestaurantOpen size=1920x1200 n=399 ms=6681 fps=59.72 p99ms=16.68 lowFPS=59.96 mainMs=2.84 renderMs=1.20 gpuMs=13.85 gc=1 Draw Calls Count=575 SetPass Calls Count=34 Batches Count=574 Total Used Memory=155995070
+Curl error 6: Could not resolve host: cdp.cloud.unity3d.com
+Curl error 6: Could not resolve host: engine-data.unity3d.com
+Curl error 6: Could not resolve host: cdp.cloud.unity3d.com
+Curl error 6: Could not resolve host: cdp.cloud.unity3d.com
+Curl error 6: Could not resolve host: engine-data.unity3d.com
+Curl error 6: Could not resolve host: cdp.cloud.unity3d.com
+Curl error 6: Could not resolve host: engine-data.unity3d.com
+Curl error 6: Could not resolve host: engine-data.unity3d.com
+Curl error 6: Could not resolve host: cdp.cloud.unity3d.com
+Curl error 6: Could not resolve host: engine-data.unity3d.com
+Curl error 6: Could not resolve host: engine-data.unity3d.com
+Curl error 6: Could not resolve host: engine-data.unity3d.com
+Curl error 6: Could not resolve host: engine-data.unity3d.com
+[Physics::Module] Cleanup current backend.
+Input System module state changed to: ShutdownInProgress.
+Input System polling thread exited.
+Input System module state changed to: Shutdown.

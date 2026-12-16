@@ -1,3 +1,5 @@
+> Historical reference from before the current candidate. Use [the current status](../DEMO_STATUS.md) for release decisions.
+
 # Let Him Cook! — стабилизация демо
 
 Ветка `feature/full-playable-demo`, исходный коммит `09e9743`, Unity `6000.3.11f1`. Изменения сохранены в рабочем дереве. Релизное прохождение требует повторной проверки в чистом окружении Unity.

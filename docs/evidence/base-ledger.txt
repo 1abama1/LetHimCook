@@ -1,0 +1,14 @@
+QA Day 1 · Start $100 · Market $0 · Shift net $532 · End $632 · Served 5 · Stock 6/0 · Reputation 70 · Paranoia 0
+QA Day 2 · Start $626 · Market $81 · Shift net $499 · End $1044 · Served 5 · Stock 7/0 · Reputation 90 · Paranoia 3
+QA Day 3 · Start $1038 · Market $72 · Shift net $499 · End $1465 · Served 5 · Stock 7/0 · Reputation 100 · Paranoia 12
+QA Day 4 · Start $1459 · Market $72 · Shift net $499 · End $1886 · Served 5 · Stock 7/0 · Reputation 100 · Paranoia 30
+QA Day 5 · Start $1880 · Market $72 · Shift net $499 · End $2307 · Served 5 · Stock 7/0 · Reputation 100 · Paranoia 40
+QA Day 6 · Start $2301 · Market $90 · Shift net $499 · End $2710 · Served 5 · Stock 7/2 · Reputation 100 · Paranoia 52
+QA Day 7 · Start $2704 · Market $108 · Shift net $499 · End $3095 · Served 5 · Stock 7/6 · Reputation 100 · Paranoia 67
+QA Day 1 · Start $100 · Market $0 · Shift net $0 · End $100 · Served 0 · Stock 15/0 · Reputation 50 · Paranoia 0
+QA Day 2 · Start $94 · Market $0 · Shift net $0 · End $94 · Served 0 · Stock 15/0 · Reputation 50 · Paranoia 3
+QA Day 3 · Start $88 · Market $0 · Shift net $0 · End $88 · Served 0 · Stock 15/0 · Reputation 50 · Paranoia 12
+QA Day 4 · Start $82 · Market $0 · Shift net $0 · End $82 · Served 0 · Stock 15/1 · Reputation 50 · Paranoia 55
+QA Day 5 · Start $76 · Market $0 · Shift net $0 · End $76 · Served 0 · Stock 15/1 · Reputation 50 · Paranoia 65
+QA Day 6 · Start $70 · Market $0 · Shift net $0 · End $70 · Served 0 · Stock 9/7 · Reputation 50 · Paranoia 77
+QA Day 7 · Start $64 · Market $0 · Shift net $0 · End $64 · Served 0 · Stock 3/13 · Reputation 50 · Paranoia 92

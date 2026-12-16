@@ -1,3 +1,5 @@
+> Historical reference from before the current candidate. Use [the current status](DEMO_STATUS.md) for release decisions.
+
 # Phase II Unity test report
 
 ## Environment and tooling

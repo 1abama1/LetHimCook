@@ -1,3 +1,5 @@
+> Historical reference from before the current candidate. Use [the current status](DEMO_STATUS.md) for release decisions.
+
 # LET HIM COOK! repository audit
 
 Baseline `12fa7df36baba51c2a2e6d9ef6f8e25747a5fc7d` on `shah`. The checkout was clean before work. The requested feature branch was created locally. Fetch, LFS pull and LFS fsck completed. `adilet` is an ancestor, with 12 commits exclusive to `shah` and zero exclusive to `adilet`. The PSX additions are already present.
