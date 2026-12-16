@@ -13,7 +13,7 @@ MonoBehaviour:
   m_Name: Recipe_Ragu
   m_EditorClassIdentifier: Assembly-CSharp::RecipeData
   recipeName: "Naples rag\xF9"
-  icon: {fileID: 21300000, guid: 7388a107f93c44c4f923db9e3a0d8e32, type: 3}
+  icon: {fileID: 21300000, guid: 7445ff980e8433e4e8d1f6f52cd06ff2, type: 3}
   platedModel: {fileID: 7713946136083665993, guid: 0b0826f80a782264395ef0bf461211a4, type: 3}
   requiredIngredientNames:
   - Pasta

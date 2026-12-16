@@ -13,7 +13,7 @@ MonoBehaviour:
   m_Name: Ing_Vodka
   m_EditorClassIdentifier: Assembly-CSharp::IngredientData
   ingredientName: Vodka
-  sprite: {fileID: 1491337500, guid: 651e9a5c0345d534fa1fbeac892a1bd4, type: 3}
+  sprite: {fileID: 21300000, guid: 2eef1c61e93ed49408f6defa83b95c20, type: 3}
   rotLevel: 0
   dailyFreshnessLoss: 0
   cookedVersion: {fileID: 0}

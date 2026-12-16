@@ -13,7 +13,7 @@ MonoBehaviour:
   m_Name: Recipe_Salsa
   m_EditorClassIdentifier: Assembly-CSharp::RecipeData
   recipeName: Tomato sauce
-  icon: {fileID: 21300000, guid: aa76b8cfec5c4ee4d962e5399fd077d9, type: 3}
+  icon: {fileID: 21300000, guid: 517fd1be34f1a4e4fb31607839706827, type: 3}
   platedModel: {fileID: 285046911303524336, guid: 542131cfaaf78a4428ab02cb7c611893, type: 3}
   requiredIngredientNames:
   - Tomato

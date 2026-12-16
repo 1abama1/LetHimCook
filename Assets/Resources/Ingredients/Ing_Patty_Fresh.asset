@@ -13,7 +13,7 @@ MonoBehaviour:
   m_Name: Ing_Patty_Fresh
   m_EditorClassIdentifier: Assembly-CSharp::IngredientData
   ingredientName: Patty
-  sprite: {fileID: -1793555019, guid: f1064969f10238345b5fb187ddc6791e, type: 3}
+  sprite: {fileID: 21300000, guid: dc2d23bcd61ef7748a00a4b6b10d7c11, type: 3}
   rotLevel: 10
   cookedVersion: {fileID: 0}
   requiredProcess: 2

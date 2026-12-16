@@ -13,7 +13,7 @@ MonoBehaviour:
   m_Name: Ing_Tomato_Poisonous
   m_EditorClassIdentifier: Assembly-CSharp::IngredientData
   ingredientName: Tomato
-  sprite: {fileID: 70588348, guid: be36533adfb4e6a4498e3edb892fbccf, type: 3}
+  sprite: {fileID: 21300000, guid: 36f5e3fe0d7637e4a9fec99e36e970a5, type: 3}
   rotLevel: 95
   initialContamination: 45
   cookedVersion: {fileID: 0}

@@ -1,3 +1,4 @@
+using System.Collections.Generic;
 using System;
 using System.Collections;
 using System.Reflection;
@@ -335,17 +336,39 @@ public class DemoRulesTests
         finally { Object.DestroyImmediate(host); }
     }
     [Test]
-    public void NewMenuItemsHaveUsableIcons()
+    public void EveryStockAndRecipeModelHasItsOwnMenuIcon()
     {
-        foreach (string id in new[] {"Passata", "Pasta"})
+        var ingredientType = Game("IngredientData");
+        var stock = new List<Object>(Resources.LoadAll("Ingredients", ingredientType))
         {
-            var stock = Resources.Load("Ingredients/Ing_" + id, Game("IngredientData"));
-            Assert.That((Sprite)Game("IngredientData").GetField("sprite").GetValue(stock), Is.Not.Null, id);
+            Resources.Load("Campaign/SealedBatch", ingredientType)
+        };
+        Assert.That(stock, Has.Count.EqualTo(12));
+        foreach (var item in stock)
+        {
+            Assert.That(item, Is.Not.Null);
+            CheckIcon(item, "sprite", "modelPrefab");
         }
-        foreach (string id in new[] {"Pasta", "Salsa", "Ragu"})
+
+        string[] recipeIds = AssetDatabase.FindAssets("t:RecipeData", new[] { "Assets/Recipes" });
+        Assert.That(recipeIds, Has.Length.EqualTo(6));
+        foreach (var id in recipeIds)
         {
-            var recipe = AssetDatabase.LoadAssetAtPath("Assets/Recipes/Recipe_" + id + ".asset", Game("RecipeData"));
-            Assert.That((Sprite)Game("RecipeData").GetField("icon").GetValue(recipe), Is.Not.Null, id);
+            var recipe = AssetDatabase.LoadAssetAtPath(AssetDatabase.GUIDToAssetPath(id), Game("RecipeData"));
+            CheckIcon(recipe, "icon", "platedModel");
+        }
+
+        static void CheckIcon(Object asset, string spriteName, string modelName)
+        {
+            var type = asset.GetType();
+            var model = (GameObject)type.GetField(modelName).GetValue(asset);
+            var sprite = (Sprite)type.GetField(spriteName).GetValue(asset);
+            Assert.That(model, Is.Not.Null, asset.name);
+            Assert.That(sprite, Is.Not.Null, asset.name);
+            Assert.That(sprite.texture.name, Is.EqualTo("T_Model_" + asset.name), asset.name);
+            Assert.That(sprite.texture.width, Is.EqualTo(96), asset.name);
+            Assert.That(sprite.texture.height, Is.EqualTo(96), asset.name);
+            Assert.That(sprite.texture.filterMode, Is.EqualTo(FilterMode.Point), asset.name);
         }
     }
 }

@@ -13,7 +13,7 @@ MonoBehaviour:
   m_Name: Recipe_Vodka
   m_EditorClassIdentifier: Assembly-CSharp::RecipeData
   recipeName: Vodka
-  icon: {fileID: 1491337500, guid: 651e9a5c0345d534fa1fbeac892a1bd4, type: 3}
+  icon: {fileID: 21300000, guid: 6ed68a739f439144cb3617783278bdd3, type: 3}
   platedModel: {fileID: 6981501953312133636, guid: 3c71169c972a13348a48f0d71d937543, type: 3}
   requiredIngredientNames:
   - Vodka

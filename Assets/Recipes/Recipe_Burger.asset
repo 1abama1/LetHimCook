@@ -13,7 +13,7 @@ MonoBehaviour:
   m_Name: Recipe_Burger
   m_EditorClassIdentifier: Assembly-CSharp::RecipeData
   recipeName: Burger
-  icon: {fileID: -92489745, guid: fa025851c0586044c897e101852517fb, type: 3}
+  icon: {fileID: 21300000, guid: 6d5b678e70c0e6644857a8df26dd6dc0, type: 3}
   platedModel: {fileID: 2230507307762087435, guid: 83011f1aa6b228a42a5a955bb717033c, type: 3}
   requiredIngredientNames:
   - Patty

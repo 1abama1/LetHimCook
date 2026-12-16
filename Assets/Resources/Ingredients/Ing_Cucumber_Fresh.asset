@@ -13,7 +13,7 @@ MonoBehaviour:
   m_Name: Ing_Cucumber_Fresh
   m_EditorClassIdentifier: Assembly-CSharp::IngredientData
   ingredientName: Cucumber
-  sprite: {fileID: 1908451323, guid: 23acb5e69fadc1d42903b0881498b56b, type: 3}
+  sprite: {fileID: 21300000, guid: a0f93d89ce519df45a4f4b1f0331998b, type: 3}
   rotLevel: 15
   cookedVersion: {fileID: 0}
   requiredProcess: 0

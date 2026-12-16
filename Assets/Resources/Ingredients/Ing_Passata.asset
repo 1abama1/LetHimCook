@@ -13,7 +13,7 @@ MonoBehaviour:
   m_Name: Ing_Passata
   m_EditorClassIdentifier: Assembly-CSharp::IngredientData
   ingredientName: Passata
-  sprite: {fileID: 21300000, guid: f80d8285509bada4c8f75d9dab4fda3c, type: 3}
+  sprite: {fileID: 21300000, guid: ae6c0d81847dd444daa65e67bead3a6c, type: 3}
   initialContamination: 0
   dailyFreshnessLoss: 8
   rotLevel: 15
