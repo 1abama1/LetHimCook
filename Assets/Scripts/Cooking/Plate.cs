@@ -21,7 +21,6 @@ public class Plate : MonoBehaviour, IInteractable
     private Rigidbody _body;
     private bool _looseKinematic;
     private MeshFilter _plateMesh;
-    private Renderer _plateRenderer;
     private GameObject _dishVisual;
     internal bool IsDispensed { get; set; }
     public bool StartsEmpty => !startingIngredients.Exists(ingredient => ingredient != null);
@@ -32,7 +31,6 @@ public class Plate : MonoBehaviour, IInteractable
         _body = GetComponent<Rigidbody>();
         _looseKinematic = _body != null && _body.isKinematic;
         _plateMesh = GetComponent<MeshFilter>();
-        _plateRenderer = GetComponent<Renderer>();
         foreach (var definition in startingIngredients)
             if (definition != null) TryAddIngredient(new IngredientPortion(definition));
     }
@@ -118,12 +116,20 @@ public class Plate : MonoBehaviour, IInteractable
         Clear();
     }
 
-    internal bool TryMove(MonoBehaviour from, MonoBehaviour to, Transform anchor, Quaternion rotation)
+    internal bool TryMove(MonoBehaviour from, MonoBehaviour to, Transform anchor)
     {
         if (_serving || !isActiveAndEnabled || _owner != from) return false;
         _owner = to;
+
+        // Surface anchors are Z-up and scaled by the furniture import. The hand
+        // anchor has a reflected parent. Set the serving face in world space first.
+        transform.SetParent(null, true);
+        var scale = transform.localScale;
+        transform.localScale = new Vector3(Mathf.Abs(scale.x), Mathf.Abs(scale.y), Mathf.Abs(scale.z));
+        Vector3 nearEdge = Vector3.ProjectOnPlane(anchor.forward, Vector3.up);
+        if (nearEdge.sqrMagnitude < 0.001f) nearEdge = Vector3.ProjectOnPlane(anchor.up, Vector3.up);
+        transform.SetPositionAndRotation(anchor.position, Quaternion.LookRotation(Vector3.up, -nearEdge));
         transform.SetParent(anchor, true);
-        transform.SetLocalPositionAndRotation(Vector3.zero, rotation);
         SetLoosePhysics(false);
         return true;
     }
@@ -162,7 +168,7 @@ public class Plate : MonoBehaviour, IInteractable
     {
         ClearDishVisual();
         var manager = RecipeManager.Instance;
-        if (manager != null && _plateMesh != null && _plateMesh.sharedMesh != null && _plateRenderer != null)
+        if (manager != null && _plateMesh != null && _plateMesh.sharedMesh != null)
         {
             var recipe = manager.allRecipes.Find(candidate =>
                 candidate != null && candidate.platedModel != null && RecipeManager.Matches(candidate, _contents));
@@ -170,35 +176,18 @@ public class Plate : MonoBehaviour, IInteractable
         }
 
         bool showingDish = _dishVisual != null;
-        if (_plateRenderer != null) _plateRenderer.forceRenderingOff = showingDish;
         foreach (var icon in _icons)
             if (icon != null) icon.SetActive(!showingDish);
     }
 
     private GameObject SpawnDishVisual(GameObject prefab)
     {
-        var sourcePlate = prefab.transform.Find("Plate")?.GetComponent<MeshFilter>();
-        if (sourcePlate == null || sourcePlate.sharedMesh == null) return null;
-
-        var dish = Instantiate(prefab, transform, false);
-        var visual = dish.transform;
-        visual.SetLocalPositionAndRotation(Vector3.zero, Quaternion.Euler(-90f, 0f, 0f));
-        var importedPlate = visual.Find("Plate");
-        var sourceBounds = sourcePlate.sharedMesh.bounds;
-        var plateBounds = _plateMesh.sharedMesh.bounds;
-        var meshToPlate = transform.worldToLocalMatrix * importedPlate.localToWorldMatrix;
-        float sourceWidth = meshToPlate.MultiplyVector(Vector3.right * sourceBounds.size.x).magnitude;
-        if (sourceWidth <= Mathf.Epsilon)
-        {
-            dish.SetActive(false);
-            Destroy(dish);
-            return null;
-        }
-
-        float scale = plateBounds.size.x / sourceWidth;
-        visual.localScale *= scale;
-        visual.localPosition = plateBounds.center - meshToPlate.MultiplyPoint3x4(sourceBounds.center) * scale;
-        return dish;
+        var bounds = _plateMesh.sharedMesh.bounds;
+        // The imported plate is in the XY plane, with its serving side along local +Z.
+        Vector3 servingSurface = transform.TransformPoint(bounds.center.x, bounds.center.y, bounds.max.z);
+        var orientation = Quaternion.LookRotation(-transform.up, transform.forward);
+        float width = transform.TransformVector(Vector3.right * bounds.size.x).magnitude;
+        return FoodPresentation.Spawn(prefab, transform, servingSurface, orientation, width / 0.58f);
     }
 
     private void ClearDishVisual()
@@ -207,7 +196,6 @@ public class Plate : MonoBehaviour, IInteractable
         _dishVisual.SetActive(false);
         Destroy(_dishVisual);
         _dishVisual = null;
-        if (_plateRenderer != null) _plateRenderer.forceRenderingOff = false;
     }
 
     // ── Иконки ────────────────────────────────────────────
@@ -222,6 +210,17 @@ public class Plate : MonoBehaviour, IInteractable
         if (prefab == null)
         {
             Debug.LogWarning($"[Plate] SpawnIcon: нет modelPrefab и нет ingredientIconPrefab для {ing.ingredientName}. Назначь одно из двух!");
+            return;
+        }
+
+        if (ing.modelUsesWorldUnits && ing.modelPrefab != null && _plateMesh != null)
+        {
+            var bounds = _plateMesh.sharedMesh.bounds;
+            float lateral = _icons.Count == 0 ? 0f : (_icons.Count % 2 == 0 ? -0.12f : 0.12f);
+            Vector3 aboveRim = transform.TransformPoint(bounds.center.x, bounds.center.y, bounds.max.z);
+            Vector3 position = aboveRim + transform.right * lateral + transform.forward * (0.016f * _icons.Count);
+            _icons.Add(FoodPresentation.Spawn(prefab, root, position,
+                Quaternion.LookRotation(-transform.up, transform.forward), 0.6f));
             return;
         }
 

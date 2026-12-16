@@ -14,7 +14,7 @@ MonoBehaviour:
   m_EditorClassIdentifier: Assembly-CSharp::RecipeData
   recipeName: Pasta
   icon: {fileID: 21300000, guid: e61ae00e9acc4d74283d0813bc9a8d77, type: 3}
-  platedModel: {fileID: 0}
+  platedModel: {fileID: 3909472869910639006, guid: dcbea746e5667564e91060af38aead7c, type: 3}
   requiredIngredientNames:
   - Pasta
   firstDay: 2

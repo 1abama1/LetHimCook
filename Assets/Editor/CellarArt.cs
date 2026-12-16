@@ -83,29 +83,140 @@ public static class CellarArt
         }
     }
 
-    static void Food(bool pasta)
+    static GameObject SaveFood(Form shape, string id)
+    {
+        var model = shape.Bake(id, null, Vector3.zero);
+        var prefab = PrefabUtility.SaveAsPrefabAsset(model, Folder + "PF_Food_" + id + ".prefab");
+        Object.DestroyImmediate(model);
+        return prefab;
+    }
+
+    static void Portion(bool pasta)
     {
         string id = pasta ? "Pasta" : "Passata";
         var shape = new Form();
-        shape.Ring(enamel,Vector3.zero,0.11f,0.21f,0.09f);
-        shape.Ring(frost,new(0,0.09f,0),0.21f,0.185f,0.01f);
-        shape.Ring(pasta ? brass : red,new(0,0.10f,0),0.185f,0,0);
         if (pasta)
         {
-            for (int i=0; i<9; i++)
-                shape.Panel(i%3 == 0 ? brass : dough, new(Mathf.Sin(i)*0.065f,0.113f+i*0.006f,Mathf.Cos(i)*0.06f),new(0.21f,0.02f,0.026f),i*47);
+            shape.Ring(enamel, Vector3.zero, 0.11f, 0.19f, 0.085f);
+            shape.Ring(frost, new(0, 0.085f, 0), 0.19f, 0.165f, 0.008f);
+            shape.Ring(brass, new(0, 0.093f, 0), 0.165f, 0.07f, 0.038f);
+            Noodles(shape, 0.105f);
         }
         else
         {
-            for (int i=0; i<6; i++)
-                shape.Panel(i%2 == 0 ? red : enamel, new(Mathf.Sin(i)*0.11f,0.106f,Mathf.Cos(i)*0.11f),new(0.052f,0.014f,0.024f),i*64);
+            shape.Ring(red, Vector3.zero, 0.097f, 0.097f, 0.21f, sides: 8);
+            shape.Ring(frost, new(0, 0.065f, 0), 0.099f, 0.099f, 0.08f, sides: 8);
+            shape.Ring(steel, new(0, 0.21f, 0), 0.103f, 0.103f, 0.025f, sides: 8);
+            shape.Ring(steel, new(0, 0.235f, 0), 0.103f, 0, 0, sides: 8);
         }
-        var model = shape.Bake(id,null,Vector3.zero);
-        var prefab = PrefabUtility.SaveAsPrefabAsset(model,Folder+"PF_Food_"+id+".prefab");
-        var ingredient = Resources.Load<IngredientData>("Ingredients/Ing_"+id);
-        ingredient.modelPrefab = prefab;
+        var ingredient = Resources.Load<IngredientData>("Ingredients/Ing_" + id);
+        ingredient.modelPrefab = SaveFood(shape, id);
+        ingredient.modelUsesWorldUnits = true;
         EditorUtility.SetDirty(ingredient);
-        Object.DestroyImmediate(model);
+    }
+
+    static void Noodles(Form shape, float y)
+    {
+        for (int i = 0; i < 15; i++)
+        {
+            float angle = i * 2.39996f;
+            float radius = 0.108f * Mathf.Sqrt(i / 15f);
+            var center = new Vector3(Mathf.Cos(angle) * radius, y + 0.007f * (i % 4), Mathf.Sin(angle) * radius);
+            shape.Panel(i % 3 == 0 ? brass : dough, center, new(0.13f, 0.018f, 0.022f), i * 47f);
+        }
+    }
+
+    static void Dish(string recipeId, Form shape)
+    {
+        var recipe = AssetDatabase.LoadAssetAtPath<RecipeData>("Assets/Recipes/Recipe_" + recipeId + ".asset");
+        recipe.platedModel = SaveFood(shape, "Dish_" + recipeId);
+        EditorUtility.SetDirty(recipe);
+    }
+
+    public static void BakeFoodVisuals()
+    {
+        enamel = Finish("Enamel", "215D22");
+        steel = Finish("Zinc", "57666B");
+        ink = Finish("Olive", "111401");
+        brass = Finish("Brass", "B78D4E");
+        red = Finish("SanMarzano", "A82015");
+        frost = Finish("Frost", "ACBEC0");
+        dough = Finish("Semolina", "EDD19A");
+        var crust = Finish("BunCrust", "D89346");
+        var seared = Finish("SearedPatty", "673B29");
+        var lettuce = Finish("Lettuce", "70A54D");
+        var cucumber = Finish("CucumberFlesh", "AED47B");
+        var sauce = Finish("SimmeredTomato", "BF3722");
+
+        Portion(true);
+        Portion(false);
+
+        var burger = new Form();
+        burger.Ring(crust, Vector3.zero, 0.135f, 0.16f, 0.04f);
+        burger.Ring(seared, new(0, 0.04f, 0), 0.16f, 0.161f, 0.041f);
+        burger.Ring(red, new(0, 0.081f, 0), 0.162f, 0.162f, 0.017f);
+        burger.Ring(lettuce, new(0, 0.098f, 0), 0.168f, 0.168f, 0.012f);
+        burger.Ring(crust, new(0, 0.11f, 0), 0.164f, 0.137f, 0.052f);
+        burger.Ring(crust, new(0, 0.162f, 0), 0.137f, 0.069f, 0.026f);
+        burger.Ring(crust, new(0, 0.188f, 0), 0.069f, 0f, 0.008f);
+        for (int i = 0; i < 7; i++)
+            burger.Panel(dough, new(Mathf.Cos(i * 2.4f) * 0.052f, 0.191f, Mathf.Sin(i * 2.4f) * 0.052f),
+                new(0.02f, 0.006f, 0.008f), i * 31f);
+        Dish("Burger", burger);
+
+        var salad = new Form();
+        for (int i = 0; i < 9; i++)
+        {
+            float angle = i * 2.39996f;
+            float radius = 0.121f * Mathf.Sqrt(i / 9f);
+            var center = new Vector3(Mathf.Cos(angle) * radius, 0, Mathf.Sin(angle) * radius);
+            salad.Panel(lettuce, center + Vector3.up * 0.019f, new(0.095f, 0.038f, 0.068f), i * 39f);
+            salad.Ring(enamel, center + Vector3.up * 0.035f, 0.04f, 0.042f, 0.014f, sides: 7);
+            salad.Ring(cucumber, center + Vector3.up * 0.049f, 0.042f, 0, 0.003f, sides: 7);
+            if (i % 2 == 0)
+                salad.Panel(sauce, center + new Vector3(0.024f, 0.052f, 0.026f), new(0.052f, 0.037f, 0.035f), i * 42f);
+        }
+        Dish("Salad", salad);
+
+        var vodka = new Form();
+        vodka.Ring(frost, Vector3.zero, 0.056f, 0.077f, 0.128f, sides: 8);
+        vodka.Ring(frost, new(0, 0.128f, 0), 0.077f, 0.063f, 0, sides: 8);
+        vodka.Ring(steel, new(0, 0.11f, 0), 0.063f, 0.063f, 0.018f, sides: 8);
+        vodka.Ring(frost, new(0, 0.11f, 0), 0.063f, 0, 0, sides: 8);
+        Dish("Vodka", vodka);
+
+        var pasta = new Form();
+        pasta.Ring(dough, Vector3.zero, 0.135f, 0.088f, 0.057f);
+        pasta.Ring(brass, new(0, 0.057f, 0), 0.088f, 0, 0.02f);
+        Noodles(pasta, 0.047f);
+        Dish("Pasta", pasta);
+
+        var salsa = new Form();
+        salsa.Ring(enamel, Vector3.zero, 0.11f, 0.179f, 0.066f);
+        salsa.Ring(frost, new(0, 0.066f, 0), 0.179f, 0.157f, 0.008f);
+        salsa.Ring(sauce, new(0, 0.066f, 0), 0.156f, 0.065f, 0.007f);
+        salsa.Ring(red, new(0, 0.073f, 0), 0.065f, 0, 0.006f);
+        for (int i = 0; i < 5; i++)
+            salsa.Panel(lettuce, new(Mathf.Cos(i * 2.4f) * 0.08f, 0.077f, Mathf.Sin(i * 2.4f) * 0.08f),
+                new(0.026f, 0.008f, 0.013f), i * 63f);
+        Dish("Salsa", salsa);
+
+        var ragu = new Form();
+        ragu.Ring(dough, Vector3.zero, 0.148f, 0.116f, 0.049f);
+        ragu.Ring(brass, new(0, 0.049f, 0), 0.116f, 0, 0.012f);
+        Noodles(ragu, 0.05f);
+        ragu.Ring(sauce, new(0.018f, 0.061f, -0.013f), 0.093f, 0.069f, 0.023f, sides: 7);
+        ragu.Ring(sauce, new(0.018f, 0.084f, -0.013f), 0.069f, 0, 0.013f, sides: 7);
+        for (int i = 0; i < 8; i++)
+        {
+            float angle = i * 2.39996f;
+            float radius = 0.07f * Mathf.Sqrt(i / 8f);
+            ragu.Panel(i % 4 == 0 ? lettuce : seared,
+                new(0.018f + Mathf.Cos(angle) * radius, 0.097f, -0.013f + Mathf.Sin(angle) * radius),
+                new(0.033f, 0.023f, 0.026f), i * 48f);
+        }
+        Dish("Ragu", ragu);
+        AssetDatabase.SaveAssets();
     }
 
     static Transform Anchor(Transform parent, string name, Vector3 pos, float yaw = 0)
@@ -137,7 +248,7 @@ public static class CellarArt
         steel = Finish("Zinc","57666B"); enamel = Finish("Enamel","215D22");
         ink = Finish("Olive","111401"); brass = Finish("Brass","B78D4E");
         red = Finish("SanMarzano","A82015"); frost = Finish("Frost","ACBEC0"); dough = Finish("Semolina","EDD19A");
-        Food(true); Food(false);
+        BakeFoodVisuals();
 
         var access = Anchor(null, "Freezer access", new(45.33f, 0.49f, -43.64f));
         var entry = Station(access.gameObject, ColdRoom.FreezerAction.Enter);

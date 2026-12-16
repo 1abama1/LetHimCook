@@ -146,14 +146,19 @@ public class Countertop : MonoBehaviour, IInteractable
 
     void PlacePlate(Plate plate)
     {
-        if (plate != null && plate.TryMove(null, this, itemAnchor != null ? itemAnchor : transform, Quaternion.identity))
+        if (plate != null && plate.TryMove(null, this, itemAnchor != null ? itemAnchor : transform))
             storedPlate = plate;
         RefreshVisual();
     }
 
     void RefreshVisual()
     {
-        if (_currentVisual) Destroy(_currentVisual);
+        if (_currentVisual)
+        {
+            _currentVisual.SetActive(false);
+            Destroy(_currentVisual);
+            _currentVisual = null;
+        }
 
         if (storedIngredient != null && itemAnchor != null)
         {
@@ -164,6 +169,13 @@ public class Countertop : MonoBehaviour, IInteractable
 
             if (prefab != null)
             {
+                if (storedIngredient.modelUsesWorldUnits && storedIngredient.modelPrefab != null)
+                {
+                    _currentVisual = FoodPresentation.Spawn(prefab, itemAnchor, itemAnchor.position,
+                        FoodPresentation.Upright(transform.forward));
+                    return;
+                }
+
                 _currentVisual = Instantiate(prefab, itemAnchor);
                 foreach (var collider in _currentVisual.GetComponentsInChildren<Collider>()) collider.enabled = false;
                 if (_currentVisual.TryGetComponent(out Rigidbody body)) body.isKinematic = true;

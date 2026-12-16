@@ -14,7 +14,7 @@ MonoBehaviour:
   m_EditorClassIdentifier: Assembly-CSharp::RecipeData
   recipeName: Salad
   icon: {fileID: 2038662723, guid: 5959d68f778bf26408ca445708fcd7e9, type: 3}
-  platedModel: {fileID: 919132149155446097, guid: 637ce01a39ade064d8c811386a2b0c99, type: 3}
+  platedModel: {fileID: 2052169259234356186, guid: 261b2579b8acaa242a5f93b32db28591, type: 3}
   requiredIngredientNames:
   - Tomato
   - Cucumber

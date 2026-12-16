@@ -5,7 +5,7 @@ public class RecipeData : ScriptableObject
 {
     public string recipeName;
     public Sprite icon;
-    [Tooltip("Optional complete dish model with a Plate mesh as a direct child for fitting.")]
+    [Tooltip("Finished food model, Y up with its base at the origin. The gameplay plate stays visible.")]
     public GameObject platedModel;
 
     public string[] requiredIngredientNames;

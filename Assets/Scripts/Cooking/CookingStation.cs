@@ -195,8 +195,8 @@ public class CookingStation : MonoBehaviour, IInteractable
         {
             _placementTime = Mathf.Max(0f, _placementTime - Time.deltaTime);
             var parent = _currentVisual.transform.parent;
-            float worldScale = Mathf.Max(0.001f, Mathf.Abs(parent.lossyScale.y));
-            _currentVisual.transform.localPosition = _visualRestPosition + Vector3.up * (_placementTime * 0.55f / worldScale);
+            _currentVisual.transform.localPosition = _visualRestPosition
+                + parent.InverseTransformVector(Vector3.up * (_placementTime * 0.55f));
         }
         if (!IsDay || ProcessingMode != StationProcessingMode.Passive) return;
         if (IsCooking) AdvanceTimer(Time.deltaTime);
@@ -371,6 +371,15 @@ public class CookingStation : MonoBehaviour, IInteractable
 
             if (prefab != null)
             {
+                if (CurrentIngredient.modelUsesWorldUnits && CurrentIngredient.modelPrefab != null)
+                {
+                    _currentVisual = FoodPresentation.Spawn(prefab, anchor, FeedbackPosition,
+                        FoodPresentation.Upright(transform.forward));
+                    _visualRestPosition = _currentVisual.transform.localPosition;
+                    _currentVisual.SetActive(!_ingredientHidden);
+                    return;
+                }
+
                 _currentVisual = Instantiate(prefab, anchor);
                 foreach (var collider in _currentVisual.GetComponentsInChildren<Collider>()) collider.enabled = false;
                 if (_currentVisual.TryGetComponent(out Rigidbody body)) body.isKinematic = true;

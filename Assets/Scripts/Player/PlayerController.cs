@@ -397,7 +397,7 @@ public class PlayerController : MonoBehaviour
     internal bool TryReceivePlate(Plate plate, MonoBehaviour previousOwner)
     {
         if (plate == null || HeldPlate != null || HeldIngredient != null || holdAnchor == null
-            || !plate.TryMove(previousOwner, this, holdAnchor, Quaternion.Euler(90f, 0f, 0f))) return false;
+            || !plate.TryMove(previousOwner, this, holdAnchor)) return false;
         HeldPlate = plate;
         UpdateHoldVisual();
         return true;
@@ -405,7 +405,7 @@ public class PlayerController : MonoBehaviour
 
     internal bool TryPlaceHeldPlate(MonoBehaviour receiver, Transform anchor)
     {
-        if (HeldPlate == null || !HeldPlate.TryMove(this, receiver, anchor, Quaternion.identity)) return false;
+        if (HeldPlate == null || !HeldPlate.TryMove(this, receiver, anchor)) return false;
         HeldPlate = null;
         UpdateHoldVisual();
         return true;
@@ -434,6 +434,7 @@ public class PlayerController : MonoBehaviour
         // 1. Уничтожаем старый визуал ингредиента
         if (_currentIngredientVisual != null)
         {
+            _currentIngredientVisual.SetActive(false);
             Destroy(_currentIngredientVisual);
             _currentIngredientVisual = null;
         }
@@ -446,6 +447,13 @@ public class PlayerController : MonoBehaviour
 
             if (prefabToSpawn != null)
             {
+                if (_heldIngredient.modelUsesWorldUnits && _heldIngredient.modelPrefab != null)
+                {
+                    _currentIngredientVisual = FoodPresentation.Spawn(prefabToSpawn, holdAnchor,
+                        holdAnchor.position + Vector3.up * 0.025f, FoodPresentation.Upright(transform.forward));
+                    return;
+                }
+
                 _currentIngredientVisual = Instantiate(prefabToSpawn, holdAnchor);
                 _currentIngredientVisual.transform.localPosition = _heldIngredient.playerHoldOffset;
                 _currentIngredientVisual.transform.localRotation = Quaternion.Euler(_heldIngredient.playerHoldRotation);

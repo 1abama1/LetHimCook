@@ -26,6 +26,7 @@ MonoBehaviour:
   tintColor: {r: 1, g: 1, b: 1, a: 1}
   rotParticlePrefab: {fileID: 0}
   modelPrefab: {fileID: 1182473292622235932, guid: bd4fea8538558904493b173181a9b774, type: 3}
+  modelUsesWorldUnits: 1
   countertopOffset: {x: 0, y: 0, z: 0}
   countertopRotation: {x: 0, y: 0, z: 0}
   plateOffset: {x: 0, y: 0, z: 0}

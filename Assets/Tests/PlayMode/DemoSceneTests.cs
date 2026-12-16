@@ -333,59 +333,118 @@ public class DemoSceneTests
     }
 
     [UnityTest]
-    public IEnumerator SaladModelReplacesOnlyACompletePreparedDish()
+    public IEnumerator PastaAndPassataStayUprightAcrossHandCounterAndBoiler()
     {
         yield return EnterCampaign();
         yield return ReachService();
-        var plate = (Component)EquipFromDispenser(Find("PlayerController"));
-        var plateRenderer = plate.GetComponent<Renderer>();
-        var ingredientRoot = (Transform)Field(plate, "ingredientSlotRoot");
-        var recipes = (IList)Field(Find("RecipeManager"), "allRecipes");
-        var salad = recipes.Cast<object>().Single(recipe => (string)Field(recipe, "recipeName") == "Salad");
-        var model = (GameObject)Field(salad, "platedModel");
-        Assert.That(model, Is.Not.Null);
-        string visualName = model.name + "(Clone)";
-
-        object Portion(string name, bool prepare)
+        var player = (Component)Find("PlayerController");
+        var hand = (Transform)Field(player, "holdAnchor");
+        var counter = Object.FindObjectsByType(Game("Countertop"), FindObjectsSortMode.None).OfType<Component>()
+            .First(item => Field(item, "itemAnchor") != null && Field(item, "storedPlate") == null);
+        var boiler = Object.FindObjectsByType(Game("CookingStation"), FindObjectsSortMode.None).OfType<Component>()
+            .Single(station => Field(station, "stationType").ToString() == "Boil");
+        foreach (var name in new[] { "Pasta", "Passata" })
         {
-            var ingredient = Resources.Load("Ingredients/Ing_" + name + "_Fresh", Game("IngredientData"));
-            Assert.That(ingredient, Is.Not.Null);
+            var ingredient = Resources.Load("Ingredients/Ing_" + name, Game("IngredientData"));
             var portion = Activator.CreateInstance(Game("IngredientPortion"), ingredient,
                 Enum.ToObject(Game("IngredientSource"), 0));
-            if (prepare) portion.GetType().GetField("processed").SetValue(portion, Field(ingredient, "requiredProcess"));
+            string visualName = ((GameObject)Field(ingredient, "modelPrefab")).name + "(Clone)";
+
+            void CheckPosition(Transform anchor, float height)
+            {
+                var visual = anchor.Find(visualName);
+                Assert.That(visual, Is.Not.Null, name);
+                Assert.That(Vector3.Dot(visual.TransformVector(Vector3.up).normalized, Vector3.up),
+                    Is.GreaterThan(0.999f), name);
+                var bounds = visual.GetComponent<Renderer>().bounds;
+                Assert.That(bounds.size.x, Is.InRange(0.14f, 0.48f), name);
+                Assert.That(bounds.min.y, Is.EqualTo(anchor.position.y + height).Within(0.02f), name);
+            }
+
+            Assert.That(Call(player, "TryReceiveIngredient", portion), Is.True);
+            CheckPosition(hand, 0.025f);
+            Call(counter, "Interact", player);
+            CheckPosition((Transform)Field(counter, "itemAnchor"), 0f);
+            Call(counter, "Interact", player);
+            Call(boiler, "Interact", player);
+            yield return new WaitForSeconds(0.18f);
+            CheckPosition((Transform)Field(boiler, "itemAnchor"), 0f);
+            Call(boiler, "ClearSlot");
+            yield return null;
+        }
+    }
+
+    [UnityTest]
+    public IEnumerator AllSixDishesStayAboveThePlateOnTheCounterAndInHand()
+    {
+        yield return EnterCampaign();
+        yield return ReachService();
+        var player = (Component)Find("PlayerController");
+        var dispenser = Find("PlateDispenser");
+        var prefab = (Component)Read(dispenser, "PlatePrefab");
+        var counter = Object.FindObjectsByType(Game("Countertop"), FindObjectsSortMode.None).OfType<Component>()
+            .First(item => Field(item, "itemAnchor") != null);
+        var anchor = (Transform)Field(counter, "itemAnchor");
+        var recipes = ((IList)Field(Find("RecipeManager"), "allRecipes")).Cast<object>().ToArray();
+        Assert.That(recipes, Has.Length.EqualTo(6));
+
+        object Portion(string name, bool prepared)
+        {
+            var ingredient = Resources.Load("Ingredients/Ing_" + name + "_Fresh", Game("IngredientData"))
+                ?? Resources.Load("Ingredients/Ing_" + name, Game("IngredientData"));
+            Assert.That(ingredient, Is.Not.Null, name);
+            var portion = Activator.CreateInstance(Game("IngredientPortion"), ingredient,
+                Enum.ToObject(Game("IngredientSource"), 0));
+            if (prepared) portion.GetType().GetField("processed").SetValue(portion, Field(ingredient, "requiredProcess"));
             return portion;
         }
 
-        var cucumber = Portion("Cucumber", false);
-        Assert.That(Call(plate, "TryAddIngredient", Portion("Tomato", false)), Is.True);
-        Assert.That(Call(plate, "TryAddIngredient", cucumber), Is.True);
-        Assert.That(plate.transform.Find(visualName), Is.Null);
-        Assert.That(plateRenderer.forceRenderingOff, Is.False);
-        Call(plate, "Clear");
-        yield return null;
+        foreach (var recipe in recipes)
+        {
+            var model = (GameObject)Field(recipe, "platedModel");
+            Assert.That(model, Is.Not.Null, (string)Field(recipe, "recipeName"));
+            var plate = Object.Instantiate(prefab, anchor.position, anchor.rotation);
+            string[] required = (string[])Field(recipe, "requiredIngredientNames");
+            string visualName = model.name + "(Clone)";
+            if (required.Length > 1)
+            {
+                Assert.That(Call(plate, "TryAddIngredient", Portion(required[0], true)), Is.True);
+                Assert.That(plate.transform.Find(visualName), Is.Null, recipe.ToString());
+                Call(plate, "Clear");
+            }
 
-        Assert.That(Call(plate, "TryAddIngredient", cucumber), Is.True);
-        Assert.That(plate.transform.Find(visualName), Is.Null);
-        Assert.That(Call(plate, "TryAddIngredient", Portion("Tomato", true)), Is.True);
-        var dish = plate.transform.Find(visualName);
-        Assert.That(dish, Is.Not.Null);
-        Assert.That(plateRenderer.forceRenderingOff, Is.True);
-        Assert.That(ingredientRoot.Cast<Transform>().All(icon => !icon.gameObject.activeSelf), Is.True);
-        var renderers = dish.GetComponentsInChildren<Renderer>();
-        Assert.That(renderers, Has.Length.EqualTo(3));
-        Assert.That(renderers.SelectMany(renderer => renderer.sharedMaterials)
-            .All(material => material != null && material.mainTexture != null), Is.True);
-        Assert.That(Vector3.Distance(dish.Find("Plate").GetComponent<Renderer>().bounds.center,
-            plateRenderer.bounds.center), Is.LessThan(0.001f));
+            foreach (var name in required)
+                Assert.That(Call(plate, "TryAddIngredient", Portion(name, true)), Is.True, name);
 
-        Assert.That(Call(plate, "TryAddIngredient", cucumber), Is.True);
-        Assert.That(dish.gameObject.activeSelf, Is.False);
-        Assert.That(plateRenderer.forceRenderingOff, Is.False);
-        Assert.That(ingredientRoot.Cast<Transform>().Count(icon => icon.gameObject.activeSelf), Is.EqualTo(3));
-        Call(plate, "Clear");
-        yield return null;
-        Assert.That(plate.transform.Find(visualName), Is.Null);
-        Assert.That(ingredientRoot.childCount, Is.Zero);
+            var food = plate.transform.Find(visualName);
+            var dishRenderer = food.GetComponent<Renderer>();
+            var plateRenderer = plate.GetComponent<Renderer>();
+            Assert.That(dishRenderer.sharedMaterials.All(material => material != null), Is.True);
+
+            void CheckPose(string location)
+            {
+                string description = $"{recipe} {location}";
+                Assert.That(Vector3.Dot(plate.transform.TransformVector(Vector3.forward).normalized,
+                    Vector3.up), Is.GreaterThan(0.999f), description);
+                Assert.That(Vector3.Dot(food.TransformVector(Vector3.up).normalized, Vector3.up),
+                    Is.GreaterThan(0.999f), description);
+                Assert.That(dishRenderer.bounds.min.y, Is.EqualTo(plateRenderer.bounds.max.y).Within(0.02f), description);
+                Assert.That(dishRenderer.bounds.size.x, Is.LessThan(plateRenderer.bounds.size.x), description);
+                Assert.That(dishRenderer.bounds.size.z, Is.LessThan(plateRenderer.bounds.size.z), description);
+                Assert.That(plateRenderer.forceRenderingOff, Is.False);
+            }
+
+            CheckPose("on counter");
+            Assert.That(Call(player, "TryGivePlate", plate), Is.True);
+            CheckPose("in hand");
+            Assert.That(Call(player, "TryPlaceHeldPlate", counter, anchor), Is.True);
+            CheckPose("returned to counter");
+
+            Call(plate, "Clear");
+            Assert.That(food.gameObject.activeSelf, Is.False);
+            Call(plate, "Remove");
+            yield return null;
+        }
     }
 
     [UnityTest]
