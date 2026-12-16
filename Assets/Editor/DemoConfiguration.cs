@@ -42,6 +42,19 @@ namespace LetHimCook.Editor
                     Debug.Log("INFO · Installed the restaurant reputation ledger on Morning's systems root.", game);
                 }
                 ConfigureInspector(game);
+                // The old list mixed clean stock and spoiled food, bypassing the fresh roll.
+                // Only migrate bins without a separately authored fresh pool.
+                foreach (var bin in DemoBuild.All<Dumpster>(roots))
+                {
+                    if (bin.freshFoodChance <= 0 || bin.freshIngredientPool.Count > 0) continue;
+                    var clean = Resources.LoadAll<IngredientData>("Ingredients")
+                        .Where(item => !new IngredientPortion(item).IsUnsafe)
+                        .OrderBy(item => item.name, StringComparer.Ordinal).ToList();
+                    Undo.RecordObject(bin, action);
+                    bin.spoiledIngredientPool.RemoveAll(item => item != null && clean.Contains(item));
+                    bin.freshIngredientPool = clean;
+                    PrefabUtility.RecordPrefabInstancePropertyModifications(bin);
+                }
                 ConfigureAudio(DemoBuild.All<AudioManager>(roots).Single());
                 ConfigurePlateDispenser(roots, layer);
                 var story = DemoBuild.All<StoryManager>(roots).Single();

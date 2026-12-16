@@ -682,6 +682,14 @@ public class DemoSceneTests
         yield return EnterCampaign();
         var player = (Component)Find("PlayerController");
         var dumpsters = Object.FindObjectsByType(Game("Dumpster"), FindObjectsSortMode.None).OfType<Component>();
+        foreach (var bin in dumpsters)
+        {
+            var clean = (IList)bin.GetType().GetField("freshIngredientPool").GetValue(bin);
+            var spoiled = (IList)bin.GetType().GetField("spoiledIngredientPool").GetValue(bin);
+            Assert.That(clean.Count, Is.GreaterThan(0));
+            Assert.That(spoiled.Count, Is.GreaterThan(0));
+            Assert.That(clean.Cast<object>().Intersect(spoiled.Cast<object>()), Is.Empty);
+        }
         var dumpster = dumpsters.OrderBy(item => (item.transform.position - player.transform.position).sqrMagnitude).First();
         var body = player.GetComponent<Rigidbody>();
         var bounds = dumpster.GetComponent<Collider>().bounds;

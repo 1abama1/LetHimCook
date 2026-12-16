@@ -300,7 +300,9 @@ namespace LetHimCook.Editor
             foreach (var dumpster in dumpsters)
                 if (dumpster.searchDuration <= 0 || dumpster.maxSpoiled < dumpster.minSpoiled
                     || dumpster.spoiledIngredientPool.Any(ingredient => ingredient == null)
-                    || dumpster.freshIngredientPool.Any(ingredient => ingredient == null)
+                    || dumpster.freshIngredientPool.Any(ingredient => ingredient == null || new IngredientPortion(ingredient).IsUnsafe)
+                    || (dumpster.freshFoodChance > 0 && dumpster.freshIngredientPool.Count == 0)
+                    || dumpster.spoiledIngredientPool.Any(ingredient => !new IngredientPortion(ingredient).IsUnsafe)
                     || (dumpster.spoiledIngredientPool.Count == 0 && economy.defaultSpoiledIngredient == null))
                     throw new InvalidOperationException($"{dumpster.name} has invalid loot settings.");
         }

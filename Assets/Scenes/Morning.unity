@@ -629,10 +629,16 @@ MonoBehaviour:
   spoiledIngredientPool:
   - {fileID: 11400000, guid: 225d34694fcc05b45a6e5c397c2c7916, type: 2}
   - {fileID: 11400000, guid: d3db5e5a813c3794baee205b2ec1f103, type: 2}
-  - {fileID: 11400000, guid: 12fa0c733599b6e49bc4f8b93eae4dce, type: 2}
   - {fileID: 11400000, guid: 93199ea49d0bfde43a5ddd45f46329f9, type: 2}
   - {fileID: 11400000, guid: 2bed5ed9f0a5287499ac689519c7a093, type: 2}
-  freshIngredientPool: []
+  freshIngredientPool:
+  - {fileID: 11400000, guid: a21130231df0c2f4397f386e7ff476c9, type: 2}
+  - {fileID: 11400000, guid: 5b5cccf825ce78340a0b71110f7e7173, type: 2}
+  - {fileID: 11400000, guid: 2d63b3c24f2c4c788af2124b454d0910, type: 2}
+  - {fileID: 11400000, guid: be5de0015e254eab9b1c79a5dd56e8e9, type: 2}
+  - {fileID: 11400000, guid: eee66a7d94b778041900d0259543b552, type: 2}
+  - {fileID: 11400000, guid: 7f69be37ec8d04b4c8100b2de7562441, type: 2}
+  - {fileID: 11400000, guid: 12fa0c733599b6e49bc4f8b93eae4dce, type: 2}
   freshFoodChance: 15
   searchParticlePrefab: {fileID: 0}
   searchDuration: 1.8
@@ -3341,10 +3347,16 @@ MonoBehaviour:
   spoiledIngredientPool:
   - {fileID: 11400000, guid: 225d34694fcc05b45a6e5c397c2c7916, type: 2}
   - {fileID: 11400000, guid: d3db5e5a813c3794baee205b2ec1f103, type: 2}
-  - {fileID: 11400000, guid: 12fa0c733599b6e49bc4f8b93eae4dce, type: 2}
   - {fileID: 11400000, guid: 93199ea49d0bfde43a5ddd45f46329f9, type: 2}
   - {fileID: 11400000, guid: 2bed5ed9f0a5287499ac689519c7a093, type: 2}
-  freshIngredientPool: []
+  freshIngredientPool:
+  - {fileID: 11400000, guid: a21130231df0c2f4397f386e7ff476c9, type: 2}
+  - {fileID: 11400000, guid: 5b5cccf825ce78340a0b71110f7e7173, type: 2}
+  - {fileID: 11400000, guid: 2d63b3c24f2c4c788af2124b454d0910, type: 2}
+  - {fileID: 11400000, guid: be5de0015e254eab9b1c79a5dd56e8e9, type: 2}
+  - {fileID: 11400000, guid: eee66a7d94b778041900d0259543b552, type: 2}
+  - {fileID: 11400000, guid: 7f69be37ec8d04b4c8100b2de7562441, type: 2}
+  - {fileID: 11400000, guid: 12fa0c733599b6e49bc4f8b93eae4dce, type: 2}
   freshFoodChance: 15
   searchParticlePrefab: {fileID: 0}
   searchDuration: 1.8
@@ -6347,10 +6359,16 @@ MonoBehaviour:
   spoiledIngredientPool:
   - {fileID: 11400000, guid: 225d34694fcc05b45a6e5c397c2c7916, type: 2}
   - {fileID: 11400000, guid: d3db5e5a813c3794baee205b2ec1f103, type: 2}
-  - {fileID: 11400000, guid: 12fa0c733599b6e49bc4f8b93eae4dce, type: 2}
   - {fileID: 11400000, guid: 93199ea49d0bfde43a5ddd45f46329f9, type: 2}
   - {fileID: 11400000, guid: 2bed5ed9f0a5287499ac689519c7a093, type: 2}
-  freshIngredientPool: []
+  freshIngredientPool:
+  - {fileID: 11400000, guid: a21130231df0c2f4397f386e7ff476c9, type: 2}
+  - {fileID: 11400000, guid: 5b5cccf825ce78340a0b71110f7e7173, type: 2}
+  - {fileID: 11400000, guid: 2d63b3c24f2c4c788af2124b454d0910, type: 2}
+  - {fileID: 11400000, guid: be5de0015e254eab9b1c79a5dd56e8e9, type: 2}
+  - {fileID: 11400000, guid: eee66a7d94b778041900d0259543b552, type: 2}
+  - {fileID: 11400000, guid: 7f69be37ec8d04b4c8100b2de7562441, type: 2}
+  - {fileID: 11400000, guid: 12fa0c733599b6e49bc4f8b93eae4dce, type: 2}
   freshFoodChance: 15
   searchParticlePrefab: {fileID: 0}
   searchDuration: 1.8
@@ -6905,10 +6923,16 @@ MonoBehaviour:
   spoiledIngredientPool:
   - {fileID: 11400000, guid: 225d34694fcc05b45a6e5c397c2c7916, type: 2}
   - {fileID: 11400000, guid: d3db5e5a813c3794baee205b2ec1f103, type: 2}
-  - {fileID: 11400000, guid: 12fa0c733599b6e49bc4f8b93eae4dce, type: 2}
   - {fileID: 11400000, guid: 93199ea49d0bfde43a5ddd45f46329f9, type: 2}
   - {fileID: 11400000, guid: 2bed5ed9f0a5287499ac689519c7a093, type: 2}
-  freshIngredientPool: []
+  freshIngredientPool:
+  - {fileID: 11400000, guid: a21130231df0c2f4397f386e7ff476c9, type: 2}
+  - {fileID: 11400000, guid: 5b5cccf825ce78340a0b71110f7e7173, type: 2}
+  - {fileID: 11400000, guid: 2d63b3c24f2c4c788af2124b454d0910, type: 2}
+  - {fileID: 11400000, guid: be5de0015e254eab9b1c79a5dd56e8e9, type: 2}
+  - {fileID: 11400000, guid: eee66a7d94b778041900d0259543b552, type: 2}
+  - {fileID: 11400000, guid: 7f69be37ec8d04b4c8100b2de7562441, type: 2}
+  - {fileID: 11400000, guid: 12fa0c733599b6e49bc4f8b93eae4dce, type: 2}
   freshFoodChance: 15
   searchParticlePrefab: {fileID: 0}
   searchDuration: 1.8
@@ -11566,10 +11590,16 @@ MonoBehaviour:
   spoiledIngredientPool:
   - {fileID: 11400000, guid: 225d34694fcc05b45a6e5c397c2c7916, type: 2}
   - {fileID: 11400000, guid: d3db5e5a813c3794baee205b2ec1f103, type: 2}
-  - {fileID: 11400000, guid: 12fa0c733599b6e49bc4f8b93eae4dce, type: 2}
   - {fileID: 11400000, guid: 93199ea49d0bfde43a5ddd45f46329f9, type: 2}
   - {fileID: 11400000, guid: 2bed5ed9f0a5287499ac689519c7a093, type: 2}
-  freshIngredientPool: []
+  freshIngredientPool:
+  - {fileID: 11400000, guid: a21130231df0c2f4397f386e7ff476c9, type: 2}
+  - {fileID: 11400000, guid: 5b5cccf825ce78340a0b71110f7e7173, type: 2}
+  - {fileID: 11400000, guid: 2d63b3c24f2c4c788af2124b454d0910, type: 2}
+  - {fileID: 11400000, guid: be5de0015e254eab9b1c79a5dd56e8e9, type: 2}
+  - {fileID: 11400000, guid: eee66a7d94b778041900d0259543b552, type: 2}
+  - {fileID: 11400000, guid: 7f69be37ec8d04b4c8100b2de7562441, type: 2}
+  - {fileID: 11400000, guid: 12fa0c733599b6e49bc4f8b93eae4dce, type: 2}
   freshFoodChance: 15
   searchParticlePrefab: {fileID: 0}
   searchDuration: 1.8
@@ -14378,10 +14408,16 @@ MonoBehaviour:
   spoiledIngredientPool:
   - {fileID: 11400000, guid: 225d34694fcc05b45a6e5c397c2c7916, type: 2}
   - {fileID: 11400000, guid: d3db5e5a813c3794baee205b2ec1f103, type: 2}
-  - {fileID: 11400000, guid: 12fa0c733599b6e49bc4f8b93eae4dce, type: 2}
   - {fileID: 11400000, guid: 93199ea49d0bfde43a5ddd45f46329f9, type: 2}
   - {fileID: 11400000, guid: 2bed5ed9f0a5287499ac689519c7a093, type: 2}
-  freshIngredientPool: []
+  freshIngredientPool:
+  - {fileID: 11400000, guid: a21130231df0c2f4397f386e7ff476c9, type: 2}
+  - {fileID: 11400000, guid: 5b5cccf825ce78340a0b71110f7e7173, type: 2}
+  - {fileID: 11400000, guid: 2d63b3c24f2c4c788af2124b454d0910, type: 2}
+  - {fileID: 11400000, guid: be5de0015e254eab9b1c79a5dd56e8e9, type: 2}
+  - {fileID: 11400000, guid: eee66a7d94b778041900d0259543b552, type: 2}
+  - {fileID: 11400000, guid: 7f69be37ec8d04b4c8100b2de7562441, type: 2}
+  - {fileID: 11400000, guid: 12fa0c733599b6e49bc4f8b93eae4dce, type: 2}
   freshFoodChance: 15
   searchParticlePrefab: {fileID: 0}
   searchDuration: 1.8
