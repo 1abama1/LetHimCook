@@ -31,7 +31,7 @@ public static class ControlAcceptance
         if (!Application.isBatchMode || EditorApplication.isPlayingOrWillChangePlaymode)
             throw new InvalidOperationException("Use a closed project and batch mode.");
         EditorSceneManager.OpenScene("Assets/Scenes/MainMenu.unity");
-        SessionState.SetString(RunKey, new[] { "arrest", "escape", "unpaid" }.FirstOrDefault(
+        SessionState.SetString(RunKey, new[] { "arrest", "escape", "unpaid", "bribe", "refusal" }.FirstOrDefault(
             flag=>Environment.GetCommandLineArgs().Contains("-"+flag)) ?? "paid");
         EditorApplication.EnterPlaymode();
     }
@@ -62,8 +62,8 @@ public static class ControlAcceptance
                 EditorApplication.Exit(0);
                 return;
             }
-            await Campaign(route=="paid");
-            Log("PASS " + route + " then restart");
+            await Campaign(route);
+            Log("PASS " + route + (route=="paid" || route=="unpaid" ? " then restart" : " inspection"));
             EditorApplication.Exit(0);
         }
         catch (Exception e)
@@ -233,8 +233,74 @@ public static class ControlAcceptance
         throw new InvalidOperationException("No unsafe ticket served");
     }
 
-    static async Task Campaign(bool paid)
+    static async Task ColdStorage()
     {
+        await Wait(()=>Pos.x>49, "kitchen spawn");
+        await Walk(50.85f,-45.14f);
+        await Walk(45.33f,-45.15f);
+        Hold(Key.W);
+        await Wait(()=>Prompt.Contains("Enter freezer"), "door",1);
+        Hold();
+        await Use("Enter freezer");
+        await Wait(()=>Pos.z>30,"walk in");
+        var story=StoryManager.Instance;
+        Log($"Entered freezer {Pos} with {story.BatchesRemaining} remaining");
+        if (!Prompt.Contains("Load one portion"))
+        {
+            Hold(Key.W,Key.D);
+            await Wait(()=>Prompt.Contains("Load one portion"),"reach crank",1);
+            Hold();
+        }
+        for(int batch=0; batch<2; batch++)
+        {
+            int was=story.BatchesRemaining;
+            int stock=PlayerEconomy.Instance.inventory.Sum(s=>s.amount);
+            await Use("Load one portion");
+            await Use("Turn crank");
+            await Wait(()=>story.BatchesRemaining==was-1,"finish grind",6);
+            if (stock+1!=PlayerEconomy.Instance.inventory.Sum(s=>s.amount))
+                throw new InvalidOperationException("Unexpected reserve yield");
+            Log($"Processed one portion. Left {story.BatchesRemaining}, dread {story.Paranoia}, hygiene {story.Hygiene}, prep {Game.phaseTimer:F1}");
+        }
+        await Wait(()=>Game.State==CampaignState.RestaurantOpen && Pos.z<0,"leave at opening",30);
+        Log($"Returned to service {Pos} with {story.BatchesRemaining} remaining");
+    }
+
+    static async Task Audit(bool canPay)
+    {
+        var inspector=InspectorAI.Current;
+        if (inspector==null || !inspector.Present || StoryManager.Instance.BatchesRemaining!=0)
+            throw new InvalidOperationException("Visit or batch count");
+        int before=Cash;
+        float reputation=RestaurantReputation.Instance.reputation;
+        float end=Time.time+8;
+        while (!Prompt.Contains("Bribe Corbo") && Time.time<end)
+        {
+            var delta=inspector.transform.position-Pos;
+            if (Mathf.Abs(delta.x)>Mathf.Abs(delta.z)) Hold(delta.x>0 ? Key.D : Key.A);
+            else Hold(delta.z>0 ? Key.W : Key.S);
+            await Frames(1);
+        }
+        Hold();
+        await Use("Bribe Corbo");
+        await Frames(3);
+        Log($"Bribe attempt {before} to {Cash}, present {inspector.Present}, reputation {RestaurantReputation.Instance.reputation}");
+        if (canPay)
+        {
+            if (Cash!=before-50 || inspector.Present) throw new InvalidOperationException("Bribe");
+            return;
+        }
+        if (before>=50 || Cash!=before || !inspector.Present) throw new InvalidOperationException("Refusal");
+        await Wait(()=>!inspector.Present,"fine",35);
+        float deltaRep=RestaurantReputation.Instance.reputation-reputation;
+        Log($"Inspection ended. Cash {Cash}, reputation change {deltaRep}");
+        if (deltaRep!=-10) throw new InvalidOperationException("Expected reputation loss on fine");
+    }
+
+    static async Task Campaign(string route)
+    {
+        bool paid=route=="paid";
+        bool visit=route=="bribe" || route=="refusal";
         await Click(()=>Object.FindFirstObjectByType<MainMenuUI>()?.playButton,"New Game");
         await Wait(()=>Game!=null && Game.State==CampaignState.Prologue,"prologue",30);
         Log("Started at " + Cash);
@@ -252,11 +318,20 @@ public static class ControlAcceptance
             await Wait(()=>Game.IsWorldAvailable && Game.State==CampaignState.MorningPreparation,"prep");
             var queue=Object.FindFirstObjectByType<ClientSpawner>();
             Log($"Prep {Pos} cupboard {Object.FindFirstObjectByType<IngredientCabinet>().transform.position}");
-            if (paid)
+            if (visit && day>=4)
+            {
+                await ColdStorage();
+                if (day==5)
+                {
+                    await Audit(route=="bribe");
+                    return;
+                }
+            }
+            if (paid || (route=="bribe" && day==1))
             {
                 await PlacePlate();
                 await Wait(()=>Game.State==CampaignState.RestaurantOpen,"service",45);
-                for (int ticket=0;ticket<5;ticket++)
+                for (int ticket=0;ticket<(visit?1:5);ticket++)
                 {
                     if (Game.phaseTimer<13f) break;
                     if (ticket>0) await PlacePlate();
