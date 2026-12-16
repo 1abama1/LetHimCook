@@ -141,6 +141,75 @@ public class DemoSceneTests
     }
 
     [UnityTest]
+    public IEnumerator NotebookPagesStayReadableAndLongStockListsScroll()
+    {
+        var previousSettings = InputSystem.settings;
+        var settings = Object.Instantiate(previousSettings);
+        settings.backgroundBehavior = InputSettings.BackgroundBehavior.IgnoreFocus;
+#if UNITY_EDITOR
+        settings.editorInputBehaviorInPlayMode = InputSettings.EditorInputBehaviorInPlayMode.AllDeviceInputAlwaysGoesToGameView;
+#endif
+        InputSystem.settings = settings;
+        var keyboard = InputSystem.AddDevice<Keyboard>();
+        var mouse = InputSystem.AddDevice<Mouse>();
+        try
+        {
+            yield return EnterCampaign();
+            var input = ((Component)Find("PlayerController")).GetComponent<PlayerInput>();
+            input.neverAutoSwitchControlSchemes = true;
+            input.SwitchCurrentControlScheme("Keyboard&Mouse", keyboard, mouse);
+            keyboard.MakeCurrent();
+            InputSystem.QueueStateEvent(keyboard, new KeyboardState(Key.R));
+            yield return WaitUntil(() => GameObject.Find("NotebookPanel") != null, "R opens the recipe book");
+            InputSystem.QueueStateEvent(keyboard, new KeyboardState());
+            yield return null;
+
+            var panel = GameObject.Find("NotebookPanel");
+            var scroll = panel.GetComponentInChildren<ScrollRect>();
+            var title = panel.transform.Find("Title").GetComponent<TMP_Text>();
+            var entries = scroll.content.GetComponent<TMP_Text>();
+            Assert.That(panel.GetComponent<Image>().color.a, Is.EqualTo(1f));
+            Assert.That(scroll.viewport.GetComponent<RectMask2D>(), Is.Not.Null);
+            Assert.That(title.text, Is.EqualTo("RECIPE BOOK"));
+            Assert.That(entries.text, Does.Contain("Passata (Boil)").And.Contain("Day 4+"));
+            Assert.That(Time.timeScale, Is.Zero);
+
+            var inventory = (IList)Field(Economy, "inventory");
+            object firstStack = inventory[0];
+            for (int i = 0; i < 24; i++) inventory.Add(firstStack);
+
+            InputSystem.QueueStateEvent(keyboard, new KeyboardState(Key.Tab));
+            yield return WaitUntil(() => title.text == "INVENTORY", "Tab switches to inventory");
+            InputSystem.QueueStateEvent(keyboard, new KeyboardState());
+            yield return null;
+            Canvas.ForceUpdateCanvases();
+
+            Assert.That(entries.text, Does.Contain("Salvage"));
+            Assert.That(scroll.content.rect.height, Is.GreaterThan(scroll.viewport.rect.height));
+            Assert.That(scroll.verticalNormalizedPosition, Is.EqualTo(1f).Within(0.001f));
+            scroll.OnScroll(new PointerEventData(EventSystem.current) { scrollDelta = Vector2.down });
+            Assert.That(scroll.verticalNormalizedPosition, Is.LessThan(1f));
+
+            InputSystem.QueueStateEvent(keyboard, new KeyboardState(Key.R));
+            yield return WaitUntil(() => title.text == "RECIPE BOOK", "R switches back to recipes");
+            InputSystem.QueueStateEvent(keyboard, new KeyboardState());
+            yield return null;
+            Assert.That(scroll.content.anchoredPosition.y, Is.EqualTo(0f).Within(0.01f));
+
+            InputSystem.QueueStateEvent(keyboard, new KeyboardState(Key.Escape));
+            yield return WaitUntil(() => !panel.activeInHierarchy, "Escape closes the notebook");
+            Assert.That(Time.timeScale, Is.EqualTo(1f));
+        }
+        finally
+        {
+            InputSystem.RemoveDevice(keyboard);
+            InputSystem.RemoveDevice(mouse);
+            InputSystem.settings = previousSettings;
+            Object.Destroy(settings);
+        }
+    }
+
+    [UnityTest]
     public IEnumerator GameKeyboardMovesPlayerAndControlsPauseCrouchAndLight()
     {
         var previousSettings = InputSystem.settings;

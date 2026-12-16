@@ -1,25 +1,27 @@
-using UnityEngine;
-using UnityEngine.UI;
-using TMPro;
+using System;
 using System.Collections.Generic;
 using System.Text;
+using TMPro;
+using UnityEngine;
+using UnityEngine.UI;
 
 public class RecipeBookUI : MonoBehaviour
 {
     public static RecipeBookUI Instance { get; private set; }
 
-    [Header("Visual Settings")]
-    public Sprite recipeSprite; // Фон книги
-    public Color panelColor = new Color(1f, 1f, 1f, 1f);
-    public Color accentColor = new Color(1f, 0.84f, 0.25f); // Gold
-    public TMP_FontAsset customFont;                       // Опциональный шрифт
+    public TMP_FontAsset customFont;
 
-    // UI Elements
+    private static readonly Color Panel = new Color32(17, 28, 36, 255);
+    private static readonly Color ListBackground = new Color32(25, 39, 49, 255);
+    private static readonly Color Ink = new Color32(245, 238, 219, 255);
+    private static readonly Color Muted = new Color32(181, 198, 205, 255);
+    private static readonly Color Gold = new Color32(242, 192, 106, 255);
+
     private GameObject _root;
-    private GameObject _panel;
-    private Image _recipeImage;
-    private TMP_Text _recipesContent;
-    private TMP_Text _debtTitle;
+    private TMP_Text _title;
+    private TMP_Text _summary;
+    private TMP_Text _content;
+    private ScrollRect _scroll;
     private bool _inventory;
     private bool _isOpen;
 
@@ -27,15 +29,8 @@ public class RecipeBookUI : MonoBehaviour
     {
         if (Instance != null && Instance != this) { Destroy(gameObject); return; }
         Instance = this;
-
-
         BuildUI();
         Close();
-    }
-
-    void Start()
-    {
-        RefreshFonts();
     }
 
     void OnDestroy()
@@ -53,13 +48,14 @@ public class RecipeBookUI : MonoBehaviour
         }
 
         if (PlayerController.ActionPressed("Inventory")) TogglePage(true);
-        if (PlayerController.ActionPressed("RecipeBook")) TogglePage(false);
+        else if (PlayerController.ActionPressed("RecipeBook")) TogglePage(false);
     }
 
     private void TogglePage(bool inventory)
     {
         if (_isOpen && _inventory == inventory) { Close(); return; }
         if (!_isOpen && (ModalPause.WasBlockedThisFrame || GameManager.Instance?.IsWorldAvailable != true)) return;
+
         _inventory = inventory;
         if (inventory) StoryManager.Instance?.RecordInventoryOpened();
         Open();
@@ -72,8 +68,17 @@ public class RecipeBookUI : MonoBehaviour
         _isOpen = true;
         ModalPause.Acquire(this);
         _root.SetActive(true);
-        RefreshFonts();
+
+        foreach (var label in _root.GetComponentsInChildren<TMP_Text>(true))
+        {
+            if (customFont != null) label.font = customFont;
+            else StoryManager.ApplyFont(label);
+        }
+
         RefreshData();
+        LayoutRebuilder.ForceRebuildLayoutImmediate(_scroll.content);
+        _scroll.StopMovement();
+        _scroll.content.anchoredPosition = Vector2.zero;
         AudioManager.Instance?.Play("ui_open");
     }
 
@@ -86,174 +91,154 @@ public class RecipeBookUI : MonoBehaviour
 
     private void RefreshData()
     {
-        if (StoryManager.Instance != null)
+        var story = StoryManager.Instance;
+        var economy = PlayerEconomy.Instance;
+        int cash = economy?.Money ?? 0;
+        _title.text = _inventory ? "INVENTORY" : "RECIPE BOOK";
+        string debt = story == null ? "" : $"    /    Debt ${story.totalDebt}    /    Day {story.CurrentDay} of {story.totalDays}";
+        _summary.text = $"Cash ${cash}{debt}";
+        _content.text = _inventory ? InventoryText(economy) : RecipeText();
+    }
+
+    private static string InventoryText(PlayerEconomy economy)
+    {
+        if (economy == null) return "No ingredients in stock.";
+
+        var list = new StringBuilder();
+        foreach (var stack in economy.inventory)
         {
-            int currentMoney = PlayerEconomy.Instance?.Money ?? 0;
-            int total = StoryManager.Instance.totalDebt;
-            int daysLeft = StoryManager.Instance.totalDays - StoryManager.Instance.CurrentDay;
-            _debtTitle.text = $"CASH: ${currentMoney} / ${total} | DAYS LEFT: {daysLeft}";
+            if (stack?.ingredient == null || stack.amount <= 0) continue;
+            var portion = stack.Portion;
+            string tone = portion.IsUnsafe ? "#F4A29B" : "#B5C6CD";
+            string ready = portion.processed == IngredientData.ProcessType.None ? "" : "  /  Ready";
+            list.AppendLine($"<b>{stack.ingredient.ingredientName} ×{stack.amount}</b>")
+                .AppendLine($"<color={tone}>{portion.QualityLabel} {portion.freshness}%{ready}</color>")
+                .AppendLine();
         }
 
-        if (recipeSprite != null)
+        if (list.Length == 0) list.AppendLine("No ingredients in stock.").AppendLine();
+        return list.Append($"<color=#F2C06A>Salvage ×{economy.JunkLoot}</color>").ToString();
+    }
+
+    private static string RecipeText()
+    {
+        var manager = RecipeManager.Instance;
+        if (manager == null) return "No recipes available.";
+
+        var definitions = Resources.LoadAll<IngredientData>("Ingredients");
+        var list = new StringBuilder();
+        foreach (var recipe in manager.allRecipes)
         {
-            _recipeImage.sprite = recipeSprite;
-            _recipeImage.gameObject.SetActive(true);
+            if (recipe?.requiredIngredientNames == null) continue;
+
+            var requirements = new List<string>();
+            foreach (string name in recipe.requiredIngredientNames)
+            {
+                var definition = Array.Find(definitions, item => item.ingredientName == name);
+                string process = definition != null && definition.requiredProcess != IngredientData.ProcessType.None
+                    ? $" ({definition.requiredProcess})" : "";
+                requirements.Add(name + process);
+            }
+
+            if (list.Length > 0) list.AppendLine().AppendLine();
+            list.AppendLine($"<b>{recipe.recipeName}</b>    <color=#F2C06A>${recipe.basePayment}</color>    <color=#B5C6CD>Day {recipe.firstDay}+</color>")
+                .Append($"<color=#B5C6CD>{string.Join(" + ", requirements)}</color>");
         }
 
-        _recipeImage.enabled = !_inventory && recipeSprite != null;
-        var content = new StringBuilder();
-        if (_inventory)
-        {
-            content.AppendLine("INVENTORY").AppendLine();
-            var economy = PlayerEconomy.Instance;
-            if (economy != null)
-            {
-                foreach (var stack in economy.inventory)
-                {
-                    if (stack?.ingredient == null || stack.amount <= 0) continue;
-                    var portion = stack.Portion;
-                    string status = portion.processed == IngredientData.ProcessType.None ? "" : " · ready";
-                    content.AppendLine($"{stack.ingredient.ingredientName} ×{stack.amount} · {portion.QualityLabel} {portion.freshness}%{status}");
-                }
-                content.AppendLine($"Salvage ×{economy.JunkLoot}");
-            }
-        }
-        else
-        {
-            content.AppendLine("RECIPES").AppendLine();
-            var definitions = Resources.LoadAll<IngredientData>("Ingredients");
-            var manager = RecipeManager.Instance;
-            if (manager != null)
-            {
-                foreach (var recipe in manager.allRecipes)
-                {
-                    if (recipe?.requiredIngredientNames == null) continue;
-                    var requirements = new List<string>();
-                    foreach (string name in recipe.requiredIngredientNames)
-                    {
-                        var definition = System.Array.Find(definitions, entry => entry.ingredientName == name);
-                        string process = definition != null && definition.requiredProcess != IngredientData.ProcessType.None
-                            ? $" ({definition.requiredProcess})" : "";
-                        requirements.Add(name + process);
-                    }
-                    content.AppendLine($"<b>{recipe.recipeName}</b>   ${recipe.basePayment}   /   Day {recipe.firstDay}+").AppendLine(string.Join(" + ", requirements));
-                }
-            }
-        }
-        _recipesContent.text = content.ToString();
+        return list.Length == 0 ? "No recipes available." : list.ToString();
     }
 
     private void BuildUI()
     {
-        var canvasGo = new GameObject("RecipeBookCanvas", typeof(RectTransform));
-        canvasGo.transform.SetParent(transform);
-        var canvas = canvasGo.AddComponent<Canvas>();
+        var canvasRect = CreateRect("RecipeBookCanvas", transform, Vector2.zero, Vector2.one, Vector2.zero, Vector2.zero);
+        var canvas = canvasRect.gameObject.AddComponent<Canvas>();
         canvas.renderMode = RenderMode.ScreenSpaceOverlay;
         canvas.sortingOrder = 500;
-        
-        var sc = canvasGo.AddComponent<CanvasScaler>();
-        sc.uiScaleMode = CanvasScaler.ScaleMode.ScaleWithScreenSize;
-        sc.referenceResolution = new Vector2(1920, 1080);
-        canvasGo.AddComponent<GraphicRaycaster>();
+        var scaler = canvasRect.gameObject.AddComponent<CanvasScaler>();
+        scaler.uiScaleMode = CanvasScaler.ScaleMode.ScaleWithScreenSize;
+        scaler.referenceResolution = new Vector2(1600, 900);
+        scaler.screenMatchMode = CanvasScaler.ScreenMatchMode.Expand;
+        canvasRect.gameObject.AddComponent<GraphicRaycaster>();
 
-        // ── Root container ──
-        _root = new GameObject("RecipeUI_Root", typeof(RectTransform));
-        _root.transform.SetParent(canvasGo.transform, false);
-        Stretch(_root.GetComponent<RectTransform>());
+        var shade = CreateRect("Shade", canvasRect, Vector2.zero, Vector2.one, Vector2.zero, Vector2.zero);
+        shade.gameObject.AddComponent<Image>().color = new Color32(0, 0, 0, 155);
+        _root = shade.gameObject;
 
-        // Background Overlay
-        var overlay = new GameObject("RecipeUI_Overlay", typeof(RectTransform));
-        overlay.transform.SetParent(_root.transform, false);
-        var overlayImg = overlay.AddComponent<Image>();
-        overlayImg.color = new Color(0, 0, 0, 0.4f);
-        Stretch(overlay.GetComponent<RectTransform>());
+        var panel = CreateRect("NotebookPanel", shade, Vector2.one * 0.5f, Vector2.one * 0.5f,
+            new Vector2(-520, -390), new Vector2(520, 390));
+        panel.gameObject.AddComponent<Image>().color = Panel;
+        var rule = CreateRect("HeaderAccent", panel, new Vector2(0f, 1f), Vector2.one,
+            new Vector2(0, -4), Vector2.zero);
+        rule.gameObject.AddComponent<Image>().color = Gold;
 
-        // Main Panel
-        _panel = new GameObject("NotebookPanel", typeof(RectTransform));
-        _panel.transform.SetParent(_root.transform, false);
-        var panelImg = _panel.AddComponent<Image>();
-        panelImg.color = panelColor;
-        
-        var rt = _panel.GetComponent<RectTransform>();
-        rt.anchorMin = new Vector2(0.5f, 0.5f);
-        rt.anchorMax = new Vector2(0.5f, 0.5f);
-        rt.sizeDelta = new Vector2(910, 740);
+        _title = CreateLabel("Title", panel, new Vector2(0, 1), Vector2.one,
+            new Vector2(36, -76), new Vector2(-36, -24), 38, Ink);
+        _summary = CreateLabel("CampaignSummary", panel, new Vector2(0, 1), Vector2.one,
+            new Vector2(36, -124), new Vector2(-36, -80), 24, Gold);
 
-        // Header (Debt)
-        var headerGo = new GameObject("Header", typeof(RectTransform));
-        headerGo.transform.SetParent(_panel.transform, false);
-        _debtTitle = headerGo.AddComponent<TextMeshProUGUI>();
-        StoryManager.ApplyFont(_debtTitle);
-        _debtTitle.fontSize = 28f;
-        _debtTitle.alignment = TextAlignmentOptions.Center;
-        _debtTitle.color = new Color(0.27f, 0.2f, 0.09f);
-        var hRt = headerGo.GetComponent<RectTransform>();
-        hRt.anchorMin = new Vector2(0, 0.9f);
-        hRt.anchorMax = new Vector2(1, 1);
-        hRt.offsetMin = hRt.offsetMax = Vector2.zero;
+        var scrollArea = CreateRect("NotebookScroll", panel, Vector2.zero, Vector2.one,
+            new Vector2(36, 69), new Vector2(-36, -138));
+        scrollArea.gameObject.AddComponent<Image>().color = ListBackground;
+        _scroll = scrollArea.gameObject.AddComponent<ScrollRect>();
+        _scroll.horizontal = false;
+        _scroll.movementType = ScrollRect.MovementType.Clamped;
+        _scroll.scrollSensitivity = 48f;
 
-        // Recipe Image
-        var recipeGo = new GameObject("RecipeImage", typeof(RectTransform));
-        recipeGo.transform.SetParent(_panel.transform, false);
-        _recipeImage = recipeGo.AddComponent<Image>();
-        _recipeImage.preserveAspect = true;
-        var rRt = recipeGo.GetComponent<RectTransform>();
-        rRt.anchorMin = Vector2.zero;
-        rRt.anchorMax = new Vector2(1, 0.9f);
-        rRt.offsetMin = new Vector2(20, 20);
-        rRt.offsetMax = new Vector2(-20, 0);
+        var viewport = CreateRect("Viewport", scrollArea, Vector2.zero, Vector2.one,
+            new Vector2(22, 14), new Vector2(-33, -14));
+        viewport.gameObject.AddComponent<RectMask2D>();
+        _scroll.viewport = viewport;
 
-        // Recipes Text Overlay
-        var textGo = new GameObject("RecipesText", typeof(RectTransform));
-        textGo.transform.SetParent(recipeGo.transform, false);
-        _recipesContent = textGo.AddComponent<TextMeshProUGUI>();
-        StoryManager.ApplyFont(_recipesContent);
-        _recipesContent.enableAutoSizing = true;
-        _recipesContent.fontSizeMin = 16f;
-        _recipesContent.fontSizeMax = 25f;
-        _recipesContent.color = new Color(0.15f, 0.15f, 0.15f); // Темный текст для "бумаги"
-        _recipesContent.alignment = TextAlignmentOptions.TopLeft;
-        _recipesContent.textWrappingMode = TextWrappingModes.Normal;
-        var tRt = textGo.GetComponent<RectTransform>();
-        tRt.anchorMin = Vector2.zero;
-        tRt.anchorMax = Vector2.one;
-        tRt.offsetMin = new Vector2(40, 40); // Отступы от краев спрайта
-        tRt.offsetMax = new Vector2(-40, -40);
+        _content = CreateLabel("Entries", viewport, new Vector2(0, 1), Vector2.one,
+            new Vector2(0, -24), Vector2.zero, 25, Ink);
+        _content.rectTransform.pivot = new Vector2(0.5f, 1f);
+        _content.rectTransform.anchoredPosition = Vector2.zero;
+        _content.alignment = TextAlignmentOptions.TopLeft;
+        var fit = _content.gameObject.AddComponent<ContentSizeFitter>();
+        fit.verticalFit = ContentSizeFitter.FitMode.PreferredSize;
+        _scroll.content = _content.rectTransform;
 
-        // Close Hint
-        var hintGo = new GameObject("Hint", typeof(RectTransform));
-        hintGo.transform.SetParent(_panel.transform, false);
-        var hint = hintGo.AddComponent<TextMeshProUGUI>();
-        StoryManager.ApplyFont(hint);
-        hint.text = "Tab inventory  ·  R recipes  ·  Esc close";
-        hint.fontSize = 14f;
-        hint.alignment = TextAlignmentOptions.Right;
-        hint.color = new Color(0.27f, 0.2f, 0.09f);
-        var hintRt = hintGo.GetComponent<RectTransform>();
-        hintRt.anchorMin = hintRt.anchorMax = new Vector2(1, 0);
-        hintRt.pivot = new Vector2(1, 0);
-        hintRt.anchoredPosition = new Vector2(-10, 10);
+        var track = CreateRect("Scrollbar", scrollArea, Vector2.right, Vector2.one,
+            new Vector2(-18, 14), new Vector2(-8, -14));
+        track.gameObject.AddComponent<Image>().color = Panel;
+        var handleSpace = CreateRect("HandleSpace", track, Vector2.zero, Vector2.one, Vector2.zero, Vector2.zero);
+        var handle = CreateRect("Handle", handleSpace, Vector2.zero, Vector2.one, Vector2.zero, Vector2.zero);
+        var handleImage = handle.gameObject.AddComponent<Image>();
+        handleImage.color = Gold;
+        var scrollbar = track.gameObject.AddComponent<Scrollbar>();
+        scrollbar.direction = Scrollbar.Direction.BottomToTop;
+        scrollbar.targetGraphic = handleImage;
+        scrollbar.handleRect = handle;
+        _scroll.verticalScrollbar = scrollbar;
+        _scroll.verticalScrollbarVisibility = ScrollRect.ScrollbarVisibility.AutoHide;
+
+        var hints = CreateLabel("Controls", panel, Vector2.zero, Vector2.right,
+            new Vector2(36, 14), new Vector2(-36, 56), 22, Muted);
+        hints.text = "TAB  Inventory     R  Recipes     ESC  Close";
     }
 
-    private void RefreshFonts()
+    private static TMP_Text CreateLabel(string name, Transform parent, Vector2 min, Vector2 max,
+        Vector2 insetMin, Vector2 insetMax, float size, Color color)
     {
-        TMP_FontAsset font = customFont;
-        if (font == null && StoryManager.Instance != null)
-            font = StoryManager.Instance.globalFont;
-
-        if (font != null)
-        {
-            foreach (var t in GetComponentsInChildren<TMP_Text>(true))
-            {
-                t.font = font;
-            }
-        }
+        var rect = CreateRect(name, parent, min, max, insetMin, insetMax);
+        var label = rect.gameObject.AddComponent<TextMeshProUGUI>();
+        label.fontSize = size;
+        label.color = color;
+        label.alignment = TextAlignmentOptions.MidlineLeft;
+        label.textWrappingMode = TextWrappingModes.Normal;
+        label.raycastTarget = false;
+        return label;
     }
 
-    private void Stretch(RectTransform rt)
+    private static RectTransform CreateRect(string name, Transform parent, Vector2 min, Vector2 max,
+        Vector2 insetMin, Vector2 insetMax)
     {
-        rt.anchorMin = Vector2.zero;
-        rt.anchorMax = Vector2.one;
-        rt.offsetMin = rt.offsetMax = Vector2.zero;
+        var rect = (RectTransform)new GameObject(name, typeof(RectTransform)).transform;
+        rect.SetParent(parent, false);
+        rect.anchorMin = min;
+        rect.anchorMax = max;
+        rect.offsetMin = insetMin;
+        rect.offsetMax = insetMax;
+        return rect;
     }
 }
