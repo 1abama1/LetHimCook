@@ -50,7 +50,7 @@ public static class CellarArt
             }
         }
 
-        public void Ring(Material color, Vector3 center, float bottom, float top, float height, bool forward = false, int sides = 10)
+        public void Ring(Material color, Vector3 center, float bottom, float top, float height, bool forward = false, int sides = 10, bool inward = false)
         {
             Vector3 P(int n, float r, float y)
             {
@@ -59,7 +59,14 @@ public static class CellarArt
                 return center + (forward ? Quaternion.Euler(-90,0,0)*v : v);
             }
             for (int i = 0; i < sides; i++)
-                Quad(color,P(i,bottom,0),P(i,top,height),P(i+1,top,height),P(i+1,bottom,0));
+            {
+                var a = P(i, bottom, 0);
+                var b = P(i, top, height);
+                var c = P(i + 1, top, height);
+                var d = P(i + 1, bottom, 0);
+                if (inward) Quad(color, d, c, b, a);
+                else Quad(color, a, b, c, d);
+            }
         }
 
         public GameObject Bake(string id, Transform parent, Vector3 position)
@@ -133,6 +140,43 @@ public static class CellarArt
         EditorUtility.SetDirty(recipe);
     }
 
+    public static void BakeVodkaVisuals()
+    {
+        BakeVodkaModels();
+        AssetDatabase.SaveAssets();
+    }
+
+    static void BakeVodkaModels()
+    {
+        var glass = Finish("VodkaBottleGlass", "285267");
+        var rim = Finish("VodkaGlassRim", "BFDDE0");
+        var liquid = Finish("VodkaLiquid", "6A9FAE");
+        var label = Finish("VodkaLabel", "D6C29A");
+        var seal = Finish("VodkaSeal", "813B2D");
+
+        var bottle = new Form();
+        bottle.Ring(glass, Vector3.zero, 0.091f, 0.111f, 0.027f, sides: 8);
+        bottle.Ring(glass, new(0, 0.027f, 0), 0.111f, 0.111f, 0.191f, sides: 8);
+        bottle.Ring(label, new(0, 0.075f, 0), 0.112f, 0.112f, 0.095f, sides: 8);
+        bottle.Ring(seal, new(0, 0.12f, 0), 0.113f, 0.113f, 0.018f, sides: 8);
+        bottle.Ring(glass, new(0, 0.218f, 0), 0.111f, 0.048f, 0.058f, sides: 8);
+        bottle.Ring(glass, new(0, 0.276f, 0), 0.048f, 0.048f, 0.082f, sides: 8);
+        bottle.Ring(seal, new(0, 0.358f, 0), 0.055f, 0.055f, 0.035f, sides: 8);
+        bottle.Ring(label, new(0, 0.393f, 0), 0.055f, 0, 0, sides: 8);
+        var ingredient = Resources.Load<IngredientData>("Ingredients/Ing_Vodka");
+        ingredient.modelPrefab = SaveFood(bottle, "VodkaBottle");
+        ingredient.modelUsesWorldUnits = true;
+        EditorUtility.SetDirty(ingredient);
+
+        var shot = new Form();
+        shot.Ring(glass, Vector3.zero, 0.074f, 0.109f, 0.131f, sides: 8);
+        shot.Ring(rim, new(0, 0.131f, 0), 0.109f, 0.092f, 0.008f, sides: 8);
+        // Face inward from the rim toward the visible liquid surface.
+        shot.Ring(glass, new(0, 0.107f, 0), 0.085f, 0.092f, 0.032f, sides: 8, inward: true);
+        shot.Ring(liquid, new(0, 0.107f, 0), 0.085f, 0, 0, sides: 8);
+        Dish("Vodka", shot);
+    }
+
     public static void BakeFoodVisuals()
     {
         enamel = Finish("Enamel", "215D22");
@@ -178,12 +222,7 @@ public static class CellarArt
         }
         Dish("Salad", salad);
 
-        var vodka = new Form();
-        vodka.Ring(frost, Vector3.zero, 0.056f, 0.077f, 0.128f, sides: 8);
-        vodka.Ring(frost, new(0, 0.128f, 0), 0.077f, 0.063f, 0, sides: 8);
-        vodka.Ring(steel, new(0, 0.11f, 0), 0.063f, 0.063f, 0.018f, sides: 8);
-        vodka.Ring(frost, new(0, 0.11f, 0), 0.063f, 0, 0, sides: 8);
-        Dish("Vodka", vodka);
+        BakeVodkaModels();
 
         var pasta = new Form();
         pasta.Ring(dough, Vector3.zero, 0.135f, 0.088f, 0.057f);

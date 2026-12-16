@@ -333,7 +333,7 @@ public class DemoSceneTests
     }
 
     [UnityTest]
-    public IEnumerator PastaAndPassataStayUprightAcrossHandCounterAndBoiler()
+    public IEnumerator PastaPassataAndVodkaKeepTheirSizeAndOrientation()
     {
         yield return EnterCampaign();
         yield return ReachService();
@@ -343,7 +343,7 @@ public class DemoSceneTests
             .First(item => Field(item, "itemAnchor") != null && Field(item, "storedPlate") == null);
         var boiler = Object.FindObjectsByType(Game("CookingStation"), FindObjectsSortMode.None).OfType<Component>()
             .Single(station => Field(station, "stationType").ToString() == "Boil");
-        foreach (var name in new[] { "Pasta", "Passata" })
+        foreach (var name in new[] { "Pasta", "Passata", "Vodka" })
         {
             var ingredient = Resources.Load("Ingredients/Ing_" + name, Game("IngredientData"));
             var portion = Activator.CreateInstance(Game("IngredientPortion"), ingredient,
@@ -358,6 +358,8 @@ public class DemoSceneTests
                     Is.GreaterThan(0.999f), name);
                 var bounds = visual.GetComponent<Renderer>().bounds;
                 Assert.That(bounds.size.x, Is.InRange(0.14f, 0.48f), name);
+                if (name == "Vodka")
+                    Assert.That(bounds.size.y, Is.InRange(0.34f, 0.45f), "The bottle keeps its world height");
                 Assert.That(bounds.min.y, Is.EqualTo(anchor.position.y + height).Within(0.02f), name);
             }
 
@@ -366,6 +368,13 @@ public class DemoSceneTests
             Call(counter, "Interact", player);
             CheckPosition((Transform)Field(counter, "itemAnchor"), 0f);
             Call(counter, "Interact", player);
+            if (name == "Vodka")
+            {
+                CheckPosition(hand, 0.025f);
+                Call(player, "TakePortion");
+                yield return null;
+                continue;
+            }
             Call(boiler, "Interact", player);
             yield return new WaitForSeconds(0.18f);
             CheckPosition((Transform)Field(boiler, "itemAnchor"), 0f);
