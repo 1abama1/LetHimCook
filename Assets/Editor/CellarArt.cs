@@ -139,21 +139,8 @@ public static class CellarArt
         red = Finish("SanMarzano","A82015"); frost = Finish("Frost","ACBEC0"); dough = Finish("Semolina","EDD19A");
         Food(true); Food(false);
 
-        var door = new Form();
-        door.Panel(steel,new(0,1,0),new(1.28f,2,0.16f));
-        door.Panel(ink,new(0,1,-0.09f),new(1.14f,1.85f,0.04f));
-        door.Panel(frost,new(0,1,-0.13f),new(1.04f,1.76f,0.05f));
-        door.Panel(enamel,new(0,1.44f,-0.17f),new(0.76f,0.34f,0.04f));
-        for (int i=-1;i<2;i++) door.Panel(steel,new(0,0.45f+0.08f*i,-0.17f), new(0.65f,0.032f,0.04f));
-        door.Panel(brass,new(0.32f,1,-0.22f),new(0.12f,0.38f,0.12f));
-        door.Panel(ink,new(0.17f,1.12f,-0.29f),new(0.4f,0.06f,0.05f));
-        var entry = Station(door.Bake("FreezerLatch",null,new(45.33f,0.49f,-43.64f)),ColdRoom.FreezerAction.Enter);
-        var label = Anchor(entry.transform,"Cold storage",new(0,1.44f,-0.2f)).gameObject.AddComponent<TMPro.TextMeshPro>();
-        label.text = "FREDDO";
-        label.fontSize = 1.45f;
-        label.alignment = TMPro.TextAlignmentOptions.Center;
-        label.rectTransform.sizeDelta = new(0.8f,0.32f);
-        label.color = new Color(1,0.94f,0.7f);
+        var access = Anchor(null, "Freezer access", new(45.33f, 0.49f, -43.64f));
+        var entry = Station(access.gameObject, ColdRoom.FreezerAction.Enter);
         entry.kitchen = Anchor(entry.transform,"Kitchen return",new(0,0,-1.05f),180);
         var room = Anchor(entry.transform,"Walk-in",new(0,0,80));
         entry.interior = Anchor(room,"Inside",new(0,0,-0.45f));

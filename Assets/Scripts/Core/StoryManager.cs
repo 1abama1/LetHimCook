@@ -55,7 +55,7 @@ public class StoryManager : MonoBehaviour
         string status = inspector != null && inspector.Present
             ? $"CORBO  {inspector.SecondsLeft}s   /   Suspicion {inspector.SuspicionPercent:P0}"
             : game.Freezer != null && game.Freezer.Inside ? $"FREEZER   /   {BatchesRemaining} sealed"
-            : game.State == CampaignState.MorningPreparation && StoryBatchAvailable ? "PREP   /   FREDDO is open"
+            : game.State == CampaignState.MorningPreparation && StoryBatchAvailable ? "PREP   /   FREEZER BY THE BACK WALL"
             : game.State == CampaignState.NightScavenging ? "ALLEY" : game.State == CampaignState.MorningPreparation ? "PREP" : "SERVICE";
         _ledger.text = $"{minute/60:00}:{minute%60:00}   {status}   /   Hygiene {Hygiene}   /   Dread {Paranoia:F0}";
     }
