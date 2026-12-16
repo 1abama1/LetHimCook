@@ -13,7 +13,7 @@ MonoBehaviour:
   m_Name: Ing_Pasta
   m_EditorClassIdentifier: Assembly-CSharp::IngredientData
   ingredientName: Pasta
-  sprite: {fileID: 0}
+  sprite: {fileID: 21300000, guid: 7d346deac70ac21479a8677b11a5b12b, type: 3}
   initialContamination: 0
   dailyFreshnessLoss: 8
   rotLevel: 15

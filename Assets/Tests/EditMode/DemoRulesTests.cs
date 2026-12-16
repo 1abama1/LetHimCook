@@ -334,4 +334,18 @@ public class DemoRulesTests
         }
         finally { Object.DestroyImmediate(host); }
     }
+    [Test]
+    public void NewMenuItemsHaveUsableIcons()
+    {
+        foreach (string id in new[] {"Passata", "Pasta"})
+        {
+            var stock = Resources.Load("Ingredients/Ing_" + id, Game("IngredientData"));
+            Assert.That((Sprite)Game("IngredientData").GetField("sprite").GetValue(stock), Is.Not.Null, id);
+        }
+        foreach (string id in new[] {"Pasta", "Salsa", "Ragu"})
+        {
+            var recipe = AssetDatabase.LoadAssetAtPath("Assets/Recipes/Recipe_" + id + ".asset", Game("RecipeData"));
+            Assert.That((Sprite)Game("RecipeData").GetField("icon").GetValue(recipe), Is.Not.Null, id);
+        }
+    }
 }
