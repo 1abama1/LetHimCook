@@ -22,15 +22,32 @@ public class Countertop : MonoBehaviour, IInteractable
     private IngredientPortion _storedPortion;
     public bool CanInteract(PlayerController player) => GameManager.Instance?.currentPhase == GamePhase.Day
         && (player.HeldPlate != null ? storedPlate == null
-                && (storedIngredient == null || !_storedPortion.ruined && player.HeldPlate.Contents.Count < player.HeldPlate.maxIngredients)
             : player.HeldIngredient != null ? storedIngredient == null
-                && (storedPlate == null || !player.HeldPortion.ruined && storedPlate.Contents.Count < storedPlate.maxIngredients)
             : storedIngredient != null || storedPlate != null);
+
+    public bool CanExecute(PlayerController player)
+    {
+        if (player.HeldPlate != null)
+            return storedPlate == null && (storedIngredient == null || player.HeldPlate.CanAccept(_storedPortion));
+        if (player.HeldIngredient != null)
+            return storedIngredient == null && (storedPlate == null || storedPlate.CanAccept(player.HeldPortion));
+        return storedIngredient != null || storedPlate != null;
+    }
 
     public string Prompt(PlayerController player)
     {
-        if (player.HeldPlate != null) return storedIngredient != null ? "E  Transfer ingredient to plate" : "E  Put down plate";
-        if (player.HeldIngredient != null) return storedPlate != null ? "E  Add ingredient to plate" : "E  Put down ingredient";
+        if (player.HeldPlate != null)
+        {
+            if (storedIngredient == null) return "E  Put down plate";
+            return player.HeldPlate.CanAccept(_storedPortion)
+                ? "E  Transfer ingredient to plate" : player.HeldPlate.RejectPrompt(_storedPortion);
+        }
+        if (player.HeldIngredient != null)
+        {
+            if (storedPlate == null) return "E  Put down ingredient";
+            return storedPlate.CanAccept(player.HeldPortion)
+                ? "E  Add ingredient to plate" : storedPlate.RejectPrompt(player.HeldPortion);
+        }
         return storedPlate != null ? "E  Pick up plate" : "E  Pick up ingredient";
     }
 
@@ -58,7 +75,7 @@ public class Countertop : MonoBehaviour, IInteractable
 
     public void Interact(PlayerController player)
     {
-        if (!CanInteract(player)) return;
+        if (!CanInteract(player) || !CanExecute(player)) return;
         // ── ИГРОК ДЕРЖИТ ТАРЕЛКУ ───────────────────────────
         if (player.HeldPlate != null)
         {

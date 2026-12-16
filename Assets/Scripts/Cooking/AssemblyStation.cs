@@ -7,16 +7,23 @@ public class AssemblyStation : MonoBehaviour, IInteractable
     public Plate PlateOnStation { get; private set; }
 
     public bool CanInteract(PlayerController player) => GameManager.Instance?.currentPhase == GamePhase.Day
-        && (player.HeldPlate != null ? PlateOnStation == null
-            : PlateOnStation != null && (player.HeldIngredient == null
-                || !player.HeldPortion.ruined && PlateOnStation.Contents.Count < PlateOnStation.maxIngredients));
+        && (player.HeldPlate != null ? PlateOnStation == null : PlateOnStation != null);
 
-    public string Prompt(PlayerController player) => player.HeldPlate != null ? "E  Put down plate"
-        : player.HeldIngredient != null ? "E  Add ingredient to plate" : "E  Pick up plate";
+    public bool CanExecute(PlayerController player) =>
+        player.HeldPlate != null ? PlateOnStation == null
+            : PlateOnStation != null && (player.HeldIngredient == null || PlateOnStation.CanAccept(player.HeldPortion));
+
+    public string Prompt(PlayerController player)
+    {
+        if (player.HeldPlate != null) return "E  Put down plate";
+        if (player.HeldIngredient == null) return "E  Pick up plate";
+        return PlateOnStation.CanAccept(player.HeldPortion)
+            ? "E  Add ingredient to plate" : PlateOnStation.RejectPrompt(player.HeldPortion);
+    }
 
     public void Interact(PlayerController player)
     {
-        if (!CanInteract(player)) return;
+        if (!CanInteract(player) || !CanExecute(player)) return;
         if (player.HeldPlate != null)
         {
             var plate = player.HeldPlate;

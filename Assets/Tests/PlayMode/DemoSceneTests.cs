@@ -1333,6 +1333,64 @@ public class DemoSceneTests
         Assert.That(Read(Economy, "DebtSettled"), Is.False);
     }
 
+    [UnityTest]
+    public IEnumerator RawPattyCannotCombineWithBunUntilFried()
+    {
+        yield return EnterCampaign();
+        yield return ReachService();
+
+        var player = Find("PlayerController");
+        var counters = Object.FindObjectsByType(Game("Countertop"), FindObjectsSortMode.None).OfType<Component>()
+            .Where(item => Field(item, "itemAnchor") != null && Field(item, "storedPlate") == null
+                && Field(item, "storedIngredient") == null).ToArray();
+        var plateCounter = counters[0];
+        var rawCounter = counters[1];
+
+        var bun = Resources.Load("Ingredients/Ing_Bun_Fresh", Game("IngredientData"));
+        var patty = Resources.Load("Ingredients/Ing_Patty_Fresh", Game("IngredientData"));
+        var giveIngredient = player.GetType().GetMethod("GiveIngredient", new[] { Game("IngredientData") });
+
+        var plate = EquipFromDispenser(player);
+        Call(plateCounter, "Interact", player);
+        Assert.That(Field(plateCounter, "storedPlate"), Is.SameAs(plate));
+
+        giveIngredient.Invoke(player, new object[] { bun });
+        Call(plateCounter, "Interact", player);
+        Assert.That(((ICollection)Read(plate, "Contents")).Count, Is.EqualTo(1));
+
+        giveIngredient.Invoke(player, new object[] { patty });
+        Assert.That(Call(plateCounter, "CanExecute", player), Is.False);
+        Assert.That(Call(plateCounter, "Prompt", player), Is.EqualTo("Fry Patty first"));
+        Call(plateCounter, "Interact", player);
+        Assert.That(((ICollection)Read(plate, "Contents")).Count, Is.EqualTo(1));
+        Assert.That(Read(player, "HeldIngredient"), Is.SameAs(patty));
+
+        Call(rawCounter, "Interact", player);
+        Assert.That(Field(rawCounter, "storedIngredient"), Is.SameAs(patty));
+        Call(plateCounter, "Interact", player);
+        Assert.That(Read(player, "HeldPlate"), Is.SameAs(plate));
+        Assert.That(Call(rawCounter, "CanExecute", player), Is.False);
+        Assert.That(Call(rawCounter, "Prompt", player), Is.EqualTo("Fry Patty first"));
+        Call(rawCounter, "Interact", player);
+        Assert.That(((ICollection)Read(plate, "Contents")).Count, Is.EqualTo(1));
+        Assert.That(Field(rawCounter, "storedIngredient"), Is.SameAs(patty));
+
+        Call(plateCounter, "Interact", player);
+        Call(rawCounter, "Interact", player);
+        var fryer = Object.FindObjectsByType(Game("CookingStation"), FindObjectsSortMode.None).OfType<Component>()
+            .Single(station => Field(station, "stationType").ToString() == "Fry");
+        Call(fryer, "Interact", player);
+        Assert.That(Read(fryer, "State").ToString(), Is.EqualTo("Processing"));
+
+        Call(plateCounter, "Interact", player);
+        Assert.That(Call(fryer, "CanInteract", player), Is.False, "Undercooked patty on fryer cannot be plated");
+        yield return WaitUntil(() => (bool)Read(fryer, "IsReady"), "Patty finishes frying");
+        Assert.That(Call(fryer, "CanInteract", player), Is.True);
+        Call(fryer, "Interact", player);
+        Assert.That(((ICollection)Read(plate, "Contents")).Count, Is.EqualTo(2));
+        Assert.That(((Component)plate).transform.Find("PF_Food_Dish_Burger(Clone)"), Is.Not.Null);
+    }
+
     static void Restock() => Restock(3);
 
     static void Restock(int desired)

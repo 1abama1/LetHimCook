@@ -47,6 +47,8 @@ public struct IngredientPortion
 
     public bool IsContaminated => contamination >= 25 || source == IngredientSource.Story;
     public bool IsUnsafe => ruined || freshness < 50 || IsContaminated;
+    public bool IsPrepared => definition != null && !ruined
+        && (definition.requiredProcess == IngredientData.ProcessType.None || processed == definition.requiredProcess);
 
     private GameObject ChoppedModel => processed == IngredientData.ProcessType.Chop
         ? definition?.choppedModelPrefab : null;

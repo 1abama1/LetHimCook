@@ -81,7 +81,7 @@ public class CookingStation : MonoBehaviour, IInteractable
     {
         if (!IsDay) return false;
         if (player.HeldPlate != null)
-            return State == StationState.Ready && player.HeldPlate.Contents.Count < player.HeldPlate.maxIngredients;
+            return State == StationState.Ready && player.HeldPlate.CanAccept(_portion);
         if (player.HeldIngredient != null) return CanPlace(player.HeldPortion);
         return CanCollect;
     }

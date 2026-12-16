@@ -371,4 +371,28 @@ public class DemoRulesTests
             Assert.That(sprite.texture.filterMode, Is.EqualTo(FilterMode.Point), asset.name);
         }
     }
+
+    [Test]
+    public void UndercookedPattyCannotBeCombinedWithBunOnPlate()
+    {
+        var host = new GameObject("Plate under test");
+        var bun = (Object)Ingredient("Bun");
+        var patty = (Object)Ingredient("Patty", process: 2);
+        try
+        {
+            var plate = host.AddComponent(Game("Plate"));
+            Assert.That(Call(plate, "TryAddIngredient", Portion(patty)), Is.False, "Empty plate rejects raw patty");
+            Assert.That(Call(plate, "TryAddIngredient", Portion(bun)), Is.True, "Plate accepts bun");
+            Assert.That(Call(plate, "TryAddIngredient", Portion(patty)), Is.False, "Bun plate rejects undercooked patty");
+            Assert.That(((ICollection)Property(plate, "Contents")).Count, Is.EqualTo(1));
+            Assert.That(Call(plate, "TryAddIngredient", Portion(patty, 2)), Is.True, "Bun plate accepts fried patty");
+            Assert.That(((ICollection)Property(plate, "Contents")).Count, Is.EqualTo(2));
+        }
+        finally
+        {
+            Object.DestroyImmediate(host);
+            Object.DestroyImmediate(bun);
+            Object.DestroyImmediate(patty);
+        }
+    }
 }

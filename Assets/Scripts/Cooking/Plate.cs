@@ -50,7 +50,7 @@ public class Plate : MonoBehaviour, IInteractable
     // ── IInteractable ──────────────────────────────────────
     public void Interact(PlayerController player)
     {
-        if (!CanInteract(player)) return;
+        if (!CanInteract(player) || !CanExecute(player)) return;
         // Если игрок держит ингредиент — положить на тарелку
         if (player.HeldIngredient != null)
         {
@@ -66,19 +66,37 @@ public class Plate : MonoBehaviour, IInteractable
     }
 
     // ── API ────────────────────────────────────────────────
+    public bool CanAccept(IngredientPortion portion) => !_serving && portion.definition != null
+        && portion.IsPrepared && _contents.Count < maxIngredients;
+
+    internal string RejectPrompt(IngredientPortion portion)
+    {
+        if (portion.ruined) return "Discard ruined food";
+        if (portion.definition != null && portion.definition.requiredProcess != IngredientData.ProcessType.None
+            && portion.processed != portion.definition.requiredProcess)
+            return $"{portion.definition.requiredProcess} {portion.definition.ingredientName} first";
+        return _contents.Count >= maxIngredients ? "Plate is full" : "";
+    }
+
     public bool CanInteract(PlayerController player) => GameManager.Instance?.currentPhase == GamePhase.Day
         && !_serving && _owner == null && player.HeldPlate == null
-        && GetComponentInParent<Countertop>() == null && GetComponentInParent<AssemblyStation>() == null
-        && (player.HeldIngredient == null || !player.HeldPortion.ruined && _contents.Count < maxIngredients);
+        && GetComponentInParent<Countertop>() == null && GetComponentInParent<AssemblyStation>() == null;
 
-    public string Prompt(PlayerController player) => player.HeldIngredient == null ? "E  Pick up plate" : "E  Add to plate";
+    public bool CanExecute(PlayerController player) =>
+        player.HeldIngredient == null || CanAccept(player.HeldPortion);
+
+    public string Prompt(PlayerController player)
+    {
+        if (player.HeldIngredient == null) return "E  Pick up plate";
+        return CanAccept(player.HeldPortion) ? "E  Add to plate" : RejectPrompt(player.HeldPortion);
+    }
 
     public bool TryAddIngredient(IngredientPortion portion) => TryAddTransferredIngredient(portion, null);
 
     internal bool TryAddTransferredIngredient(IngredientPortion portion, System.Action commitSource)
     {
+        if (!CanAccept(portion)) return false;
         var ing = portion.definition;
-        if (_serving || ing == null || portion.ruined || _contents.Count >= maxIngredients) return false;
         _contents.Add(portion);
         commitSource?.Invoke();
         SpawnIcon(portion);
