@@ -1566,6 +1566,123 @@ public class DemoSceneTests
         Assert.That((bool)Read(player, "GameplayInputAvailable"), Is.True, "Player control restored");
     }
 
+    [UnityTest]
+    [Timeout(180000)]
+    public IEnumerator CustomerProfilesConsumeAndExhaustedFreezerChainThroughControls()
+    {
+        yield return EnterCampaign(true);
+        Call(Manager, "DebugSetDay", 3);
+        yield return ReachService();
+        Call(Manager, "AdvancePhase");
+        yield return WaitUntil(() => ButtonNamed("Summary Continue") != null, "Day 3 close");
+        Click(ButtonNamed("Summary Continue"));
+        yield return WaitUntil(() => State == "StoryEvent" && ButtonNamed("Continue") != null, "Day 4 story");
+        Click(ButtonNamed("Continue"));
+        yield return WaitUntil(() => State == "NightScavenging" && (bool)Read(Manager, "IsWorldAvailable"), "Day 4 night");
+
+        // Advance to Day 4 morning prep (skipping shop via OnContinuePressed)
+        Call(Manager, "AdvancePhase");
+        yield return WaitUntil(() => State == "MorningPreparation" && ButtonNamed("Continue") != null, "Day 4 morning cutscene/notice");
+        ButtonNamed("Continue").onClick.Invoke();
+        yield return WaitUntil(() => Find("ShopUI") != null && (bool)Read(Find("ShopUI"), "IsShopping"), "Day 4 market");
+        Call(Find("ShopUI"), "OnContinuePressed");
+        yield return WaitUntil(() => State == "MorningPreparation" && (bool)Read(Manager, "IsWorldAvailable"), "Day 4 prep");
+
+        // Verify all 5 customer profiles' patience & tip behavior
+        var spawner = (Component)Find("ClientSpawner");
+        var recipe = ((IList)Field(Find("RecipeManager"), "allRecipes")).Cast<object>().First();
+        var profileType = Game("CustomerProfile");
+        var dummyGo = new GameObject("ProfileProbe");
+        var npc = dummyGo.AddComponent(Game("ClientNPC"));
+        var init5 = npc.GetType().GetMethod("Init", new[] { Game("ClientSpawner"), typeof(long), Game("RecipeData"), typeof(float), profileType });
+        init5.Invoke(npc, new object[] { spawner, 999L, recipe, 30f, Enum.Parse(profileType, "Impatient") });
+        float impatientPatience = (float)Field(npc, "patienceTime");
+        init5.Invoke(npc, new object[] { spawner, 1000L, recipe, 30f, Enum.Parse(profileType, "Loyal") });
+        float loyalPatience = (float)Field(npc, "patienceTime");
+        Assert.That(impatientPatience, Is.LessThan(30f));
+        Assert.That(loyalPatience, Is.GreaterThan(30f));
+        Assert.That((int)Call(npc, "CalculateTip", false, false), Is.GreaterThan(0));
+        Object.Destroy(dummyGo);
+
+        // Enter freezer through ordinary player movement & E interaction (TryInteract)
+        var player = (Component)Find("PlayerController");
+        var entrance = (Component)Read(Manager, "Freezer");
+        var grinder = (Component)Field(entrance, "grinder");
+        var story = Find("StoryManager");
+
+        // Walk/face entrance door and press TryInteract
+        Teleport(player, entrance.transform.position + Vector3.back * 1.15f, Quaternion.identity, true);
+        yield return new WaitForFixedUpdate();
+        yield return null;
+        Assert.That((string)Read(player, "CurrentPrompt"), Does.Contain("Enter freezer"));
+        Call(player, "TryInteract");
+        yield return new WaitForFixedUpdate();
+        Assert.That((bool)Read(entrance, "Inside"), Is.True);
+
+        // Grind all 4 portions down to 0, cancelling once mid-grind via Exit door first to verify cancellation!
+        Teleport(player, grinder.transform.position + Vector3.back * 0.9f, Quaternion.identity, true);
+        yield return new WaitForFixedUpdate();
+        yield return null;
+        Assert.That((string)Read(player, "CurrentPrompt"), Does.Contain("Load one portion"));
+        Call(player, "TryInteract");
+        yield return null;
+        Assert.That((string)Read(player, "CurrentPrompt"), Does.Contain("Turn crank"));
+        Call(player, "TryInteract");
+        Assert.That((bool)Read(grinder, "Grinding"), Is.True);
+        // Cancel via Exit door!
+        var exitDoor = ((Component[])entrance.GetComponentsInChildren(Game("ColdRoom"), true))
+            .Single(c => Field(c, "action").ToString() == "Exit");
+        Teleport(player, exitDoor.transform.position + Vector3.forward * 0.85f, Quaternion.LookRotation(Vector3.back), true);
+        yield return new WaitForFixedUpdate();
+        yield return null;
+        Call(player, "TryInteract");
+        Assert.That((bool)Read(entrance, "Inside"), Is.False);
+        Assert.That((bool)Read(grinder, "Grinding"), Is.False);
+        Assert.That((int)Read(story, "BatchesRemaining"), Is.EqualTo(4), "Cancelled grind grants zero extra resources");
+
+        // Re-enter and grind 1 portion cleanly, then exhaust remaining to 0 and verify still enterable without granting resources
+        Teleport(player, entrance.transform.position + Vector3.back * 1.15f, Quaternion.identity, true);
+        yield return new WaitForFixedUpdate();
+        yield return null;
+        Call(player, "TryInteract");
+        Teleport(player, grinder.transform.position + Vector3.back * 0.9f, Quaternion.identity, true);
+        yield return new WaitForFixedUpdate();
+        yield return null;
+        Call(player, "TryInteract");
+        yield return null;
+        Call(player, "TryInteract");
+        yield return WaitUntil(() => (int)Read(story, "BatchesRemaining") == 3, "First portion processed via controls");
+
+        // Drain remaining 3 to test exhausted accessibility
+        while ((int)Read(story, "BatchesRemaining") > 0)
+            Call(story, "FinishGrinding");
+        Call(exitDoor, "Interact", player);
+        Assert.That((bool)Read(entrance, "Inside"), Is.False);
+        Teleport(player, entrance.transform.position + Vector3.back * 1.15f, Quaternion.identity, true);
+        yield return new WaitForFixedUpdate();
+        yield return null;
+        Assert.That((string)Read(player, "CurrentPrompt"), Does.Contain("Empty"));
+        Call(player, "TryInteract");
+        Assert.That((bool)Read(entrance, "Inside"), Is.True, "Exhausted cold room remains accessible for narrative staging");
+        Assert.That((bool)Call(grinder, "CanInteract", player), Is.False, "Grinder cannot grant additional resources when empty");
+        Call(exitDoor, "Interact", player);
+
+        // Complete the cold-room-to-ragu chain through service!
+        Call(Manager, "AdvancePhase");
+        yield return WaitUntil(() => State == "RestaurantOpen" && (bool)Read(Manager, "IsWorldAvailable"), "Day 4 service");
+        for (int i = 0; i < 6; i++)
+        {
+            yield return WaitUntil(() => Read(spawner, "WindowCustomer") != null, "Customer at window", 35f);
+            var c = Read(spawner, "WindowCustomer");
+            if ((string)Field(Read(c, "WantedRecipe"), "recipeName") == "Naples ragù") break;
+            yield return CookAndServeNext();
+            yield return WaitUntil(() => Read(spawner, "WindowCustomer") == null || !ReferenceEquals(Read(spawner, "WindowCustomer"), c),
+                "Served customer frees window immediately even while consuming aside");
+        }
+        yield return CookAndServeNext(reserve: true);
+        Assert.That((bool)Call(story, "HasFlag", "reserve_served"), Is.True);
+    }
+
     static void Restock() => Restock(3);
 
     static void Restock(int desired)

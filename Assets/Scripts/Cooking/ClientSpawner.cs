@@ -104,7 +104,10 @@ public class ClientSpawner : MonoBehaviour
         if (npc == null) { Destroy(go); return; }
 
         float difficulty = CampaignConfig.Active.Difficulty(GameManager.Instance?.Day ?? 1);
-        npc.Init(this, ++_orderSequence, recipe, CampaignConfig.Active.CustomerPatience - difficulty * 9f + recipe.extraPatience);
+        int day = GameManager.Instance?.Day ?? 1;
+        long orderId = ++_orderSequence;
+        CustomerProfile profile = SelectProfile(day, orderId);
+        npc.Init(this, orderId, recipe, CampaignConfig.Active.CustomerPatience - difficulty * 9f + recipe.extraPatience, profile);
         _spawnedClients.RemoveAll(client => client == null);
         _spawnedClients.Add(npc);
         _queue.Add(npc);
@@ -131,6 +134,21 @@ public class ClientSpawner : MonoBehaviour
         // Следующий в очереди подходит к окошку
         if (_queue.Count > 0 && _queue[0] != null)
             _queue[0].GoToWindow();
+    }
+
+    private static CustomerProfile SelectProfile(int day, long sequence)
+    {
+        // Keep the opening Day 1 tickets Normal for predictable onboarding & baseline rules.
+        if (day == 1 && sequence <= 3) return CustomerProfile.Normal;
+        if (day >= 4 && sequence % 5 == 0) return CustomerProfile.StoryRelated;
+        return (sequence % 5) switch
+        {
+            1 => CustomerProfile.Normal,
+            2 => CustomerProfile.Impatient,
+            3 => CustomerProfile.Loyal,
+            4 => CustomerProfile.Demanding,
+            _ => CustomerProfile.StoryRelated
+        };
     }
 
     // ──────────────────────────────────────────────────────────────

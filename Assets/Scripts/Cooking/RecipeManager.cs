@@ -128,18 +128,21 @@ public class RecipeManager : MonoBehaviour
         customer.CommitService();
         plate.FinishServing();
 
-        int payment = sick ? 0 : evaluation.Payment;
+        int tip = customer.CalculateTip(sick, evaluation.Unsafe);
+        int payment = sick ? 0 : evaluation.Payment + tip;
         economy.ReceiveOrderPayment(payment);
         if (payment > 0) AudioManager.Instance?.Play("till");
-        RestaurantReputation.Instance?.ChangeReputation(sick ? -13f : evaluation.Unsafe ? -5f : 4f);
+        float baseRep = sick ? -13f : evaluation.Unsafe ? -5f : 4f;
+        RestaurantReputation.Instance?.ChangeReputation(customer.AdjustReputationDelta(baseRep, sick, evaluation.Unsafe));
         StoryManager.Instance?.RecordService(evaluation.Satisfaction, sick, evaluation.Unsafe);
         if (evaluation.Unsafe) InspectorAI.ReportUnsafeService();
         if (reserve) StoryManager.Instance?.RecordReserveSale();
         customer.ReactToService(sick, evaluation.Unsafe);
         onDishCompleted.Invoke(recipe, evaluation.Unsafe);
         if (currentRecipe == recipe) AssignRecipe(null);
+        string tipNote = tip > 0 ? $" (+${tip} tip)" : "";
         NotificationManager.Instance?.ShowCustom(sick ? "Customer fell ill. No payment."
-            : reserve ? $"Unmarked mince / +${payment}" : evaluation.Unsafe ? $"Complaint / +${payment}" : $"Order served / +${payment}", sick ? Color.red : Color.white);
+            : reserve ? $"Unmarked mince / +${payment}" : evaluation.Unsafe ? $"Complaint / +${payment}" : $"Order served / +${payment}{tipNote}", sick ? Color.red : Color.white);
         return ServeResult.Served;
     }
 }
