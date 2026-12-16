@@ -163,13 +163,12 @@ public class Countertop : MonoBehaviour, IInteractable
         if (storedIngredient != null && itemAnchor != null)
         {
             // Приоритет: собственная модель ингредиента → общий иконка-префаб
-            GameObject prefab = storedIngredient.modelPrefab != null
-                ? storedIngredient.modelPrefab
-                : ingredientIconPrefab;
+            GameObject model = _storedPortion.VisualModel;
+            GameObject prefab = model != null ? model : ingredientIconPrefab;
 
             if (prefab != null)
             {
-                if (storedIngredient.modelUsesWorldUnits && storedIngredient.modelPrefab != null)
+                if (_storedPortion.VisualUsesWorldUnits && model != null)
                 {
                     _currentVisual = FoodPresentation.Spawn(prefab, itemAnchor, itemAnchor.position,
                         FoodPresentation.Upright(transform.forward));

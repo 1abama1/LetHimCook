@@ -90,6 +90,34 @@ public static class CellarArt
         }
     }
 
+    public static void BakeChoppedTomatoVisuals()
+    {
+        foreach (bool unsafeStock in new[] { false, true })
+        {
+            var skin = unsafeStock ? Finish("BruisedTomatoSkin", "627337") : Finish("TomatoSkin", "A62D21");
+            var flesh = unsafeStock ? Finish("BruisedTomatoFlesh", "A5AA63") : Finish("TomatoFlesh", "F07052");
+            var seeds = Finish("TomatoSeeds", "FFDA91");
+            var chopped = new Form();
+            // Five separate wedges, with a dark skin and visible cut faces.
+            for (int i = 0; i < 5; i++)
+            {
+                float angle = i * Mathf.PI * 0.4f;
+                var center = new Vector3(Mathf.Sin(angle) * 0.092f, 0, Mathf.Cos(angle) * 0.092f);
+                float yaw = angle * Mathf.Rad2Deg;
+                chopped.Panel(skin, center + Vector3.up * 0.021f, new(0.08f, 0.042f, 0.070f), yaw);
+                chopped.Panel(flesh, center + Vector3.up * 0.043f, new(0.070f, 0.012f, 0.057f), yaw);
+                var inset = Quaternion.Euler(0, yaw, 0) * new Vector3(0.013f, 0.051f, -0.006f);
+                chopped.Panel(seeds, center + inset, new(0.012f, 0.004f, 0.008f), yaw + 24f);
+                chopped.Panel(seeds, center + new Vector3(-inset.x, inset.y, -inset.z), new(0.009f, 0.004f, 0.008f), yaw - 17f);
+            }
+            string variant = unsafeStock ? "Poisonous" : "Fresh";
+            var ingredient = Resources.Load<IngredientData>("Ingredients/Ing_Tomato_" + variant);
+            ingredient.choppedModelPrefab = SaveFood(chopped, "ChoppedTomato_" + variant);
+            EditorUtility.SetDirty(ingredient);
+        }
+        AssetDatabase.SaveAssets();
+    }
+
     static GameObject SaveFood(Form shape, string id)
     {
         var model = shape.Bake(id, null, Vector3.zero);
@@ -223,6 +251,7 @@ public static class CellarArt
         Dish("Salad", salad);
 
         BakeVodkaModels();
+        BakeChoppedTomatoVisuals();
 
         var pasta = new Form();
         pasta.Ring(dough, Vector3.zero, 0.135f, 0.088f, 0.057f);

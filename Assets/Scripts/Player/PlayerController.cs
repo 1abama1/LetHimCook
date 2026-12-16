@@ -461,11 +461,12 @@ public class PlayerController : MonoBehaviour
         if (_heldIngredient != null && holdAnchor != null)
         {
             // Если у ингредиента есть своя модель — используем её, иначе общий префаб
-            GameObject prefabToSpawn = _heldIngredient.modelPrefab != null ? _heldIngredient.modelPrefab : ingredientVisualPrefab;
+            GameObject model = _heldPortion.VisualModel;
+            GameObject prefabToSpawn = model != null ? model : ingredientVisualPrefab;
 
             if (prefabToSpawn != null)
             {
-                if (_heldIngredient.modelUsesWorldUnits && _heldIngredient.modelPrefab != null)
+                if (_heldPortion.VisualUsesWorldUnits && model != null)
                 {
                     _currentIngredientVisual = FoodPresentation.Spawn(prefabToSpawn, holdAnchor,
                         holdAnchor.position + Vector3.up * 0.025f, FoodPresentation.Upright(transform.forward));

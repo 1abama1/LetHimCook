@@ -963,6 +963,11 @@ public class DemoSceneTests
             var stack = inventory.Cast<object>().First(item => Equals(
                 Field(Field(item, "ingredient"), "requiredProcess").ToString(), "Chop"));
             var definition = Field(stack, "ingredient");
+            var whole = (GameObject)Field(definition, "modelPrefab");
+            var chopped = (GameObject)Field(definition, "choppedModelPrefab");
+            Assert.That(chopped, Is.Not.Null);
+            bool Shows(Component holder, GameObject model) =>
+                holder.GetComponentsInChildren<Transform>().Any(child => child.name == model.name + "(Clone)");
             var collider = board.GetComponent<Collider>();
             var bounds = collider.bounds;
             var workPosition = new Vector3(bounds.center.x, player.transform.position.y, bounds.min.z - 0.7f);
@@ -976,6 +981,8 @@ public class DemoSceneTests
             InputSystem.QueueStateEvent(keyboard, new KeyboardState());
             yield return new WaitForSeconds(0.22f);
             Assert.That(Read(board, "CookProgress"), Is.EqualTo(0f));
+            Assert.That(Shows(board, whole), Is.True);
+            Assert.That(Shows(board, chopped), Is.False);
 
             InputSystem.QueueStateEvent(keyboard, new KeyboardState(Key.Space));
             yield return WaitUntil(() => (float)Read(board, "CookProgress") > 0.09f && InChopState(),
@@ -1016,12 +1023,33 @@ public class DemoSceneTests
             InputSystem.QueueStateEvent(keyboard, new KeyboardState(Key.Space));
             yield return WaitUntil(() => (bool)Read(board, "IsReady"), "Chopping finishes after another deliberate hold");
             Assert.That(animator.GetBool("IsChopping"), Is.False);
+            Assert.That(Shows(board, chopped), Is.True, "The board shows cut pieces when chopping finishes");
+            Assert.That(Shows(board, whole), Is.False);
             InputSystem.QueueStateEvent(keyboard, new KeyboardState());
             yield return null;
             InputSystem.QueueStateEvent(keyboard, new KeyboardState(Key.E));
             yield return WaitUntil(() => Read(player, "HeldIngredient") != null, "E collects the processed ingredient");
             Assert.That(Field(Read(player, "HeldPortion"), "processed").ToString(), Is.EqualTo("Chop"));
             Assert.That(Read(board, "CurrentIngredient"), Is.Null);
+            Assert.That(Shows(player, chopped), Is.True, "Collecting preserves the cut model");
+            Assert.That(Shows(player, whole), Is.False);
+
+            var counter = Object.FindObjectsByType(Game("Countertop"), FindObjectsSortMode.None).OfType<Component>()
+                .First(item => Field(item, "itemAnchor") != null && Field(item, "storedPlate") == null
+                    && Field(item, "storedIngredient") == null);
+            Call(counter, "Interact", player);
+            Assert.That(Shows(counter, chopped), Is.True, "Putting the tomato down preserves the cut model");
+            Call(counter, "Interact", player);
+            Assert.That(Shows(player, chopped), Is.True);
+
+            var portion = Call(player, "TakePortion");
+            var dispenser = Find("PlateDispenser");
+            var anchor = (Transform)Field(counter, "itemAnchor");
+            var plate = Object.Instantiate((Component)Read(dispenser, "PlatePrefab"), anchor.position, anchor.rotation);
+            Assert.That(Call(plate, "TryAddIngredient", portion), Is.True);
+            Assert.That(Shows(plate, chopped), Is.True, "The part-assembled dish shows chopped pieces");
+            Assert.That(Field(portion, "definition"), Is.SameAs(definition), "Processing preserves the stock definition");
+            Call(plate, "Remove");
             Assert.That(Field(definition, "requiredProcess").ToString(), Is.EqualTo("Chop"));
         }
         finally

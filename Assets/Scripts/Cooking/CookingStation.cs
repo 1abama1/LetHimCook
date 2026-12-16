@@ -369,13 +369,12 @@ public class CookingStation : MonoBehaviour, IInteractable
         {
             Transform anchor = itemAnchor != null ? itemAnchor : transform;
             
-            GameObject prefab = CurrentIngredient.modelPrefab != null
-                ? CurrentIngredient.modelPrefab
-                : ingredientIconPrefab;
+            GameObject model = _portion.VisualModel;
+            GameObject prefab = model != null ? model : ingredientIconPrefab;
 
             if (prefab != null)
             {
-                if (CurrentIngredient.modelUsesWorldUnits && CurrentIngredient.modelPrefab != null)
+                if (_portion.VisualUsesWorldUnits && model != null)
                 {
                     _currentVisual = FoodPresentation.Spawn(prefab, anchor, FeedbackPosition,
                         FoodPresentation.Upright(transform.forward));

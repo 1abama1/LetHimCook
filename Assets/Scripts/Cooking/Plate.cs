@@ -81,7 +81,7 @@ public class Plate : MonoBehaviour, IInteractable
         if (_serving || ing == null || portion.ruined || _contents.Count >= maxIngredients) return false;
         _contents.Add(portion);
         commitSource?.Invoke();
-        SpawnIcon(ing);
+        SpawnIcon(portion);
         RefreshDishVisual();
         AudioManager.Instance?.PlayAt("ingredient_add", transform.position);
         onIngredientAdded?.Invoke(ing);
@@ -199,13 +199,15 @@ public class Plate : MonoBehaviour, IInteractable
     }
 
     // ── Иконки ────────────────────────────────────────────
-    void SpawnIcon(IngredientData ing)
+    void SpawnIcon(IngredientPortion portion)
     {
+        var ing = portion.definition;
         // Фолбек: если ingredientSlotRoot не назначен — кладём прямо на тарелку
         Transform root = ingredientSlotRoot != null ? ingredientSlotRoot : transform;
 
         // Приоритет: собственная модель ингредиента → общий иконка-префаб
-        GameObject prefab = ing.modelPrefab != null ? ing.modelPrefab : ingredientIconPrefab;
+        GameObject model = portion.VisualModel;
+        GameObject prefab = model != null ? model : ingredientIconPrefab;
 
         if (prefab == null)
         {
@@ -213,7 +215,7 @@ public class Plate : MonoBehaviour, IInteractable
             return;
         }
 
-        if (ing.modelUsesWorldUnits && ing.modelPrefab != null && _plateMesh != null)
+        if (portion.VisualUsesWorldUnits && model != null && _plateMesh != null)
         {
             var bounds = _plateMesh.sharedMesh.bounds;
             float lateral = _icons.Count == 0 ? 0f : (_icons.Count % 2 == 0 ? -0.12f : 0.12f);

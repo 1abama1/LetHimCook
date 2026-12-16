@@ -31,6 +31,8 @@ public class IngredientData : ScriptableObject
     public GameObject modelPrefab;
     [Tooltip("Model is authored in metres, with a level base at its origin.")]
     public bool modelUsesWorldUnits;
+    [Tooltip("Optional chopped model, authored upright in metres.")]
+    public GameObject choppedModelPrefab;
     public Vector3 countertopOffset;
     public Vector3 countertopRotation; // РџРѕРІРѕСЂРѕС‚ РЅР° СЃС‚РѕР»Рµ
     public Vector3 plateOffset;

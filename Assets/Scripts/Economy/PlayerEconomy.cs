@@ -48,6 +48,11 @@ public struct IngredientPortion
     public bool IsContaminated => contamination >= 25 || source == IngredientSource.Story;
     public bool IsUnsafe => ruined || freshness < 50 || IsContaminated;
 
+    private GameObject ChoppedModel => processed == IngredientData.ProcessType.Chop
+        ? definition?.choppedModelPrefab : null;
+    public GameObject VisualModel => ChoppedModel != null ? ChoppedModel : definition?.modelPrefab;
+    public bool VisualUsesWorldUnits => ChoppedModel != null || definition?.modelUsesWorldUnits == true;
+
     public string QualityLabel => ruined ? "Ruined" : IsContaminated ? "Contaminated" : FreshnessLabel;
 
     public string FreshnessLabel => freshness switch
