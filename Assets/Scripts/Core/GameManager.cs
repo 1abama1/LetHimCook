@@ -67,6 +67,7 @@ public class GameManager : MonoBehaviour
 #endif
         var room = Resources.Load<GameObject>("Campaign/PF_Station_Freezer");
         if (room != null) Freezer = Instantiate(room).GetComponent<ColdRoom>();
+        CutsceneManager.EnsureInstalled(this);
         KitchenWaste.EnsureInstalled(this);
         InspectorAI.Install(this);
         if (playerTransform != null && playerTransform.TryGetComponent(out MurderSystem sandbox))
@@ -111,7 +112,11 @@ public class GameManager : MonoBehaviour
                 State = CampaignState.RestaurantOpen;
                 phaseTimer = CampaignConfig.Active.DayDuration;
                 if (InspectorAI.ShouldVisit(Day, StoryManager.Instance?.SicknessCount ?? 0, Random.value))
+                {
                     InspectorAI.BeginVisits(Day);
+                    if (CutsceneManager.Instance != null)
+                        yield return CutsceneManager.Instance.Play("inspector_arrival");
+                }
                 onDayBegin.Invoke();
                 break;
             case CampaignState.RestaurantOpen:
@@ -129,7 +134,8 @@ public class GameManager : MonoBehaviour
                     if (StoryManager.Instance != null)
                         yield return StoryManager.Instance.ShowDebtSettlement();
                     State = CampaignState.Ending;
-                    StoryManager.Instance?.ShowEnding();
+                    if (StoryManager.Instance != null)
+                        yield return StoryManager.Instance.ShowEndingRoutine();
                     FinishTransition();
                     yield break;
                 }

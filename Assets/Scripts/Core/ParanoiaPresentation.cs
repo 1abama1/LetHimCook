@@ -16,6 +16,7 @@ public class ParanoiaPresentation : MonoBehaviour
     private ChromaticAberration _fringe;
     public static bool CanManifest(float paranoia, float intensity) => paranoia > 60f && intensity > 0.25f;
     private float _strength;
+    private Coroutine _apparitionRoutine;
 
     void Start()
     {
@@ -66,6 +67,12 @@ public class ParanoiaPresentation : MonoBehaviour
         if (Time.time >= _next && CanManifest(story.Paranoia, visual) && _apparition.sprite != null && GameManager.Instance?.IsWorldAvailable == true)
         {
             _next = Time.time + (story.CurrentDay >= 6 ? 28 : 50);
+            if (CutsceneManager.Instance != null && !CutsceneManager.Instance.HasPlayed("lorenzo_manifestation")
+                && !CutsceneManager.Instance.IsPlaying)
+            {
+                StartCoroutine(CutsceneManager.Instance.Play("lorenzo_manifestation"));
+                return;
+            }
             var corner = new Vector2(_appearances % 2 == 0 ? 0.77f : 0.23f, 0.48f);
             _apparition.rectTransform.anchorMin = _apparition.rectTransform.anchorMax = corner;
             string line = GameManager.Instance.Freezer != null && GameManager.Instance.Freezer.Inside
@@ -77,7 +84,8 @@ public class ParanoiaPresentation : MonoBehaviour
                     _ => "Lorenzo    Leave a place for me."
                 };
             NotificationManager.Instance?.ShowCustom(line, new Color(0.93f,0.77f,0.65f));
-            StartCoroutine(ShowApparition(visual));
+            if (_apparitionRoutine != null) StopCoroutine(_apparitionRoutine);
+            _apparitionRoutine = StartCoroutine(ShowApparition(visual));
         }
     }
 

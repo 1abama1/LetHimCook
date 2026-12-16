@@ -309,6 +309,21 @@ public class StoryManager : MonoBehaviour
         }
         if (day > 1 && PlayerEconomy.Instance.Money < (day - 1) * totalDebt / totalDays) AddParanoia(2);
         if (day > 1) SoilKitchen(-8);
+
+        if (CutsceneManager.Instance != null)
+        {
+            string cutsceneId = day switch
+            {
+                1 => "opening_ultimatum",
+                2 => "day2_pressure",
+                4 => "night3_vincenzo",
+                6 => "family_visit",
+                _ => null
+            };
+            if (!string.IsNullOrEmpty(cutsceneId))
+                yield return CutsceneManager.Instance.Play(cutsceneId);
+        }
+
         string tutorial = day == 1
             ? "\n\nWASD move / Shift sprint / Ctrl crouch / E interact\nF hide / G light / Tab inventory / R recipes / B market / Esc pause"
             : "";
@@ -322,6 +337,9 @@ public class StoryManager : MonoBehaviour
         var story = CampaignConfig.Active.Narrative?.FindEvent(day);
         if (story == null || string.IsNullOrWhiteSpace(story.morningEventId)
             || HasFlag(story.morningEventId) || !HasFlag(story.eventId)) yield break;
+
+        if (day == 4 && CutsceneManager.Instance != null)
+            yield return CutsceneManager.Instance.Play("day4_coldroom");
 
         yield return ShowNotice(story.morningTitle, story.morningBody);
         _flags.Add(story.morningEventId);
@@ -341,6 +359,8 @@ public class StoryManager : MonoBehaviour
 
     public IEnumerator ShowDebtSettlement()
     {
+        if (CutsceneManager.Instance != null)
+            yield return CutsceneManager.Instance.Play("day7_settlement");
         int cash = PlayerEconomy.Instance?.Money ?? 0;
         _pay = false;
         bool canPay = cash >= totalDebt;
@@ -351,11 +371,15 @@ public class StoryManager : MonoBehaviour
         if (_pay) PlayerEconomy.Instance?.SettleDebt();
     }
 
-    public void ShowEnding()
+    public void ShowEnding() => StartCoroutine(ShowEndingRoutine());
+
+    public IEnumerator ShowEndingRoutine()
     {
         var economy = PlayerEconomy.Instance;
         GetTotals(0, out int revenue, out int expenses);
         bool paid = economy?.DebtSettled == true;
+        if (CutsceneManager.Instance != null)
+            yield return CutsceneManager.Instance.Play(paid ? "ending_paid" : "ending_unpaid");
         float reputation = RestaurantReputation.Instance != null ? RestaurantReputation.Instance.reputation : 0f;
         string satisfaction = CustomersServed == 0 ? "—" : $"{SatisfactionTotal / (float)CustomersServed:F0}%";
         string stats = $"Debt {(paid ? "paid" : "unpaid")}    Cash ${economy?.Money ?? 0:N0}\n" +

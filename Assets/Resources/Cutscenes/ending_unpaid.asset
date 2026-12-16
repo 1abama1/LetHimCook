@@ -1,0 +1,44 @@
+%YAML 1.1
+%TAG !u! tag:unity3d.com,2011:
+--- !u!114 &11400000
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 0}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: 936ed334e92fc2244b0172b2a80890f4, type: 3}
+  m_Name: ending_unpaid
+  m_EditorClassIdentifier: Assembly-CSharp::CutsceneDefinition
+  cutsceneId: ending_unpaid
+  title: EMPTY KITCHEN
+  onceOnly: 1
+  skippable: 1
+  fadeTransition: 1
+  duration: 3.6
+  anchorName: CutsceneAnchor_Kitchen
+  cameraStartOffset: {x: -2.5, y: 2.2, z: -2.5}
+  cameraEndOffset: {x: -3.3, y: 2.6, z: -3.3}
+  cameraLookOffset: {x: 0, y: 0.9, z: 0}
+  fieldOfView: 45
+  timelineAsset: {fileID: 11400000, guid: ccb416975ccd3bb4d93b47f202a3e2c8, type: 2}
+  audioCue: freezer
+  secondaryAudioCue: 
+  secondaryAudioDelay: 0
+  actorCues:
+  - role: 0
+    localPosition: {x: 0, y: 0, z: 0}
+    localEulerAngles: {x: 0, y: 45, z: 0}
+    animatorStateOrTrigger: 
+    hideDuringPlayback: 0
+  dialogueBeats:
+  - startTime: 0.2
+    endTime: 1.8
+    speaker: "Se\xF1or P."
+    line: You came up short, Angelo. We already visited your apartment.
+  - startTime: 1.85
+    endTime: 3.5
+    speaker: Spaccanapoli
+    line: The stove goes cold. When he reaches home, the stairwell is quiet.

@@ -1,0 +1,40 @@
+%YAML 1.1
+%TAG !u! tag:unity3d.com,2011:
+--- !u!114 &11400000
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 0}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: 936ed334e92fc2244b0172b2a80890f4, type: 3}
+  m_Name: day2_pressure
+  m_EditorClassIdentifier: Assembly-CSharp::CutsceneDefinition
+  cutsceneId: day2_pressure
+  title: "DAY 2 \xB7 TALLYING THE DRAWER"
+  onceOnly: 1
+  skippable: 1
+  fadeTransition: 1
+  duration: 2.6
+  anchorName: CutsceneAnchor_Kitchen
+  cameraStartOffset: {x: -2.2, y: 2, z: -2.5}
+  cameraEndOffset: {x: -1.5, y: 1.8, z: -1.9}
+  cameraLookOffset: {x: 0, y: 1, z: 0}
+  fieldOfView: 45
+  timelineAsset: {fileID: 11400000, guid: 11e839a595ed774489343ff8284ab44d, type: 2}
+  audioCue: till
+  secondaryAudioCue: 
+  secondaryAudioDelay: 0
+  actorCues:
+  - role: 0
+    localPosition: {x: 0, y: 0, z: 0}
+    localEulerAngles: {x: 0, y: 20, z: 0}
+    animatorStateOrTrigger: 
+    hideDuringPlayback: 0
+  dialogueBeats:
+  - startTime: 0.2
+    endTime: 2.4
+    speaker: Angelo
+    line: Flour, oil, tomatoes... the honest ledger barely covers the lights.

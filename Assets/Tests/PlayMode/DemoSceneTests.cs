@@ -1528,6 +1528,44 @@ public class DemoSceneTests
         Assert.That((float)Field(Find("RestaurantReputation"), "reputation"), Is.EqualTo(repBefore + 2f));
     }
 
+    [UnityTest]
+    public IEnumerator AllTenCinematicsPlayOnceSkipSafelyAndRestoreControl()
+    {
+        yield return EnterCampaign();
+        var cutscenes = Find("CutsceneManager");
+        Assert.That(cutscenes, Is.Not.Null);
+        string[] expectedIds =
+        {
+            "opening_ultimatum", "day2_pressure", "night3_vincenzo", "day4_coldroom",
+            "inspector_arrival", "family_visit", "lorenzo_manifestation",
+            "day7_settlement", "ending_paid", "ending_unpaid"
+        };
+        foreach (string id in expectedIds)
+            Assert.That((bool)Call(cutscenes, "HasDefinition", id), Is.True, id);
+
+        // opening_ultimatum already played once in EnterCampaign; calling again must be a no-op.
+        Assert.That((bool)Call(cutscenes, "HasPlayed", "opening_ultimatum"), Is.True);
+        bool completed = false;
+        yield return (IEnumerator)Call(cutscenes, "Play", "opening_ultimatum", (Action)(() => completed = true));
+        Assert.That(completed, Is.True);
+        Assert.That(Time.timeScale, Is.EqualTo(1f));
+
+        // Play day2_pressure and skip mid-playback safely; verify camera & ModalPause restore cleanly.
+        var player = Find("PlayerController");
+        var topDown = Camera.main.GetComponent<MonoBehaviour>();
+        bool skipDone = false;
+        var routine = (IEnumerator)Call(cutscenes, "Play", "day2_pressure", (Action)(() => skipDone = true));
+        ((MonoBehaviour)cutscenes).StartCoroutine(routine);
+        yield return WaitUntil(() => (bool)Read(cutscenes, "IsPlaying"), "Cutscene playing");
+        Assert.That(Time.timeScale, Is.Zero, "Cutscene owns ModalPause during playback");
+        Assert.That(Object.FindObjectsByType<AudioListener>(FindObjectsSortMode.None).Count(l => l.isActiveAndEnabled), Is.EqualTo(1));
+        Call(cutscenes, "Skip");
+        yield return WaitUntil(() => skipDone && !(bool)Read(cutscenes, "IsPlaying"), "Cutscene skipped cleanly");
+        Assert.That(Time.timeScale, Is.EqualTo(1f), "ModalPause released after skip");
+        Assert.That(topDown == null || topDown.enabled, Is.True, "Main camera controller restored");
+        Assert.That((bool)Read(player, "GameplayInputAvailable"), Is.True, "Player control restored");
+    }
+
     static void Restock() => Restock(3);
 
     static void Restock(int desired)
