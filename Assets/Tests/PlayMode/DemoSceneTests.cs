@@ -950,6 +950,9 @@ public class DemoSceneTests
             yield return EnterCampaign();
             yield return ReachService();
             var player = (Component)Find("PlayerController");
+            var animator = player.GetComponent<Animator>();
+            var hand = player.GetComponentsInChildren<Transform>().First(bone => bone.name == "hand.r");
+            bool InChopState() => animator.GetCurrentAnimatorStateInfo(0).IsName("Chop");
             var input = player.GetComponent<PlayerInput>();
             input.neverAutoSwitchControlSchemes = true;
             input.SwitchCurrentControlScheme("Keyboard&Mouse", keyboard, mouse);
@@ -975,12 +978,20 @@ public class DemoSceneTests
             Assert.That(Read(board, "CookProgress"), Is.EqualTo(0f));
 
             InputSystem.QueueStateEvent(keyboard, new KeyboardState(Key.Space));
-            yield return WaitUntil(() => (float)Read(board, "CookProgress") > 0.09f, "Hold Space starts chopping");
+            yield return WaitUntil(() => (float)Read(board, "CookProgress") > 0.09f && InChopState(),
+                "Hold Space starts both chopping and the player's animation");
+            var initialHand = player.transform.InverseTransformPoint(hand.position);
+            yield return WaitUntil(() => Vector3.Distance(initialHand, player.transform.InverseTransformPoint(hand.position)) > 0.01f,
+                "The right hand moves while the board processes the ingredient");
+            yield return WaitUntil(() => InChopState() && animator.GetCurrentAnimatorStateInfo(0).normalizedTime > 1.05f,
+                "A continuous hold repeats the cooking clip");
             InputSystem.QueueStateEvent(keyboard, new KeyboardState());
             yield return WaitUntil(() => Read(board, "State").ToString() == "Paused", "Releasing Space pauses");
             var released = Read(board, "CookProgress");
             yield return new WaitForSeconds(0.18f);
             Assert.That(Read(board, "CookProgress"), Is.EqualTo(released));
+            Assert.That(animator.GetBool("IsChopping"), Is.False);
+            Assert.That(InChopState(), Is.False);
 
             InputSystem.QueueStateEvent(keyboard, new KeyboardState(Key.Space));
             yield return WaitUntil(() => (float)Read(board, "CookProgress") > (float)released + 0.04f, "Repressing resumes");
@@ -989,6 +1000,7 @@ public class DemoSceneTests
             float left = (float)Read(board, "CookProgress");
             yield return new WaitForSeconds(0.18f);
             Assert.That(Read(board, "CookProgress"), Is.EqualTo(left));
+            Assert.That(animator.GetBool("IsChopping"), Is.False);
             Teleport(player, workPosition, Quaternion.identity, false);
             yield return WaitUntil(() => (float)Read(board, "CookProgress") > left + 0.06f, "Returning resumes the saved progress");
 
@@ -997,11 +1009,13 @@ public class DemoSceneTests
             float paused = (float)Read(board, "CookProgress");
             yield return new WaitForSecondsRealtime(0.18f);
             Assert.That(Read(board, "CookProgress"), Is.EqualTo(paused));
+            Assert.That(animator.GetBool("IsChopping"), Is.False);
             Click(ButtonNamed("Resume"));
             InputSystem.QueueStateEvent(keyboard, new KeyboardState());
             yield return null;
             InputSystem.QueueStateEvent(keyboard, new KeyboardState(Key.Space));
             yield return WaitUntil(() => (bool)Read(board, "IsReady"), "Chopping finishes after another deliberate hold");
+            Assert.That(animator.GetBool("IsChopping"), Is.False);
             InputSystem.QueueStateEvent(keyboard, new KeyboardState());
             yield return null;
             InputSystem.QueueStateEvent(keyboard, new KeyboardState(Key.E));

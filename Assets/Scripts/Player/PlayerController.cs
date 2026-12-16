@@ -23,6 +23,7 @@ public class PlayerController : MonoBehaviour
 
     private Rigidbody  _rb;
     private Animator   _animator;
+    private bool _hasChoppingParameter;
     private Vector3    _moveInput;
     private bool       _isSprinting;
     private bool       _isSneaking;
@@ -36,6 +37,7 @@ public class PlayerController : MonoBehaviour
     private static readonly int SpeedHash    = Animator.StringToHash("Speed");
     private static readonly int SneakingHash = Animator.StringToHash("IsSneaking");
     private static readonly int HidingHash   = Animator.StringToHash("IsHiding");
+    private static readonly int ChoppingHash = Animator.StringToHash("IsChopping");
     private static readonly int CarryingHash = Animator.StringToHash("IsCarrying");
 
 
@@ -80,6 +82,13 @@ public class PlayerController : MonoBehaviour
     {
         _rb = GetComponent<Rigidbody>();
         _animator = GetComponent<Animator>();
+        if (_animator != null)
+            foreach (var parameter in _animator.parameters)
+                if (parameter.nameHash == ChoppingHash && parameter.type == AnimatorControllerParameterType.Bool)
+                {
+                    _hasChoppingParameter = true;
+                    break;
+                }
         _rb.constraints = RigidbodyConstraints.FreezeRotation;
         _rb.interpolation = RigidbodyInterpolation.Interpolate;
         _rb.collisionDetectionMode = CollisionDetectionMode.ContinuousDynamic;
@@ -208,6 +217,14 @@ public class PlayerController : MonoBehaviour
         _animator.SetBool(SneakingHash, _isSneaking);
         _animator.SetBool(HidingHash, _isHiding);
         _animator.SetBool(CarryingHash, HeldIngredient != null || HeldPlate != null);
+        UpdateChoppingPose();
+    }
+
+    private void UpdateChoppingPose()
+    {
+        if (_hasChoppingParameter)
+            _animator.SetBool(ChoppingHash, GameplayInputAvailable
+                && _processingTarget != null && _processingTarget.IsProcessingManually(this));
     }
 
     void LateUpdate()
@@ -221,6 +238,7 @@ public class PlayerController : MonoBehaviour
         SetProcessingTarget(processHeld && !_waitForProcessRelease ? processing as CookingStation : null);
         _processingTarget?.StartManualProcessing(this);
         _processingTarget?.AdvanceManualProcessing(this, Time.deltaTime);
+        UpdateChoppingPose();
 
         string primaryPrompt = primary?.Prompt(this) ?? "";
         if (UsesGamepad && primaryPrompt.StartsWith("E  "))

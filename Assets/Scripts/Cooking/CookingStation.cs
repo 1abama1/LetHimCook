@@ -154,6 +154,9 @@ public class CookingStation : MonoBehaviour, IInteractable
         onIngredientPlaced?.Invoke(portion.definition);
     }
 
+    internal bool IsProcessingManually(PlayerController player) =>
+        State == StationState.Processing && ReferenceEquals(_processor, player);
+
     internal void StartManualProcessing(PlayerController player)
     {
         if (!CanProcessManually(player) || _processor != null) return;
@@ -178,8 +181,9 @@ public class CookingStation : MonoBehaviour, IInteractable
         if (choppingKnife != null)
         {
             float lift = Mathf.Clamp01(_nextChop / 0.30f);
-            float parentScale = Mathf.Max(0.001f, Mathf.Abs(choppingKnife.parent.lossyScale.y));
-            choppingKnife.localPosition = _knifeRestPosition + Vector3.up * (0.15f * lift / parentScale);
+            Vector3 liftInWorld = Vector3.up * (0.15f * lift);
+            choppingKnife.localPosition = _knifeRestPosition
+                + choppingKnife.parent.InverseTransformVector(liftInWorld);
         }
         if (_nextChop > 0f) return;
         _nextChop += 0.30f;
