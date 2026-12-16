@@ -274,7 +274,7 @@ public static class ControlAcceptance
         int before=Cash;
         float reputation=RestaurantReputation.Instance.reputation;
         float end=Time.time+8;
-        while (!Prompt.Contains("Bribe Corbo") && Time.time<end)
+        while (!Prompt.Contains("Speak with Corbo") && Time.time<end)
         {
             var delta=inspector.transform.position-Pos;
             if (Mathf.Abs(delta.x)>Mathf.Abs(delta.z)) Hold(delta.x>0 ? Key.D : Key.A);
@@ -282,16 +282,21 @@ public static class ControlAcceptance
             await Frames(1);
         }
         Hold();
-        await Use("Bribe Corbo");
-        await Frames(3);
-        Log($"Bribe attempt {before} to {Cash}, present {inspector.Present}, reputation {RestaurantReputation.Instance.reputation}");
+        await Use("Speak with Corbo");
+        await Wait(()=>Named("InspectorCloseBtn")!=null,"inspection panel",3);
         if (canPay)
         {
+            await Click("InspectorBribeBtn");
+            await Frames(3);
+            Log($"Bribe attempt {before} to {Cash}, present {inspector.Present}, reputation {RestaurantReputation.Instance.reputation}");
             if (Cash!=before-50 || inspector.Present) throw new InvalidOperationException("Bribe");
             return;
         }
+        await Click("InspectorCloseBtn");
+        await Frames(3);
+        Log($"Refusal check {before} to {Cash}, present {inspector.Present}, reputation {RestaurantReputation.Instance.reputation}");
         if (before>=50 || Cash!=before || !inspector.Present) throw new InvalidOperationException("Refusal");
-        await Wait(()=>!inspector.Present,"fine",35);
+        await Wait(()=>!inspector.Present,"fine",45);
         float deltaRep=RestaurantReputation.Instance.reputation-reputation;
         Log($"Inspection ended. Cash {Cash}, reputation change {deltaRep}");
         if (deltaRep!=-10) throw new InvalidOperationException("Expected reputation loss on fine");

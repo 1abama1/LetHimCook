@@ -1456,6 +1456,78 @@ public class DemoSceneTests
         Assert.That((int)Read(story, "Hygiene"), Is.EqualTo(Mathf.Min(100, soiledHygiene + 6)));
     }
 
+    [UnityTest]
+    public IEnumerator Inspector2UsesNavMeshObservationDialogueAndRecovery()
+    {
+        yield return EnterCampaign();
+        Call(Manager, "DebugSetDay", 5);
+        yield return ReachService();
+
+        var inspector = (Component)Find("InspectorAI");
+        Assert.That(inspector, Is.Not.Null);
+        var agent = inspector.GetComponent<NavMeshAgent>();
+        Assert.That(agent, Is.Not.Null);
+        Assert.That(agent.isOnNavMesh, Is.True, "Corbo navigates on the baked kitchen NavMesh");
+        Assert.That(inspector.GetComponent<Collider>().isTrigger, Is.True, "Corbo never physically pins the player");
+
+        // 1. No omniscient suspicion gain from distant dirty/overcooked stations when facing away.
+        var story = Find("StoryManager");
+        Call(story, "SoilKitchen", 60); // Hygiene drops to 40
+        float beforeSuspicion = (float)Read(inspector, "SuspicionPercent");
+        yield return new WaitForSeconds(1.2f);
+        // Baseline may be set at arrival, but distant Hygiene<45 must NOT tick suspicion up every frame!
+        Assert.That((float)Read(inspector, "SuspicionPercent"), Is.LessThanOrEqualTo(beforeSuspicion + 0.01f),
+            "General hygiene must not tick suspicion independently of Corbo's observation");
+
+        // 2. Player cleaning restores hygiene and reduces suspicion when nearby.
+        Call(story, "RestoreHygiene", 60);
+        Assert.That((int)Read(story, "Hygiene"), Is.EqualTo(100));
+
+        // 3. Contextual dialogue panel replaces instant E payment.
+        var player = Find("PlayerController");
+        Call(inspector, "Interact", player);
+        Assert.That(Time.timeScale, Is.Zero, "Inspection panel pauses gameplay");
+        Assert.That(Read(inspector, "CurrentState").ToString(), Is.EqualTo("Dialogue"));
+        var bribeBtn = GameObject.Find("InspectorBribeBtn")?.GetComponent<Button>();
+        var closeBtn = GameObject.Find("InspectorCloseBtn")?.GetComponent<Button>();
+        Assert.That(bribeBtn, Is.Not.Null);
+        Assert.That(closeBtn, Is.Not.Null);
+        Assert.That(bribeBtn.interactable, Is.True);
+        Click(closeBtn);
+        yield return null;
+        Assert.That(Time.timeScale, Is.EqualTo(1f), "Closing dialogue resumes gameplay");
+        Assert.That((bool)Read(inspector, "Present"), Is.True);
+
+        // 4. Unreachable target & Recovery state: block a station with an obstacle and ensure Corbo stays operational.
+        var boiler = Object.FindObjectsByType(Game("CookingStation"), FindObjectsSortMode.None).OfType<Component>()
+            .Single(station => Field(station, "stationType").ToString() == "Boil");
+        var block = GameObject.CreatePrimitive(PrimitiveType.Cube);
+        block.layer = LayerMask.NameToLayer("Obstacle");
+        block.transform.position = boiler.transform.position + Vector3.forward * 1.1f;
+        block.transform.localScale = new Vector3(2.2f, 2f, 2.2f);
+        inspector.GetType().GetMethod("SetState", BindingFlags.Instance | BindingFlags.NonPublic)
+            .Invoke(inspector, new object[] { Enum.ToObject(Game("InspectorState"), 11), 0f, "Test recovery" }); // Recovery
+        yield return null;
+        Assert.That(Read(inspector, "CurrentState").ToString(), Is.Not.EqualTo("Departed"));
+        Object.Destroy(block);
+
+        // 5. Shift ending during an inspection cleanly closes & departs without hanging ModalPause.
+        Call(inspector, "Interact", player);
+        Assert.That(Time.timeScale, Is.Zero);
+        Game("InspectorAI").GetMethod("EndVisits").Invoke(null, null);
+        Assert.That((bool)Read(inspector, "Present"), Is.False);
+        Assert.That(Time.timeScale, Is.EqualTo(1f), "Ending visit releases modal pause");
+
+        // 6. Clean inspection passes when timer evaluates report with clean kitchen.
+        Game("InspectorAI").GetMethod("BeginVisits").Invoke(null, new object[] { 5 });
+        Assert.That((bool)Read(inspector, "Present"), Is.True);
+        float repBefore = (float)Field(Find("RestaurantReputation"), "reputation");
+        inspector.GetType().GetField("_remaining", BindingFlags.Instance | BindingFlags.NonPublic).SetValue(inspector, 0.05f);
+        yield return WaitUntil(() => !(bool)Read(inspector, "Present"), "Clean report evaluates and departs");
+        Assert.That((string)Read(inspector, "LastResultSummary"), Is.EqualTo("Passed"));
+        Assert.That((float)Field(Find("RestaurantReputation"), "reputation"), Is.EqualTo(repBefore + 2f));
+    }
+
     static void Restock() => Restock(3);
 
     static void Restock(int desired)

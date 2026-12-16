@@ -4162,6 +4162,70 @@ PrefabInstance:
       insertIndex: -1
       addedObject: {fileID: 479120689}
   m_SourcePrefab: {fileID: 100100000, guid: 9b1c44ba6a3610041a390000bdb16d05, type: 3}
+--- !u!1 &442996170
+GameObject:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  serializedVersion: 6
+  m_Component:
+  - component: {fileID: 442996172}
+  - component: {fileID: 442996171}
+  m_Layer: 0
+  m_Name: Kitchen Navigation
+  m_TagString: Untagged
+  m_Icon: {fileID: 0}
+  m_NavMeshLayer: 0
+  m_StaticEditorFlags: 0
+  m_IsActive: 1
+--- !u!114 &442996171
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 442996170}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: 7a5ac11cc976e418e8d13136b07e1f52, type: 3}
+  m_Name: 
+  m_EditorClassIdentifier: Unity.AI.Navigation::Unity.AI.Navigation.NavMeshSurface
+  m_SerializedVersion: 0
+  m_AgentTypeID: 0
+  m_CollectObjects: 1
+  m_Size: {x: 16, y: 4.5, z: 11.5}
+  m_Center: {x: 46.8, y: 1, z: -47.9}
+  m_LayerMask:
+    serializedVersion: 2
+    m_Bits: 4294966779
+  m_UseGeometry: 1
+  m_DefaultArea: 0
+  m_GenerateLinks: 0
+  m_IgnoreNavMeshAgent: 1
+  m_IgnoreNavMeshObstacle: 1
+  m_OverrideTileSize: 0
+  m_TileSize: 256
+  m_OverrideVoxelSize: 0
+  m_VoxelSize: 0.16666667
+  m_MinRegionArea: 2
+  m_NavMeshData: {fileID: 23800000, guid: 6cd1712cf7619274885303c27191df26, type: 2}
+  m_BuildHeightMesh: 0
+--- !u!4 &442996172
+Transform:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 442996170}
+  serializedVersion: 2
+  m_LocalRotation: {x: 0, y: 0, z: 0, w: 1}
+  m_LocalPosition: {x: 0, y: 0, z: 0}
+  m_LocalScale: {x: 1, y: 1, z: 1}
+  m_ConstrainProportionsScale: 0
+  m_Children: []
+  m_Father: {fileID: 0}
+  m_LocalEulerAnglesHint: {x: 0, y: 0, z: 0}
 --- !u!1 &445401850 stripped
 GameObject:
   m_CorrespondingSourceObject: {fileID: 4191433779424299512, guid: 34126ad774445e044bf3b11403eb8f6c, type: 3}
@@ -19734,3 +19798,4 @@ SceneRoots:
   - {fileID: 1804042880}
   - {fileID: 1159274811}
   - {fileID: 82319223}
+  - {fileID: 442996172}
