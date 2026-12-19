@@ -44,13 +44,21 @@ public class AutoPauseMenu : MonoBehaviour
         rect.anchorMin = Vector2.zero;
         rect.anchorMax = Vector2.one;
         rect.offsetMin = rect.offsetMax = Vector2.zero;
-        _main.GetComponent<Image>().color = new Color(0.04f, 0.06f, 0.045f, 0.95f);
+        var shade = TrattoriaUI.Ink;
+        shade.a = .62f;
+        _main.GetComponent<Image>().color = shade;
 
-        _resume = AddButton("Resume", 175, Toggle);
-        AddButton("Settings", 95, OpenSettings);
-        AddButton("Restart campaign", 15, () => Load(SceneManager.GetActiveScene().name));
-        AddButton("Main menu", -65, () => Load("MainMenu"));
-        AddButton("Quit", -145, Application.Quit);
+        var panel = Block(_main.transform, "Pause ledger", new Vector2(498f, 490f), 0f, TrattoriaUI.Panel);
+        var title = Label(panel, "Title", "PAUSED", 42f);
+        title.rectTransform.sizeDelta = new Vector2(404f, 56f);
+        title.rectTransform.anchoredPosition = new Vector2(0f, 188f);
+        Block(panel, "Header rule", new Vector2(404f, 2f), 145f, TrattoriaUI.Rule);
+        _resume = AddButton(panel, "Resume", 105f, Toggle, MenuButtonFx.Variant.Primary);
+        AddButton(panel, "Settings", 43f, OpenSettings);
+        Block(panel, "Session rule", new Vector2(404f, 2f), 2f, TrattoriaUI.Rule);
+        AddButton(panel, "Restart campaign", -39f, () => Load(SceneManager.GetActiveScene().name));
+        AddButton(panel, "Main menu", -101f, () => Load("MainMenu"));
+        AddButton(panel, "Quit", -163f, Application.Quit);
         _settings = MainMenuSettingsPanel.Create(_root.transform, StoryManager.Instance?.globalFont).Group;
         _settings.GetComponent<MainMenuSettingsPanel>().BackButton.onClick.AddListener(CloseSettings);
         _root.SetActive(false);
@@ -100,28 +108,41 @@ public class AutoPauseMenu : MonoBehaviour
         SceneManager.LoadScene(scene);
     }
 
-    Button AddButton(string caption, float y, UnityEngine.Events.UnityAction action)
+    private static RectTransform Block(Transform parent, string name, Vector2 size, float y, Color color)
     {
-        var go = new GameObject(caption, typeof(RectTransform), typeof(Image), typeof(Button));
-        go.transform.SetParent(_main.transform, false);
-        var rect = (RectTransform)go.transform;
-        rect.sizeDelta = new Vector2(390f, 60f);
+        var image = new GameObject(name, typeof(RectTransform), typeof(Image)).GetComponent<Image>();
+        image.color = color;
+        image.raycastTarget = false;
+        var rect = image.rectTransform;
+        rect.SetParent(parent, false);
+        rect.sizeDelta = size;
         rect.anchoredPosition = new Vector2(0f, y);
-        go.GetComponent<Image>().color = new Color(0.16f, 0.26f, 0.15f);
-        var button = go.GetComponent<Button>();
-        button.onClick.AddListener(action);
+        return rect;
+    }
 
-        var label = new GameObject("Label", typeof(RectTransform));
-        label.transform.SetParent(go.transform, false);
-        var text = label.AddComponent<TextMeshProUGUI>();
+    private static TMP_Text Label(Transform parent, string name, string caption, float size)
+    {
+        var text = new GameObject(name, typeof(RectTransform)).AddComponent<TextMeshProUGUI>();
+        text.transform.SetParent(parent, false);
         StoryManager.ApplyFont(text);
+        if (TrattoriaUI.Font != null) text.font = TrattoriaUI.Font;
         text.text = caption;
-        text.fontSize = 25f;
-        text.alignment = TextAlignmentOptions.Center;
-        text.rectTransform.anchorMin = Vector2.zero;
-        text.rectTransform.anchorMax = Vector2.one;
-        text.rectTransform.offsetMin = text.rectTransform.offsetMax = Vector2.zero;
+        text.fontSize = size;
+        text.color = TrattoriaUI.Cream;
+        text.alignment = TextAlignmentOptions.MidlineLeft;
         text.raycastTarget = false;
+        return text;
+    }
+
+    private static Button AddButton(Transform parent, string caption, float y,
+        UnityEngine.Events.UnityAction action, MenuButtonFx.Variant style = MenuButtonFx.Variant.Standard)
+    {
+        var rect = Block(parent, caption, new Vector2(404f, 52f), y, TrattoriaUI.Panel);
+        var button = rect.gameObject.AddComponent<Button>();
+        button.targetGraphic = rect.GetComponent<Image>();
+        button.onClick.AddListener(action);
+        Label(rect, "Label", caption, 26f);
+        MenuButtonFx.Apply(button, style);
         return button;
     }
 }

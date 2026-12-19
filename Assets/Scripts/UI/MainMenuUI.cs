@@ -95,7 +95,7 @@ public class MainMenuUI : MonoBehaviour
         {
             if (image.texture != video.targetTexture || image.texture == null) continue;
             image.texture = null;
-            image.color = new Color(0.08f, 0.1f, 0.08f);
+            image.color = TrattoriaUI.Ink;
         }
         video.Stop();
     }
@@ -138,23 +138,44 @@ public class MainMenuUI : MonoBehaviour
 
     private void SetupButtonVisuals()
     {
-        StyleButton(playButton, MenuButtonFx.Variant.Primary);
-        StyleButton(creditsButton, MenuButtonFx.Variant.Standard);
-        StyleButton(settingsButton, MenuButtonFx.Variant.Standard);
-        StyleButton(quitButton, MenuButtonFx.Variant.Danger);
-        StyleButton(creditsBackButton, MenuButtonFx.Variant.Standard);
-        StyleButton(settingsBackButton, MenuButtonFx.Variant.Standard);
+        MenuButtonFx.Apply(playButton, MenuButtonFx.Variant.Primary);
+        MenuButtonFx.Apply(creditsButton, MenuButtonFx.Variant.Standard);
+        MenuButtonFx.Apply(settingsButton, MenuButtonFx.Variant.Standard);
+        MenuButtonFx.Apply(quitButton, MenuButtonFx.Variant.Standard);
+        MenuButtonFx.Apply(creditsBackButton, MenuButtonFx.Variant.Standard);
+
+        PlaceCommand(playButton, -5f);
+        PlaceCommand(settingsButton, -99f);
+        PlaceCommand(quitButton, -193f);
+
+        var title = transform.Find("Title")?.GetComponent<TMP_Text>();
+        if (title != null)
+        {
+            if (TrattoriaUI.Font != null) title.font = TrattoriaUI.Font;
+            title.color = TrattoriaUI.Cream;
+            title.rectTransform.SetParent(mainPanel.transform, false);
+            title.rectTransform.anchorMin = title.rectTransform.anchorMax = new Vector2(0f, .5f);
+            title.rectTransform.pivot = new Vector2(0f, 0f);
+            title.rectTransform.anchoredPosition = new Vector2(144f, 100f);
+            title.rectTransform.sizeDelta = new Vector2(640f, 280f);
+            title.alignment = TextAlignmentOptions.BottomLeft;
+            title.raycastTarget = false;
+            title.fontSize = 86f;
+            title.lineSpacing = -12f;
+            title.text = "LET HIM\n<size=138>COOK<color=#F6B859>!</color></size>";
+        }
     }
 
-    private static void StyleButton(Button button, MenuButtonFx.Variant variant)
+    private static void PlaceCommand(Button button, float y)
     {
         if (button == null) return;
-
-        MenuButtonFx fx = button.GetComponent<MenuButtonFx>();
-        if (fx == null)
-            fx = button.gameObject.AddComponent<MenuButtonFx>();
-
-        fx.Configure(button, variant);
+        var rect = (RectTransform)button.transform;
+        rect.anchorMin = rect.anchorMax = rect.pivot = new Vector2(0f, .5f);
+        rect.localScale = Vector3.one;
+        rect.anchoredPosition = new Vector2(148f, y);
+        rect.sizeDelta = new Vector2(416f, 76f);
+        var label = button.GetComponentInChildren<TMP_Text>(true);
+        if (label != null) label.fontSizeMax = 38f;
     }
 
     private void OpenSettings()
@@ -193,6 +214,8 @@ public class MainMenuUI : MonoBehaviour
         SetCaption(settingsButton, home ? "SETTINGS" : confirm ? "CANCEL" : "NEW GAME");
         SetCaption(quitButton, home ? "EXIT" : "BACK");
         playButton.interactable = home || confirm || _save != null;
+        MenuButtonFx.Apply(playButton, confirm ? MenuButtonFx.Variant.Danger : MenuButtonFx.Variant.Primary);
+        PlaceCommand(playButton, -5f);
         if (creditsButton != null) creditsButton.gameObject.SetActive(home);
         EventSystem.current?.SetSelectedGameObject((confirm || !playButton.interactable ? settingsButton : playButton).gameObject);
     }

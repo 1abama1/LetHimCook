@@ -10,13 +10,12 @@ public sealed class MainMenuSettingsPanel : MonoBehaviour
     private const string FullscreenKey = "Fullscreen";
     private const string VSyncKey = "VSync";
 
-    private static readonly Color OverlayColor = new Color(0.025f, 0.03f, 0.035f, 0.82f);
-    private static readonly Color CardColor = new Color(0.055f, 0.065f, 0.07f, 0.97f);
-    private static readonly Color SurfaceColor = new Color(0.09f, 0.105f, 0.11f, 1f);
-    private static readonly Color SurfaceHoverColor = new Color(0.14f, 0.16f, 0.17f, 1f);
-    private static readonly Color AccentColor = new Color(1f, 0.67f, 0.27f, 1f);
-    private static readonly Color MainTextColor = new Color(0.95f, 0.92f, 0.86f, 1f);
-    private static readonly Color MutedTextColor = new Color(0.62f, 0.64f, 0.63f, 1f);
+    private static Color OverlayColor => new(TrattoriaUI.Ink.r, TrattoriaUI.Ink.g, TrattoriaUI.Ink.b, .72f);
+    private static Color CardColor => TrattoriaUI.Panel;
+    private static Color SurfaceColor => TrattoriaUI.Raised;
+    private static Color AccentColor => TrattoriaUI.Gold;
+    private static Color MainTextColor => TrattoriaUI.Cream;
+    private static Color MutedTextColor => TrattoriaUI.Muted;
 
     public CanvasGroup Group { get; private set; }
     public Slider MusicSlider { get; private set; }
@@ -54,7 +53,7 @@ public sealed class MainMenuSettingsPanel : MonoBehaviour
         rootRect.SetAsLastSibling();
 
         MainMenuSettingsPanel panel = root.GetComponent<MainMenuSettingsPanel>();
-        panel.font = sourceFont != null ? sourceFont : TMP_Settings.defaultFontAsset;
+        panel.font = TrattoriaUI.Font != null ? TrattoriaUI.Font : sourceFont != null ? sourceFont : TMP_Settings.defaultFontAsset;
         panel.Build();
         return panel;
     }
@@ -70,36 +69,29 @@ public sealed class MainMenuSettingsPanel : MonoBehaviour
         Group.interactable = false;
         Group.blocksRaycasts = false;
 
-        RectTransform card = CreateRect("SettingsCard", transform, new Vector2(640f, 950f), Vector2.zero);
+        RectTransform card = CreateRect("SettingsCard", transform, new Vector2(1320f, 740f), Vector2.zero);
         Image cardImage = card.gameObject.AddComponent<Image>();
         cardImage.color = CardColor;
+        cardImage.raycastTarget = false;
 
-        Outline outline = card.gameObject.AddComponent<Outline>();
-        outline.effectColor = new Color(0f, 0f, 0f, 0.78f);
-        outline.effectDistance = new Vector2(2f, -2f);
-        outline.useGraphicAlpha = true;
+        CreateText("Title", card, "SETTINGS", 44f, MainTextColor,
+            TextAlignmentOptions.MidlineLeft, new Vector2(1200f, 56f), new Vector2(0f, 296f));
+        var left = CreateRect("Audio and accessibility", card, Vector2.zero, new Vector2(-308f, 0f));
+        var right = CreateRect("Display and campaign", card, Vector2.zero, new Vector2(308f, 0f));
 
-        RectTransform accent = CreateRect("Accent", card, new Vector2(5f, 900f), new Vector2(-302f, 0f));
-        Image accentImage = accent.gameObject.AddComponent<Image>();
-        accentImage.color = AccentColor;
-        accentImage.raycastTarget = false;
+        CreateDivider(left, 249f);
+        CreateSectionLabel(left, "AUDIO", 218f);
+        MusicSlider = CreateSliderRow(left, "MUSIC", 166f, out musicValueText);
+        masterSlider = CreateSliderRow(left, "MASTER", 112f, out masterValueText);
+        AddPreferenceSlider(left, "EFFECTS", 58f, "SfxVolume", 1f, value => AudioManager.Instance?.SetSfxVolume(value));
+        AddPreferenceSlider(left, "AMBIENCE", 4f, "AmbienceVolume", 0.6f, value => AudioManager.Instance?.SetAmbienceVolume(value));
 
-        TMP_Text title = CreateText("Title", card, "SETTINGS", 38f, MainTextColor,
-            TextAlignmentOptions.MidlineLeft, new Vector2(510f, 55f), new Vector2(-20f, 412f));
-        title.fontStyle = FontStyles.Bold;
-
-        CreateSectionLabel(card, "AUDIO", 365f);
-        MusicSlider = CreateSliderRow(card, "MUSIC", 322f, out musicValueText);
-        masterSlider = CreateSliderRow(card, "MASTER", 272f, out masterValueText);
-        AddPreferenceSlider(card, "EFFECTS", 222f, "SfxVolume", 1f, value => AudioManager.Instance?.SetSfxVolume(value));
-        AddPreferenceSlider(card, "AMBIENCE", 172f, "AmbienceVolume", 0.6f, value => AudioManager.Instance?.SetAmbienceVolume(value));
-
-        CreateDivider(card, 136f);
-        CreateSectionLabel(card, "DISPLAY", 111f);
-        CreateResolutionRow(card, 68f);
-        fullscreenButton = CreateToggleRow(card, "FULLSCREEN", 18f, out fullscreenValueText);
-        vSyncButton = CreateToggleRow(card, "V-SYNC", -32f, out vSyncValueText);
-        var qualityButton = CreateToggleRow(card, "GRAPHICS", -82f, out var qualityValue);
+        CreateDivider(right, 249f);
+        CreateSectionLabel(right, "DISPLAY", 218f);
+        CreateResolutionRow(right, 166f);
+        fullscreenButton = CreateToggleRow(right, "FULLSCREEN", 112f, out fullscreenValueText);
+        vSyncButton = CreateToggleRow(right, "V-SYNC", 58f, out vSyncValueText);
+        var qualityButton = CreateToggleRow(right, "GRAPHICS", 4f, out var qualityValue);
         int quality = Mathf.Clamp(PlayerPrefs.GetInt("GraphicsPreset", 2), 0, 2);
         void ApplyQuality()
         {
@@ -118,14 +110,16 @@ public sealed class MainMenuSettingsPanel : MonoBehaviour
             QualitySettings.vSyncCount = PlayerPrefs.GetInt(VSyncKey, 1);
         });
 
-        CreateDivider(card, -118f);
-        CreateSectionLabel(card, "ACCESSIBILITY", -145f);
-        AddPreferenceSlider(card, "HORROR FX", -190f, "HorrorIntensity", 1f, null);
-        AddPreferenceSlider(card, "CAMERA SHAKE", -240f, "CameraShake", 0.4f, null);
+        CreateDivider(left, -40f);
+        CreateSectionLabel(left, "ACCESSIBILITY", -74f);
+        AddPreferenceSlider(left, "HORROR FX", -127f, "HorrorIntensity", 1f, null);
+        AddPreferenceSlider(left, "CAMERA SHAKE", -181f, "CameraShake", 0.4f, null);
 
         if (GameManager.Instance == null)
         {
-            var campaignButton = CreateToggleRow(card, "CAMPAIGN", -300f, out var campaignValue);
+            CreateDivider(right, -40f);
+            CreateSectionLabel(right, "CAMPAIGN", -74f);
+            var campaignButton = CreateToggleRow(right, "PRESET", -127f, out var campaignValue);
             void RefreshCampaign() => campaignValue.text = PlayerPrefs.GetInt("StandardCampaign", 0) == 1 ? "STANDARD" : "SHOWCASE";
             RefreshCampaign();
             campaignButton.onClick.AddListener(() =>
@@ -134,24 +128,16 @@ public sealed class MainMenuSettingsPanel : MonoBehaviour
                 PlayerPrefs.Save();
                 RefreshCampaign();
             });
+            CreateText("Preset description", right, "Showcase has shorter shifts.", 19f, MutedTextColor,
+                TextAlignmentOptions.MidlineLeft, new Vector2(570f, 40f), new Vector2(0f, -181f));
         }
 
-        CreateText("Controls", card, "WASD move / Shift sprint / Ctrl crouch / E use / F hide / G light\nHold Space to chop / Tab stock / R recipes / B market / Esc pause",
-            13f, MutedTextColor, TextAlignmentOptions.Center, new Vector2(560f, 55f), new Vector2(0f, -363f));
-
-        BackButton = CreateButton(card, "BackButton", "BACK", new Vector2(220f, 46f), new Vector2(-150f, -427f), TextAlignmentOptions.MidlineLeft);
-        BackButton.GetComponentInChildren<TMP_Text>().margin = new Vector4(18f, 0f, 8f, 0f);
-
-        TMP_Text hint = CreateText(
-            "Hint",
-            card,
-            "RBS Lite  /  1ABAMA1\nUz0r0  /  BobbikMan",
-            12f,
-            MutedTextColor,
-            TextAlignmentOptions.MidlineRight,
-            new Vector2(230f, 30f),
-            new Vector2(155f, -427f));
-        hint.characterSpacing = 2f;
+        CreateDivider(left, -240f);
+        CreateDivider(right, -240f);
+        BackButton = CreateButton(card, "BackButton", "BACK", new Vector2(208f, 58f),
+            new Vector2(-496f, -298f), TextAlignmentOptions.MidlineLeft);
+        CreateText("Credits", card, "RBS Lite  /  1ABAMA1  /  Uz0r0  /  BobbikMan", 17f,
+            MutedTextColor, TextAlignmentOptions.MidlineRight, new Vector2(650f, 40f), new Vector2(275f, -298f));
 
         SetupResolutions();
         LoadAndApplyValues();
@@ -344,7 +330,6 @@ public sealed class MainMenuSettingsPanel : MonoBehaviour
             return;
 
         fullscreenValueText.text = enabled ? "ON" : "OFF";
-        fullscreenValueText.color = enabled ? AccentColor : MutedTextColor;
     }
 
     private void UpdateVSyncLabel(bool enabled)
@@ -353,7 +338,6 @@ public sealed class MainMenuSettingsPanel : MonoBehaviour
             return;
 
         vSyncValueText.text = enabled ? "ON" : "OFF";
-        vSyncValueText.color = enabled ? AccentColor : MutedTextColor;
     }
 
     private Slider CreateSliderRow(Transform parent, string labelText, float y, out TMP_Text valueText)
@@ -362,11 +346,11 @@ public sealed class MainMenuSettingsPanel : MonoBehaviour
             labelText + "Label",
             parent,
             labelText,
-            16f,
+            22f,
             MainTextColor,
             TextAlignmentOptions.MidlineLeft,
-            new Vector2(160f, 34f),
-            new Vector2(-205f, y));
+            new Vector2(205f, 38f),
+            new Vector2(-182.5f, y));
 
         RectTransform sliderRect = CreateRect(labelText + "Slider", parent, new Vector2(285f, 34f), new Vector2(74f, y));
         Slider slider = sliderRect.gameObject.AddComponent<Slider>();
@@ -375,6 +359,8 @@ public sealed class MainMenuSettingsPanel : MonoBehaviour
         slider.wholeNumbers = false;
 
         RectTransform backgroundRect = CreateStretchRect("Background", sliderRect, new Vector2(0f, 12f), new Vector2(0f, -12f));
+        var hitArea = sliderRect.gameObject.AddComponent<Image>();
+        hitArea.color = Color.clear;
         Image background = backgroundRect.gameObject.AddComponent<Image>();
         background.color = SurfaceColor;
         background.raycastTarget = false;
@@ -396,13 +382,19 @@ public sealed class MainMenuSettingsPanel : MonoBehaviour
         slider.handleRect = handleRect;
         slider.targetGraphic = handle;
         slider.direction = Slider.Direction.LeftToRight;
+        var sliderColors = ColorBlock.defaultColorBlock;
+        sliderColors.normalColor = MainTextColor;
+        sliderColors.highlightedColor = sliderColors.selectedColor = AccentColor;
+        sliderColors.pressedColor = MutedTextColor;
+        slider.colors = sliderColors;
+        handle.color = Color.white;
 
         valueText = CreateText(
             labelText + "Value",
             parent,
             "0%",
-            14f,
-            MutedTextColor,
+            20f,
+            MainTextColor,
             TextAlignmentOptions.MidlineRight,
             new Vector2(70f, 34f),
             new Vector2(255f, y));
@@ -416,14 +408,14 @@ public sealed class MainMenuSettingsPanel : MonoBehaviour
             "ResolutionLabel",
             parent,
             "RESOLUTION",
-            16f,
+            22f,
             MainTextColor,
             TextAlignmentOptions.MidlineLeft,
-            new Vector2(160f, 40f),
-            new Vector2(-205f, y));
+            new Vector2(205f, 40f),
+            new Vector2(-182.5f, y));
 
-        Button previous = CreateButton(parent, "PreviousResolution", "‹", new Vector2(46f, 40f), new Vector2(28f, y), TextAlignmentOptions.Center);
-        Button next = CreateButton(parent, "NextResolution", "›", new Vector2(46f, 40f), new Vector2(268f, y), TextAlignmentOptions.Center);
+        Button previous = CreateButton(parent, "PreviousResolution", "<", new Vector2(46f, 40f), new Vector2(28f, y), TextAlignmentOptions.Center);
+        Button next = CreateButton(parent, "NextResolution", ">", new Vector2(46f, 40f), new Vector2(268f, y), TextAlignmentOptions.Center);
 
         RectTransform valuePlate = CreateRect("ResolutionPlate", parent, new Vector2(182f, 40f), new Vector2(148f, y));
         Image plateImage = valuePlate.gameObject.AddComponent<Image>();
@@ -434,7 +426,7 @@ public sealed class MainMenuSettingsPanel : MonoBehaviour
             "ResolutionValue",
             valuePlate,
             "",
-            15f,
+            20f,
             MainTextColor,
             TextAlignmentOptions.Center,
             new Vector2(176f, 36f),
@@ -450,11 +442,11 @@ public sealed class MainMenuSettingsPanel : MonoBehaviour
             labelText + "Label",
             parent,
             labelText,
-            16f,
+            22f,
             MainTextColor,
             TextAlignmentOptions.MidlineLeft,
-            new Vector2(180f, 40f),
-            new Vector2(-195f, y));
+            new Vector2(205f, 40f),
+            new Vector2(-182.5f, y));
 
         Button button = CreateButton(
             parent,
@@ -465,8 +457,7 @@ public sealed class MainMenuSettingsPanel : MonoBehaviour
             TextAlignmentOptions.Center);
 
         valueText = button.GetComponentInChildren<TMP_Text>();
-        valueText.fontStyle = FontStyles.Bold;
-        valueText.characterSpacing = 3f;
+        valueText.characterSpacing = 1f;
         return button;
     }
 
@@ -484,29 +475,16 @@ public sealed class MainMenuSettingsPanel : MonoBehaviour
 
         Button button = rect.gameObject.AddComponent<Button>();
         button.targetGraphic = image;
-        button.transition = Selectable.Transition.ColorTint;
-
-        ColorBlock colors = button.colors;
-        colors.normalColor = Color.white;
-        colors.highlightedColor = new Color(1.28f, 1.28f, 1.28f, 1f);
-        colors.pressedColor = new Color(0.82f, 0.82f, 0.82f, 1f);
-        colors.selectedColor = colors.highlightedColor;
-        colors.disabledColor = new Color(0.45f, 0.45f, 0.45f, 0.6f);
-        colors.colorMultiplier = 1f;
-        colors.fadeDuration = 0.08f;
-        button.colors = colors;
-
-        TMP_Text buttonText = CreateText(
+        CreateText(
             "Label",
             rect,
             text,
-            15f,
+            20f,
             MainTextColor,
             alignment,
             size - new Vector2(8f, 4f),
             Vector2.zero);
-        buttonText.raycastTarget = false;
-
+        MenuButtonFx.Apply(button, MenuButtonFx.Variant.Standard, alignment);
         return button;
     }
 
@@ -516,20 +494,19 @@ public sealed class MainMenuSettingsPanel : MonoBehaviour
             text + "Section",
             parent,
             text,
-            12f,
+            17f,
             AccentColor,
             TextAlignmentOptions.MidlineLeft,
-            new Vector2(500f, 24f),
-            new Vector2(-20f, y));
-        section.fontStyle = FontStyles.Bold;
-        section.characterSpacing = 4f;
+            new Vector2(570f, 28f),
+            new Vector2(0f, y));
+        section.characterSpacing = 2.5f;
     }
 
     private void CreateDivider(Transform parent, float y)
     {
-        RectTransform line = CreateRect("Divider", parent, new Vector2(530f, 1f), new Vector2(-5f, y));
+        RectTransform line = CreateRect("Divider", parent, new Vector2(570f, 2f), new Vector2(0f, y));
         Image image = line.gameObject.AddComponent<Image>();
-        image.color = new Color(1f, 1f, 1f, 0.1f);
+        image.color = TrattoriaUI.Rule;
         image.raycastTarget = false;
     }
 
