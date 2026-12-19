@@ -18,6 +18,7 @@ public sealed class CutsceneManager : MonoBehaviour
     private readonly Dictionary<string, CutsceneDefinition> _definitions = new(StringComparer.Ordinal);
     private readonly HashSet<string> _played = new(StringComparer.Ordinal);
     private readonly List<Renderer> _hiddenWorldRenderers = new();
+    private readonly List<StageGesture> _stageGestures = new();
     private readonly List<CutsceneDefinition> _fallbackDefinitions = new();
 
     private PlayableDirector _director;
@@ -183,6 +184,7 @@ public sealed class CutsceneManager : MonoBehaviour
                 AudioManager.Instance?.Play(def.secondaryAudioCue);
             }
 
+            foreach (var gesture in _stageGestures) gesture.Evaluate(elapsed);
             UpdateCameraDolly(def, anchor, elapsed / totalDuration);
             UpdateDialogueBeats(def, elapsed);
             yield return null;
@@ -247,6 +249,11 @@ public sealed class CutsceneManager : MonoBehaviour
             var actor = CutsceneActorProxy.CreateStageActor(cue, _stageRoot.transform);
             actor.transform.localPosition = cue.localPosition;
             actor.transform.localRotation = Quaternion.Euler(cue.localEulerAngles);
+            if (actor.TryGetComponent<StageGesture>(out var gesture))
+            {
+                gesture.Begin(def);
+                _stageGestures.Add(gesture);
+            }
 
             Component worldActor = cue.role switch
             {
@@ -368,6 +375,7 @@ public sealed class CutsceneManager : MonoBehaviour
         }
         if (_temporaryAnchor != null) Destroy(_temporaryAnchor);
         _stageRoot = null;
+        _stageGestures.Clear();
         _temporaryAnchor = null;
         foreach (var renderer in _hiddenWorldRenderers)
             if (renderer != null) renderer.forceRenderingOff = false;

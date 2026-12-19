@@ -15,7 +15,7 @@ using UnityEngine.TestTools;
 using UnityEngine.UI;
 using Object = UnityEngine.Object;
 
-public class DemoSceneTests
+public partial class DemoSceneTests
 {
     // Capture presentation evidence only on request. Batch mode has no screen backbuffer.
     static readonly bool CaptureFrames = Environment.GetCommandLineArgs().Contains("-captureDemoFrames");
@@ -1718,6 +1718,27 @@ public class DemoSceneTests
                     Assert.That(texture.width, Is.EqualTo(1024));
                     Assert.That(texture.height, Is.EqualTo(1024));
                     Assert.That(texture.filterMode, Is.EqualTo(FilterMode.Point));
+                    if (id == "opening_ultimatum" && role == "Pasquale")
+                    {
+                        var gesture = actor.GetComponent(Game("StageGesture"));
+                        var left = actor.transform.Find("Left");
+                        Call(gesture, "Evaluate", 0f);
+                        var restingArm = left.localRotation;
+                        var facing = actor.transform.localRotation;
+                        Call(gesture, "Evaluate", 1.35f);
+                        Assert.That(Quaternion.Angle(restingArm, left.localRotation), Is.GreaterThan(35f), "Deed presented");
+                        Call(gesture, "Evaluate", 12.65f);
+                        Assert.That(Quaternion.Angle(facing, actor.transform.localRotation), Is.GreaterThan(50f), "Pasquale turns away");
+                    }
+                    if (id == "family_visit" && role == "Beatrice")
+                    {
+                        var gesture = actor.GetComponent(Game("StageGesture"));
+                        var drawingArm = actor.transform.Find("Right");
+                        Call(gesture, "Evaluate", 1f);
+                        var listening = drawingArm.localRotation;
+                        Call(gesture, "Evaluate", 7f);
+                        Assert.That(Quaternion.Angle(listening, drawingArm.localRotation), Is.GreaterThan(35f), "Drawing raised on Beatrice's line");
+                    }
                 }
                 Assert.That(Field(actor, "isTemporaryFallbackProxy"), Is.False, id + " / " + role);
                 Assert.That(actor.GetComponentInChildren<Renderer>(true), Is.Not.Null, role);
