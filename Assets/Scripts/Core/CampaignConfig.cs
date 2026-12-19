@@ -10,6 +10,7 @@ public class CampaignConfig : ScriptableObject
 
     static CampaignConfig _active;
     static bool _standard;
+    internal static bool IsStandard => _standard;
     public static CampaignConfig Active
     {
         get

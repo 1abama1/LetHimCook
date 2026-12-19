@@ -77,8 +77,26 @@ public class GameManager : MonoBehaviour
         IsTransitioning = true;
         ModalPause.Acquire(this);
         ScreenFader.Instance?.SetTransparent();
-        if (StoryManager.Instance != null)
-            yield return StoryManager.Instance.ShowBriefing(Day);
+        var save = CampaignSave.Pending;
+        CampaignSave.Pending = null;
+        if (save != null)
+        {
+            Day = save.day;
+            Heat = save.heat;
+            KitchenSupplies.Restore(save.seed, save.sharpenedKnife);
+            var reputation = RestaurantReputation.Instance;
+            reputation.ChangeReputation(save.reputation - reputation.reputation);
+            StoryManager.Instance.RestoreNight(save);
+            CutsceneManager.Instance.RestorePlayedHistory(save.cinematics);
+            InspectorAI.Current?.RestoreHistory(save);
+            playerEconomy.RestoreNight(save);
+        }
+        else
+        {
+            KitchenSupplies.Reset();
+            if (StoryManager.Instance != null)
+                yield return StoryManager.Instance.ShowBriefing(Day);
+        }
         yield return EnterNight();
         FinishTransition();
     }
@@ -134,6 +152,8 @@ public class GameManager : MonoBehaviour
                     if (StoryManager.Instance != null)
                         yield return StoryManager.Instance.ShowDebtSettlement();
                     State = CampaignState.Ending;
+                    if (!CampaignSave.Clear())
+                        NotificationManager.Instance?.ShowCustom("Could not clear the previous night.", Color.yellow);
                     if (StoryManager.Instance != null)
                         yield return StoryManager.Instance.ShowEndingRoutine();
                     FinishTransition();
@@ -145,6 +165,8 @@ public class GameManager : MonoBehaviour
                 if (StoryManager.Instance != null)
                     yield return StoryManager.Instance.ShowBriefing(Day);
                 playerEconomy?.AgeInventory();
+                if (!CampaignSave.Write(this))
+                    NotificationManager.Instance?.ShowCustom("Could not save this night. Check disk space.", Color.yellow);
                 yield return EnterNight();
                 break;
         }

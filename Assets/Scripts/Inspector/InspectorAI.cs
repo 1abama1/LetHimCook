@@ -90,6 +90,22 @@ public sealed class InspectorAI : MonoBehaviour, IInteractable, IInteractionAnch
     private string _lastResultSummary = "None";
 
     public static InspectorAI Current => _current;
+
+    internal void CaptureHistory(CampaignSave save)
+    {
+        save.stations = new List<string>(_flaggedStationKeys).ToArray();
+        save.warnings = _previousWarnings;
+        save.fines = _previousFines;
+    }
+
+    internal void RestoreHistory(CampaignSave save)
+    {
+        _flaggedStationKeys.Clear();
+        _flaggedStationKeys.UnionWith(save.stations);
+        _previousWarnings = save.warnings;
+        _previousFines = save.fines;
+    }
+
     public InspectorState CurrentState => _state;
     public bool Present => _state is not (InspectorState.Departed or InspectorState.Leave or InspectorState.Bribed or InspectorState.Fine);
     public bool IsInKitchen => gameObject.activeInHierarchy && _state != InspectorState.Departed;

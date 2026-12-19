@@ -357,6 +357,22 @@ public class PlayerEconomy : MonoBehaviour
         Credit((int)Math.Min((long)units * CampaignConfig.Active.JunkSalePrice, int.MaxValue), TransactionType.ResourceSale);
     }
 
+    internal void RestoreNight(CampaignSave save)
+    {
+        inventory.Clear();
+        foreach (var stack in save.inventory) inventory.Add(stack.ToStack());
+        _transactions.Clear();
+        foreach (var entry in save.ledger)
+            _transactions.Add(new EconomyTransaction(entry.day, entry.amount, entry.type));
+        _lastHouseholdDay = save.day >= 6 ? 6 : save.day >= 3 ? 3 : 0;
+        _money = save.money;
+        _junkLoot = save.junk;
+        DebtSettled = false;
+        onMoneyChanged.Invoke(_money);
+        onResourceChanged.Invoke(ResourceType.JunkLoot, _junkLoot);
+        NotifyInventory();
+    }
+
     public void BeginNight() => _nightJunk = 0;
 
     public void LoseAllNightResources()

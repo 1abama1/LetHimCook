@@ -261,6 +261,29 @@ public class StoryManager : MonoBehaviour
     public int BatchesRemaining { get; private set; }
     public int SicknessCount { get; private set; }
     public int Hygiene { get; private set; } = 100;
+    internal void CaptureNight(CampaignSave save)
+    {
+        save.flags = new List<string>(_flags).ToArray();
+        save.served = CustomersServed;
+        save.satisfaction = SatisfactionTotal;
+        save.sick = SicknessCount;
+        save.paranoia = Paranoia;
+        save.batches = BatchesRemaining;
+        save.hygiene = Hygiene;
+    }
+
+    internal void RestoreNight(CampaignSave save)
+    {
+        _flags.Clear();
+        _flags.UnionWith(save.flags);
+        CustomersServed = save.served;
+        SatisfactionTotal = save.satisfaction;
+        SicknessCount = save.sick;
+        Paranoia = save.paranoia;
+        BatchesRemaining = save.batches;
+        Hygiene = save.hygiene;
+    }
+
     public void SoilKitchen(int amount)
     {
         Hygiene = Mathf.Clamp(Hygiene - amount, 0, 100);

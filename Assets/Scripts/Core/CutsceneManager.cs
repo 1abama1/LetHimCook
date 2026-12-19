@@ -91,6 +91,12 @@ public sealed class CutsceneManager : MonoBehaviour
 
     public bool HasDefinition(string cutsceneId) => !string.IsNullOrEmpty(cutsceneId) && _definitions.ContainsKey(cutsceneId);
 
+    internal void RestorePlayedHistory(string[] ids)
+    {
+        _played.Clear();
+        _played.UnionWith(ids);
+    }
+
     public void ResetPlayedHistory() => _played.Clear();
 
     public void Skip()

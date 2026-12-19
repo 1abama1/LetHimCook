@@ -25,6 +25,11 @@ public class MainMenuUI : MonoBehaviour
     [Header("Scene")] public string gameScene = "Game";
     [Header("Animations")] public float fadeDuration = 0.4f;
 
+    private enum MenuPage { Home, Campaign, Confirm }
+    private MenuPage _page;
+    private CampaignSave _save;
+    private bool _recovered;
+    private bool _hasSlot;
     private bool _loading;
     private VideoPlayer[] _videos;
 
@@ -43,11 +48,12 @@ public class MainMenuUI : MonoBehaviour
         if (playButton != null)
         {
             playButton.onClick.AddListener(OnPlay);
-            var caption = playButton.GetComponentInChildren<TMP_Text>();
-            if (caption != null) caption.text = "NEW GAME";
+            _save = CampaignSave.Read(out _recovered);
+            _hasSlot = CampaignSave.Exists;
+            SetCaption(playButton, _hasSlot ? "PLAY" : "NEW GAME");
         }
         if (creditsButton != null) creditsButton.onClick.AddListener(() => SwitchTo(creditsPanel));
-        if (settingsButton != null) settingsButton.onClick.AddListener(OpenSettings);
+        if (settingsButton != null) settingsButton.onClick.AddListener(OnSettingsOrNewGame);
         if (quitButton != null) quitButton.onClick.AddListener(OnQuit);
         if (creditsBackButton != null) creditsBackButton.onClick.AddListener(() => SwitchTo(mainPanel));
         if (settingsBackButton != null) settingsBackButton.onClick.AddListener(CloseSettings);
@@ -97,7 +103,8 @@ public class MainMenuUI : MonoBehaviour
     void Update()
     {
         if (_loading || Keyboard.current?.escapeKey.wasPressedThisFrame != true) return;
-        if (settingsPanel != null && settingsPanel.interactable) CloseSettings();
+        if (_page != MenuPage.Home) BackToPreviousPage();
+        else if (settingsPanel != null && settingsPanel.interactable) CloseSettings();
         else if (creditsPanel != null && creditsPanel.interactable) SwitchTo(mainPanel);
     }
 
@@ -166,16 +173,65 @@ public class MainMenuUI : MonoBehaviour
             EventSystem.current.SetSelectedGameObject(settingsButton.gameObject);
     }
 
+    private static void SetCaption(Button button, string text)
+    {
+        var label = button.GetComponentInChildren<TMP_Text>(true);
+        if (label == null) return;
+        label.enableAutoSizing = true;
+        label.fontSizeMin = 14f;
+        label.text = text;
+    }
+
+    private void ShowPage(MenuPage page)
+    {
+        _page = page;
+        bool home = page == MenuPage.Home;
+        bool confirm = page == MenuPage.Confirm;
+        string resume = _save == null ? "SAVE UNAVAILABLE"
+            : (_recovered ? "BACKUP" : "CONTINUE") + $" / DAY {_save.day}";
+        SetCaption(playButton, home ? "PLAY" : confirm ? "ERASE SAVE" : resume);
+        SetCaption(settingsButton, home ? "SETTINGS" : confirm ? "CANCEL" : "NEW GAME");
+        SetCaption(quitButton, home ? "EXIT" : "BACK");
+        playButton.interactable = home || confirm || _save != null;
+        if (creditsButton != null) creditsButton.gameObject.SetActive(home);
+        EventSystem.current?.SetSelectedGameObject((confirm || !playButton.interactable ? settingsButton : playButton).gameObject);
+    }
+
+    private void BackToPreviousPage() =>
+        ShowPage(_page == MenuPage.Confirm ? MenuPage.Campaign : MenuPage.Home);
+
+    private void OnSettingsOrNewGame()
+    {
+        if (_page == MenuPage.Home) OpenSettings();
+        else ShowPage(_page == MenuPage.Confirm ? MenuPage.Campaign : MenuPage.Confirm);
+    }
+
     private void OnPlay()
     {
         if (_loading) return;
+        if (_hasSlot && _page == MenuPage.Home)
+        {
+            ShowPage(MenuPage.Campaign);
+            return;
+        }
+        if (_page == MenuPage.Confirm && !CampaignSave.Clear())
+        {
+            SetCaption(playButton, "ERASE FAILED");
+            return;
+        }
         _loading = true;
-        CampaignConfig.Select(PlayerPrefs.GetInt("StandardCampaign", 0) == 1);
+        CampaignSave.Pending = _page == MenuPage.Campaign ? _save : null;
+        CampaignConfig.Select(CampaignSave.Pending?.standard ?? (PlayerPrefs.GetInt("StandardCampaign", 0) == 1));
         StartCoroutine(FadeAndLoad());
     }
 
     private void OnQuit()
     {
+        if (_page != MenuPage.Home)
+        {
+            BackToPreviousPage();
+            return;
+        }
 #if UNITY_EDITOR
         UnityEditor.EditorApplication.isPlaying = false;
 #else
