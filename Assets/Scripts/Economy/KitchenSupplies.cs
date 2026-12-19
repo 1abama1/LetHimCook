@@ -9,6 +9,9 @@ public static class KitchenSupplies
     public static int Seed { get; private set; }
     public static bool SharpenedKnife { get; private set; }
 
+    [RuntimeInitializeOnLoadMethod(RuntimeInitializeLoadType.SubsystemRegistration)]
+    private static void ClearStatic() => Restore(0, false);
+
     public static void Reset() => Restore(Guid.NewGuid().GetHashCode(), false);
 
     public static void Restore(int seed, bool sharpenedKnife)

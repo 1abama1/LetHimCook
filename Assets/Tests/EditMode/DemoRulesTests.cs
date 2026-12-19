@@ -491,4 +491,25 @@ public class DemoRulesTests
             Assert.That(line, Does.Not.Contain("ragù meat"), $"order {id} leaked ragu meat");
         }
     }
+
+    [Test]
+    public void ModalPauseRecoversWhenOwnerIsDestroyedWithoutRelease()
+    {
+        var modal = Game("ModalPause");
+        var owner = new GameObject("Transient modal owner");
+        try
+        {
+            modal.GetMethod("Reset").Invoke(null, null);
+            modal.GetMethod("Acquire").Invoke(null, new object[] { owner });
+            Assert.That(Time.timeScale, Is.Zero);
+            Object.DestroyImmediate(owner);
+            Assert.That((bool)modal.GetProperty("IsPaused").GetValue(null), Is.False);
+            Assert.That(Time.timeScale, Is.EqualTo(1f));
+        }
+        finally
+        {
+            if (owner != null) Object.DestroyImmediate(owner);
+            modal.GetMethod("Reset").Invoke(null, null);
+        }
+    }
 }

@@ -34,6 +34,7 @@ public class TrashCan : MonoBehaviour, IContextualInteractable, IInteractionAnch
     private Quaternion _lidClosedRot;
     private Quaternion _lidOpenRot;
     private Coroutine  _lidRoutine;
+    private bool       _lidCached;
 
     // ── Unity ─────────────────────────────────────────────────────
     void Start()
@@ -42,7 +43,18 @@ public class TrashCan : MonoBehaviour, IContextualInteractable, IInteractionAnch
         {
             _lidClosedRot = lid.localRotation;
             _lidOpenRot   = Quaternion.Euler(lidOpenAngle, 0f, 0f) * _lidClosedRot;
+            _lidCached    = true;
         }
+    }
+
+    void OnDisable()
+    {
+        if (_lidRoutine != null)
+        {
+            StopCoroutine(_lidRoutine);
+            _lidRoutine = null;
+        }
+        if (_lidCached && lid != null) lid.localRotation = _lidClosedRot;
     }
 
     // ── IInteractable ──────────────────────────────────────────────

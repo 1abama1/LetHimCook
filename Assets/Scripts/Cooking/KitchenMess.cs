@@ -4,6 +4,24 @@ using UnityEngine;
 public static class KitchenMess
 {
     private static Material _grimeMaterial;
+    private static Material _spillMaterial;
+    private static MaterialPropertyBlock _grimeBlock;
+
+    internal static Material SpillMaterial
+    {
+        get
+        {
+            if (_spillMaterial != null) return _spillMaterial;
+            var shader = Shader.Find("Universal Render Pipeline/Lit") ?? Shader.Find("Standard");
+            _spillMaterial = new Material(shader)
+            {
+                name = "KitchenSpillRuntime",
+                hideFlags = HideFlags.DontSave,
+                color = new Color(0.28f, 0.08f, 0.05f, 0.88f)
+            };
+            return _spillMaterial;
+        }
+    }
 
     private static Material GrimeMaterial
     {
@@ -63,13 +81,13 @@ public static class KitchenMess
         }
 
         overlay.SetActive(true);
-        var block = new MaterialPropertyBlock();
+        _grimeBlock ??= new MaterialPropertyBlock();
         Color color = unsafeTint
             ? new Color(0.48f, 0.05f, 0.05f, Mathf.Clamp(dirtLevel * 0.72f, 0.25f, 0.78f))
             : new Color(0.15f, 0.10f, 0.04f, Mathf.Clamp(dirtLevel * 0.68f, 0.22f, 0.75f));
-        block.SetColor("_BaseColor", color);
-        block.SetColor("_Color", color);
-        overlay.GetComponent<Renderer>().SetPropertyBlock(block);
+        _grimeBlock.SetColor("_BaseColor", color);
+        _grimeBlock.SetColor("_Color", color);
+        overlay.GetComponent<Renderer>().SetPropertyBlock(_grimeBlock);
     }
 
     public static void EmitCleanSparkle(Vector3 position)
@@ -172,9 +190,7 @@ public sealed class KitchenWaste : MonoBehaviour, IContextualInteractable, IInte
         _visual.transform.localScale = new Vector3(0.68f, 0.008f, 0.68f);
 
         var renderer = _visual.GetComponent<Renderer>();
-        var mat = new Material(Shader.Find("Universal Render Pipeline/Lit") ?? Shader.Find("Standard"));
-        mat.color = new Color(0.28f, 0.08f, 0.05f, 0.88f);
-        renderer.sharedMaterial = mat;
+        renderer.sharedMaterial = KitchenMess.SpillMaterial;
         renderer.shadowCastingMode = UnityEngine.Rendering.ShadowCastingMode.Off;
 
         var barGo = new GameObject("WasteBar");
