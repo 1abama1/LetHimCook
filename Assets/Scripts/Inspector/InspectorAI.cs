@@ -240,7 +240,10 @@ public sealed class InspectorAI : MonoBehaviour, IInteractable, IInteractionAnch
     {
         if (_current == null || !_current.Present) return;
         _current._complaintsThisVisit++;
-        _current.RecordFinding("Customer complaint at serving window", major: true);
+        string description = _current._complaintsThisVisit <= 1
+            ? "Customer complaint at serving window"
+            : $"Customer complaint at serving window (#{_current._complaintsThisVisit})";
+        _current.RecordFinding(description, major: true);
         _current.AddSuspicion(30f);
         if (_current.Present && _current._state is InspectorState.Navigate or InspectorState.ChooseTarget)
             _current.TryInvestigatePoint(_current.FindPointByCategory(InspectionCategory.ServiceWindow));
@@ -640,7 +643,8 @@ public sealed class InspectorAI : MonoBehaviour, IInteractable, IInteractionAnch
             foundIssue = true;
         }
         else if (point.category == InspectionCategory.Freezer && StoryManager.Instance != null
-                 && (StoryManager.Instance.HasFlag("batch_processed") || StoryManager.Instance.BatchesRemaining < 4))
+                 && (StoryManager.Instance.HasFlag("batch_processed")
+                     || (StoryManager.Instance.HasFlag("grinder_choice") && StoryManager.Instance.BatchesRemaining < 4)))
         {
             RecordFinding("Locked cellar door drew scrutiny", major: false, point.PointKey);
             AddSuspicion(12f * scrutiny);
@@ -782,8 +786,10 @@ public sealed class InspectorAI : MonoBehaviour, IInteractable, IInteractionAnch
     private void RecordFinding(string description, bool major, string stationKey = null)
     {
         if (!_findings.Contains(description))
+        {
             _findings.Add(description);
-        if (major) _majorFindings++;
+            if (major) _majorFindings++;
+        }
         if (!string.IsNullOrEmpty(stationKey)) _flaggedStationKeys.Add(stationKey);
     }
 

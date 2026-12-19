@@ -434,4 +434,61 @@ public class DemoRulesTests
             Object.DestroyImmediate(patty);
         }
     }
+
+    [TestCase(1, 5, "Normal")]
+    [TestCase(2, 5, "Normal")]
+    [TestCase(3, 10, "Normal")]
+    [TestCase(1, 1, "Normal")]
+    [TestCase(2, 2, "Impatient")]
+    [TestCase(2, 3, "Loyal")]
+    [TestCase(2, 4, "Demanding")]
+    [TestCase(4, 5, "StoryRelated")]
+    [TestCase(7, 15, "StoryRelated")]
+    public void CustomerProfilesKeepStoryGuestsOutOfDaysOneThroughThree(int day, long sequence, string expected)
+    {
+        var method = Game("ClientSpawner").GetMethod("SelectProfile", BindingFlags.Static | BindingFlags.Public | BindingFlags.NonPublic);
+        var profile = method.Invoke(null, new object[] { day, sequence });
+        Assert.That(profile.ToString(), Is.EqualTo(expected));
+    }
+
+    [Test]
+    public void InspectorRecordFindingCountsUniqueMajorViolationsOnce()
+    {
+        var host = new GameObject("Inspector under test");
+        host.SetActive(false);
+        try
+        {
+            var inspectorType = Game("InspectorAI");
+            var inspector = host.AddComponent(inspectorType);
+            var record = inspectorType.GetMethod("RecordFinding", BindingFlags.Instance | BindingFlags.NonPublic);
+            var majorField = inspectorType.GetField("_majorFindings", BindingFlags.Instance | BindingFlags.NonPublic);
+            var findingsField = inspectorType.GetField("_findings", BindingFlags.Instance | BindingFlags.NonPublic);
+
+            record.Invoke(inspector, new object[] { "Burnt food abandoned on Frying Pan", true, "pan-1" });
+            record.Invoke(inspector, new object[] { "Burnt food abandoned on Frying Pan", true, "pan-1" });
+            Assert.That(majorField.GetValue(inspector), Is.EqualTo(1));
+            Assert.That(((ICollection)findingsField.GetValue(inspector)).Count, Is.EqualTo(1));
+
+            record.Invoke(inspector, new object[] { "Customer complaint at serving window", true, null });
+            record.Invoke(inspector, new object[] { "Customer complaint at serving window (#2)", true, null });
+            Assert.That(majorField.GetValue(inspector), Is.EqualTo(3));
+            Assert.That(((ICollection)findingsField.GetValue(inspector)).Count, Is.EqualTo(3));
+        }
+        finally
+        {
+            Object.DestroyImmediate(host);
+        }
+    }
+
+    [Test]
+    public void StoryRemarksDoNotRevealLockedEvents()
+    {
+        var method = Game("ClientNPC").GetMethod("SelectStoryRemark", BindingFlags.Static | BindingFlags.NonPublic);
+        for (long id = 0; id < 12; id++)
+        {
+            string line = (string)method.Invoke(null, new object[] { id });
+            Assert.That(line, Does.Not.Contain("Vincenzo"), $"order {id} leaked Vincenzo");
+            Assert.That(line, Does.Not.Contain("ragù meat"), $"order {id} leaked ragu meat");
+        }
+    }
 }

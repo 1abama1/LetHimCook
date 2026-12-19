@@ -77,13 +77,26 @@ public class ClientNPC : MonoBehaviour
         "Buonissimo!"
     };
 
-    private static readonly string[] StoryRemarks =
+    private static string SelectStoryRemark(long orderId)
     {
-        "Port road's crawling with Pasquale's men.",
-        "Heard Vincenzo vanished by the crates...",
-        "Keep your head down, Angelo.",
-        "Nobody asks where the ragù meat comes from."
-    };
+        var story = StoryManager.Instance;
+        int day = story != null ? story.CurrentDay : (GameManager.Instance?.Day ?? 1);
+        float paranoia = story != null ? story.Paranoia : 0f;
+        var eligible = new System.Collections.Generic.List<string>(4);
+
+        if (day >= 2 || story?.HasFlag("shortage") == true)
+            eligible.Add("Port road's crawling with Pasquale's men.");
+        if (day >= 3 || paranoia >= 25f)
+            eligible.Add("Keep your head down, Angelo.");
+        if (story != null && (story.AlleyIncidentOccurred || story.HasFlag("alley_death")))
+            eligible.Add("Heard Vincenzo vanished by the crates...");
+        if (story != null && (story.HasFlag("batch_processed") || story.HasFlag("reserve_served")))
+            eligible.Add("Nobody asks where the ragù meat comes from.");
+
+        if (eligible.Count == 0)
+            return HappyRemarks[Mathf.Abs((int)orderId) % HappyRemarks.Length];
+        return eligible[Mathf.Abs((int)orderId) % eligible.Count];
+    }
 
     public void Init(ClientSpawner spawner, long orderId, RecipeData recipe, float patience)
         => Init(spawner, orderId, recipe, patience, CustomerProfile.Normal);
@@ -416,7 +429,7 @@ public class ClientNPC : MonoBehaviour
         {
             if (_bubbleBg != null) _bubbleBg.color = new Color(0.84f, 0.98f, 0.84f, 0.96f);
             ShowRemark(profile == CustomerProfile.StoryRelated
-                ? StoryRemarks[Mathf.Abs((int)OrderId) % StoryRemarks.Length]
+                ? SelectStoryRemark(OrderId)
                 : HappyRemarks[Mathf.Abs((int)OrderId) % HappyRemarks.Length]);
             AudioManager.Instance?.Play("order_success");
         }

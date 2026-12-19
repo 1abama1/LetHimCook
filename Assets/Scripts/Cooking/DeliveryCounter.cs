@@ -24,6 +24,7 @@ public class DeliveryCounter : MonoBehaviour, IContextualInteractable, IInteract
     {
         var customer = _spawner != null ? _spawner.WindowCustomer : null;
         if (customer == null) return "No customer at the window";
+        if (customer.WantedRecipe == null) return "Wait for an order";
         return player.HeldPlate?.Contents.Count > 0
             ? $"E  Serve {customer.WantedRecipe.recipeName}" : "Bring a prepared dish to the window";
     }

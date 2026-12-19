@@ -43,6 +43,7 @@ public class NightManager : MonoBehaviour
 
     private bool _isNight;
     private Coroutine _ambientTransition;
+    private GameManager _boundGameManager;
     private Color _savedAmbient;
     private bool  _savedFog;
     private float _savedFogDensity;
@@ -70,10 +71,10 @@ public class NightManager : MonoBehaviour
         _savedFogColor  = RenderSettings.fogColor;
 
         // Подписываемся на смену фаз
-        if (GameManager.Instance != null)
+        _boundGameManager = GameManager.Instance;
+        if (_boundGameManager != null)
         {
-            GameManager.Instance.onNightBegin.AddListener(OnNightBegin);
-
+            _boundGameManager.onNightBegin.AddListener(OnNightBegin);
         }
     }
 
@@ -163,6 +164,16 @@ public class NightManager : MonoBehaviour
 
     void OnDestroy()
     {
+        if (_ambientTransition != null)
+        {
+            StopCoroutine(_ambientTransition);
+            _ambientTransition = null;
+        }
+        if (_boundGameManager != null)
+        {
+            _boundGameManager.onNightBegin.RemoveListener(OnNightBegin);
+            _boundGameManager = null;
+        }
         if (Instance == this) Instance = null;
     }
 

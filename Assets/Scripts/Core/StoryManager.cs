@@ -175,7 +175,7 @@ public class StoryManager : MonoBehaviour
         {
             _lastCustomer = customer;
             _orderHud.transform.parent.gameObject.SetActive(customer != null);
-            if (customer != null) _orderHud.text = customer.WantedRecipe.recipeName;
+            if (customer != null) _orderHud.text = customer.WantedRecipe != null ? customer.WantedRecipe.recipeName : "";
         }
 
         if (customer != null)
@@ -218,7 +218,8 @@ public class StoryManager : MonoBehaviour
 
         if (_player.HeldPlate != null)
         {
-            if (_player.HeldPlate.Contents.Count == customer?.WantedRecipe.requiredIngredientNames.Length)
+            if (customer?.WantedRecipe?.requiredIngredientNames != null
+                && _player.HeldPlate.Contents.Count == customer.WantedRecipe.requiredIngredientNames.Length)
                 return "Check the recipe, then serve at the window";
             return "Set the plate on a counter";
         }

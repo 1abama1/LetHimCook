@@ -31,19 +31,31 @@ public class ClientSpawner : MonoBehaviour
     private float _cleanupTimer = 1.5f;
     private bool _isDayPhase;
     private int _orderSequence;
+    private GameManager _boundGameManager;
     private readonly List<ClientNPC> _spawnedClients = new();
     public ClientNPC WindowCustomer => _queue.Count > 0 && _queue[0] != null && _queue[0].IsAtWindow ? _queue[0] : null;
 
     // ──────────────────────────────────────────────────────────────
     void Start()
     {
-        if (GameManager.Instance != null)
+        _boundGameManager = GameManager.Instance;
+        if (_boundGameManager != null)
         {
-            GameManager.Instance.onDayBegin.AddListener(OnDayBegin);
-            GameManager.Instance.onNightBegin.AddListener(OnNightBegin);
-            _isDayPhase = GameManager.Instance.State == CampaignState.RestaurantOpen;
+            _boundGameManager.onDayBegin.AddListener(OnDayBegin);
+            _boundGameManager.onNightBegin.AddListener(OnNightBegin);
+            _isDayPhase = _boundGameManager.State == CampaignState.RestaurantOpen;
         }
         _spawnTimer = spawnInterval;
+    }
+
+    void OnDestroy()
+    {
+        if (_boundGameManager != null)
+        {
+            _boundGameManager.onDayBegin.RemoveListener(OnDayBegin);
+            _boundGameManager.onNightBegin.RemoveListener(OnNightBegin);
+            _boundGameManager = null;
+        }
     }
 
     void Update()
@@ -145,10 +157,10 @@ public class ClientSpawner : MonoBehaviour
             _queue[0].GoToWindow();
     }
 
-    private static CustomerProfile SelectProfile(int day, long sequence)
+    public static CustomerProfile SelectProfile(int day, long sequence)
     {
         // Keep the opening Day 1 tickets Normal for predictable onboarding & baseline rules.
-        if (day == 1 && sequence <= 3) return CustomerProfile.Normal;
+        if (day <= 1 && sequence <= 3) return CustomerProfile.Normal;
         if (day >= 4 && sequence % 5 == 0) return CustomerProfile.StoryRelated;
         return (sequence % 5) switch
         {
@@ -156,7 +168,7 @@ public class ClientSpawner : MonoBehaviour
             2 => CustomerProfile.Impatient,
             3 => CustomerProfile.Loyal,
             4 => CustomerProfile.Demanding,
-            _ => CustomerProfile.StoryRelated
+            _ => CustomerProfile.Normal
         };
     }
 
