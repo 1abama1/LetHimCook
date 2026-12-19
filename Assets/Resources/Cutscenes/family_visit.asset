@@ -17,12 +17,14 @@ MonoBehaviour:
   onceOnly: 1
   skippable: 1
   fadeTransition: 1
-  duration: 3.4
+  duration: 9.97
   anchorName: CutsceneAnchor_Pass
   cameraStartOffset: {x: -2.5, y: 1.75, z: -2}
   cameraEndOffset: {x: -1.9, y: 1.65, z: -1.4}
   cameraLookOffset: {x: 0.2, y: 1, z: 0}
   fieldOfView: 45
+  stageLightColor: {r: 1, g: 0.79, b: 0.57, a: 1}
+  stageLightIntensity: 0.82
   timelineAsset: {fileID: 11400000, guid: dfbb4ddb5853a844a80e186165625c5e, type: 2}
   audioCue: day_start
   secondaryAudioCue: 
@@ -41,14 +43,17 @@ MonoBehaviour:
   - role: 0
     localPosition: {x: -1.1, y: 0, z: 0}
     localEulerAngles: {x: 0, y: 90, z: 0}
-    animatorStateOrTrigger: 
+    animatorStateOrTrigger: Idle
     hideDuringPlayback: 0
+    model: {fileID: 919132149155446097, guid: cab3e4491c7e2064885e39bcf6c71628, type: 3}
+    animatorController: {fileID: 9100000, guid: 78dff737c6c6b3b4494a61556f46734e, type: 2}
+    avatar: {fileID: 9000000, guid: ce42fc79ad28498419b084ec6183e471, type: 3}
   dialogueBeats:
-  - startTime: 0.2
-    endTime: 1.8
+  - startTime: 0.45
+    endTime: 6.13
     speaker: Felicia
     line: We brought fresh aprons and Beatrice's drawing of the bakery in Lyon.
-  - startTime: 1.85
-    endTime: 3.3
+  - startTime: 6.31
+    endTime: 9.42
     speaker: Beatrice
     line: "Pap\xE0, are we really leaving soon?"

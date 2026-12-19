@@ -17,12 +17,19 @@ public sealed class CutsceneManager : MonoBehaviour
 
     private readonly Dictionary<string, CutsceneDefinition> _definitions = new(StringComparer.Ordinal);
     private readonly HashSet<string> _played = new(StringComparer.Ordinal);
-    private readonly List<GameObject> _activeActors = new();
+    private readonly List<Renderer> _hiddenWorldRenderers = new();
+    private readonly List<CutsceneDefinition> _fallbackDefinitions = new();
 
     private PlayableDirector _director;
     private Camera _cutsceneCamera;
     private Camera _mainCamera;
     private PlayerController _player;
+    private GameObject _stageRoot;
+    private GameObject _temporaryAnchor;
+    private GameObject _previousSelection;
+    private ScreenFader _activeFader;
+    private bool _mainCameraWasEnabled;
+    private bool _viewActive;
 
     private Canvas _uiCanvas;
     private RectTransform _topBar;
@@ -34,7 +41,8 @@ public sealed class CutsceneManager : MonoBehaviour
 
     private bool _isPlaying;
     private bool _skipRequested;
-    private float _elapsed;
+    private bool _canSkip;
+    private int _visibleBeat = -1;
 
     public bool IsPlaying => _isPlaying;
     public string ActiveCutsceneId { get; private set; }
@@ -51,7 +59,13 @@ public sealed class CutsceneManager : MonoBehaviour
 
     private void OnDestroy()
     {
-        CleanupPlaybackState();
+        if (_isPlaying)
+        {
+            if (_activeFader != null) _activeFader.SetTransparent();
+            CleanupPlaybackState();
+        }
+        foreach (var definition in _fallbackDefinitions)
+            if (definition != null) Destroy(definition);
         if (_uiCanvas != null) Destroy(_uiCanvas.gameObject);
         if (_cutsceneCamera != null) Destroy(_cutsceneCamera.gameObject);
         if (Instance == this) Instance = null;
@@ -80,7 +94,7 @@ public sealed class CutsceneManager : MonoBehaviour
 
     public void Skip()
     {
-        if (_isPlaying) _skipRequested = true;
+        if (_isPlaying && _canSkip) _skipRequested = true;
     }
 
     public IEnumerator Play(string cutsceneId, Action onComplete = null)
@@ -100,66 +114,80 @@ public sealed class CutsceneManager : MonoBehaviour
 
         _isPlaying = true;
         _skipRequested = false;
+        _canSkip = def.skippable;
         ActiveCutsceneId = cutsceneId;
-        if (def.onceOnly) _played.Add(cutsceneId);
-
         _mainCamera = Camera.main;
         _player = FindFirstObjectByType<PlayerController>();
+        _activeFader = def.fadeTransition ? ScreenFader.Instance : null;
 
         ModalPause.Acquire(this);
         if (_player != null) _player.SetDialogueLock(true);
 
-        Transform anchor = ResolveAnchor(def.anchorName);
-        StageActors(def, anchor);
+        try
+        {
+            if (_activeFader != null)
+                yield return _activeFader.FadeToBlack(0.25f);
 
-        if (def.fadeTransition && ScreenFader.Instance != null)
-            yield return ScreenFader.Instance.FadeToBlack(0.25f);
+            if (!_skipRequested)
+            {
+                Transform anchor = ResolveAnchor(def.anchorName);
+                StageActors(def, anchor);
+                SwitchToCutsceneCamera(def, anchor);
+                ShowLetterbox(def);
 
-        SwitchToCutsceneCamera(def, anchor, 0f);
-        ShowLetterbox(def);
+                if (_activeFader != null)
+                    yield return _activeFader.FadeFromBlack(0.28f);
+
+                if (!_skipRequested)
+                    yield return PlaySequence(def, anchor);
+            }
+
+            if (_activeFader != null && _viewActive)
+                yield return _activeFader.FadeToBlack(_skipRequested ? 0.12f : 0.22f);
+
+            _canSkip = false;
+            RestoreWorldView();
+            if (_activeFader != null)
+            {
+                yield return _activeFader.FadeFromBlack(0.25f);
+                _activeFader = null;
+            }
+        }
+        finally
+        {
+            if (_activeFader != null) _activeFader.SetTransparent();
+            CleanupPlaybackState();
+        }
+
+        if (def.onceOnly) _played.Add(cutsceneId);
+        onComplete?.Invoke();
+    }
+
+    private IEnumerator PlaySequence(CutsceneDefinition def, Transform anchor)
+    {
         StartTimeline(def);
-
         if (!string.IsNullOrEmpty(def.audioCue))
             AudioManager.Instance?.Play(def.audioCue);
 
-        if (def.fadeTransition && ScreenFader.Instance != null)
-            yield return ScreenFader.Instance.FadeFromBlack(0.28f);
-
         bool playedSecondary = string.IsNullOrEmpty(def.secondaryAudioCue);
-        _elapsed = 0f;
+        float elapsed = 0f;
         float totalDuration = Mathf.Max(0.5f, def.duration);
-
-        while (_elapsed < totalDuration && !_skipRequested)
+        while (elapsed < totalDuration && !_skipRequested)
         {
-            if (def.skippable && _elapsed > 0.25f && WasSkipPressed())
-            {
-                _skipRequested = true;
-                break;
-            }
+            if (elapsed > 0.25f && WasSkipPressed()) Skip();
+            if (_skipRequested) break;
 
-            _elapsed += Time.unscaledDeltaTime;
-            float t = Mathf.Clamp01(_elapsed / totalDuration);
-
-            if (!playedSecondary && _elapsed >= def.secondaryAudioDelay)
+            if (!playedSecondary && elapsed >= def.secondaryAudioDelay)
             {
                 playedSecondary = true;
                 AudioManager.Instance?.Play(def.secondaryAudioCue);
             }
 
-            UpdateCameraDolly(def, anchor, t);
-            UpdateDialogueBeats(def, _elapsed);
+            UpdateCameraDolly(def, anchor, elapsed / totalDuration);
+            UpdateDialogueBeats(def, elapsed);
             yield return null;
+            elapsed += Time.unscaledDeltaTime;
         }
-
-        if (def.fadeTransition && ScreenFader.Instance != null && !_skipRequested)
-            yield return ScreenFader.Instance.FadeToBlack(0.22f);
-
-        CleanupPlaybackState();
-
-        if (def.fadeTransition && ScreenFader.Instance != null)
-            yield return ScreenFader.Instance.FadeFromBlack(0.25f);
-
-        onComplete?.Invoke();
     }
 
     private void SetupDirectorAndCamera()
@@ -187,7 +215,7 @@ public sealed class CutsceneManager : MonoBehaviour
             if (found != null) return found.transform;
         }
         var gm = GameManager.Instance;
-        var temp = new GameObject(string.IsNullOrEmpty(anchorName) ? "CutsceneAnchor_Runtime" : anchorName);
+        var temp = _temporaryAnchor = new GameObject("CutsceneAnchor_Runtime");
         if (temp.scene != gameObject.scene) SceneManager.MoveGameObjectToScene(temp, gameObject.scene);
         temp.transform.position = gm != null ? gm.daySpawnPosition : Vector3.zero;
         return temp.transform;
@@ -195,66 +223,86 @@ public sealed class CutsceneManager : MonoBehaviour
 
     private void StageActors(CutsceneDefinition def, Transform anchor)
     {
-        ClearStagedActors();
+        _stageRoot = new GameObject("CutsceneStage");
+        _stageRoot.transform.SetParent(anchor, false);
+        if (def.stageLightIntensity > 0f)
+        {
+            var fill = new GameObject("StageFill").AddComponent<Light>();
+            fill.transform.SetParent(_stageRoot.transform, false);
+            var offset = Vector3.Lerp(def.cameraStartOffset, def.cameraLookOffset, 0.45f);
+            fill.transform.localPosition = offset + Vector3.up * 1.4f;
+            fill.type = LightType.Point;
+            fill.shadows = LightShadows.None;
+            fill.color = def.stageLightColor;
+            fill.intensity = def.stageLightIntensity;
+            fill.range = 6f;
+        }
         if (def.actorCues == null) return;
+
         foreach (var cue in def.actorCues)
         {
             if (cue.hideDuringPlayback) continue;
-            var actor = CutsceneActorProxy.CreateStageActor(cue.role, anchor);
-            if (actor == null) continue;
+            var actor = CutsceneActorProxy.CreateStageActor(cue, _stageRoot.transform);
             actor.transform.localPosition = cue.localPosition;
             actor.transform.localRotation = Quaternion.Euler(cue.localEulerAngles);
-            if (!string.IsNullOrEmpty(cue.animatorStateOrTrigger))
-            {
-                var anim = actor.GetComponentInChildren<Animator>();
-                if (anim != null) anim.Play(cue.animatorStateOrTrigger, 0, 0f);
-            }
-            _activeActors.Add(actor);
-        }
-    }
 
-    private void ClearStagedActors()
-    {
-        foreach (var actor in _activeActors)
-            if (actor != null) Destroy(actor);
-        _activeActors.Clear();
+            Component worldActor = cue.role switch
+            {
+                CutsceneActorRole.Angelo => _player,
+                CutsceneActorRole.Corbo => FindFirstObjectByType<InspectorAI>(),
+                CutsceneActorRole.Vincenzo => FindFirstObjectByType<HomelessNPC>(),
+                _ => null
+            };
+            if (worldActor != null)
+            {
+                foreach (var renderer in worldActor.GetComponentsInChildren<Renderer>())
+                {
+                    if (renderer.forceRenderingOff) continue;
+                    renderer.forceRenderingOff = true;
+                    _hiddenWorldRenderers.Add(renderer);
+                }
+            }
+
+            if (string.IsNullOrEmpty(cue.animatorStateOrTrigger)) continue;
+            var animator = actor.GetComponentInChildren<Animator>();
+            if (animator == null || animator.runtimeAnimatorController == null) continue;
+            int state = Animator.StringToHash($"{animator.GetLayerName(0)}.{cue.animatorStateOrTrigger}");
+            if (animator.HasState(0, state)) animator.Play(state, 0, 0f);
+        }
     }
 
     private void StartTimeline(CutsceneDefinition def)
     {
-        var timeline = def.timelineAsset != null ? def.timelineAsset : CreateRuntimeTimeline(def);
-        _director.playableAsset = timeline;
+        if (def.timelineAsset == null) return;
+        _director.playableAsset = def.timelineAsset;
+        foreach (var track in def.timelineAsset.GetOutputTracks())
+            if (track is ActivationTrack) _director.SetGenericBinding(track, _stageRoot);
         _director.time = 0d;
         _director.Play();
     }
 
-    private TimelineAsset CreateRuntimeTimeline(CutsceneDefinition def)
+    private void SwitchToCutsceneCamera(CutsceneDefinition def, Transform anchor)
     {
-        var asset = ScriptableObject.CreateInstance<TimelineAsset>();
-        asset.name = $"TL_{def.cutsceneId}";
-        var activationTrack = asset.CreateTrack<ActivationTrack>(null, "Stage");
-        var clip = activationTrack.CreateDefaultClip();
-        clip.start = 0d;
-        clip.duration = Mathf.Max(0.5f, def.duration);
-        _director.SetGenericBinding(activationTrack, _cutsceneCamera.gameObject);
-        return asset;
-    }
-
-    private void SwitchToCutsceneCamera(CutsceneDefinition def, Transform anchor, float t)
-    {
-        if (_mainCamera == null) _mainCamera = Camera.main;
+        _viewActive = true;
         if (_mainCamera != null)
         {
-            var topDown = _mainCamera.GetComponent<TopDownCamera>();
-            if (topDown != null) topDown.enabled = false;
+            _mainCameraWasEnabled = _mainCamera.enabled;
             _cutsceneCamera.cullingMask = _mainCamera.cullingMask;
             _cutsceneCamera.clearFlags = _mainCamera.clearFlags;
             _cutsceneCamera.backgroundColor = _mainCamera.backgroundColor;
+            if (_mainCamera.TryGetComponent<UniversalAdditionalCameraData>(out var sourceData))
+            {
+                var targetData = _cutsceneCamera.GetUniversalAdditionalCameraData();
+                targetData.renderPostProcessing = sourceData.renderPostProcessing;
+                targetData.volumeLayerMask = sourceData.volumeLayerMask;
+                targetData.volumeTrigger = sourceData.volumeTrigger;
+            }
+            _mainCamera.enabled = false;
         }
         _cutsceneCamera.fieldOfView = def.fieldOfView;
+        UpdateCameraDolly(def, anchor, 0f);
         _cutsceneCamera.gameObject.SetActive(true);
         _cutsceneCamera.enabled = true;
-        UpdateCameraDolly(def, anchor, t);
     }
 
     private void UpdateCameraDolly(CutsceneDefinition def, Transform anchor, float t)
@@ -268,61 +316,86 @@ public sealed class CutsceneManager : MonoBehaviour
 
     private void UpdateDialogueBeats(CutsceneDefinition def, float elapsed)
     {
-        if (_speakerLabel == null || _captionLabel == null) return;
-        string speaker = "";
-        string line = "";
-        if (def.dialogueBeats != null)
+        if (def.dialogueBeats == null) return;
+        int visibleBeat = -1;
+        for (int i = 0; i < def.dialogueBeats.Length; i++)
         {
-            foreach (var beat in def.dialogueBeats)
-            {
-                if (elapsed >= beat.startTime && elapsed <= beat.endTime)
-                {
-                    speaker = beat.speaker;
-                    line = beat.line;
-                    break;
-                }
-            }
+            var beat = def.dialogueBeats[i];
+            if (elapsed < beat.startTime || elapsed > beat.endTime) continue;
+            visibleBeat = i;
+            break;
         }
-        _speakerLabel.text = speaker;
-        _captionLabel.text = line;
+        if (visibleBeat == _visibleBeat) return;
+        _visibleBeat = visibleBeat;
+        _speakerLabel.text = visibleBeat >= 0 ? def.dialogueBeats[visibleBeat].speaker : "";
+        _captionLabel.text = visibleBeat >= 0 ? def.dialogueBeats[visibleBeat].line : "";
     }
 
     private void ShowLetterbox(CutsceneDefinition def)
     {
         if (_uiCanvas == null) return;
         _titleLabel.text = def.title;
+        _visibleBeat = -1;
         _speakerLabel.text = "";
         _captionLabel.text = "";
         _skipButton.gameObject.SetActive(def.skippable);
         _uiCanvas.gameObject.SetActive(true);
-        if (def.skippable) EventSystem.current?.SetSelectedGameObject(_skipButton.gameObject);
+        if (def.skippable && EventSystem.current != null)
+        {
+            _previousSelection = EventSystem.current.currentSelectedGameObject;
+            EventSystem.current.SetSelectedGameObject(_skipButton.gameObject);
+        }
     }
 
-    private void CleanupPlaybackState()
+    private void RestoreWorldView()
     {
-        if (_director != null && _director.state == PlayState.Playing)
+        if (_director != null && _director.playableAsset is TimelineAsset timeline)
         {
-            _director.time = _director.duration;
-            _director.Evaluate();
             _director.Stop();
+            foreach (var track in timeline.GetOutputTracks())
+                if (track is ActivationTrack) _director.ClearGenericBinding(track);
+            _director.playableAsset = null;
         }
-        ClearStagedActors();
+
+        if (_stageRoot != null)
+        {
+            _stageRoot.SetActive(false);
+            Destroy(_stageRoot);
+        }
+        if (_temporaryAnchor != null) Destroy(_temporaryAnchor);
+        _stageRoot = null;
+        _temporaryAnchor = null;
+        foreach (var renderer in _hiddenWorldRenderers)
+            if (renderer != null) renderer.forceRenderingOff = false;
+        _hiddenWorldRenderers.Clear();
 
         if (_cutsceneCamera != null)
         {
             _cutsceneCamera.enabled = false;
             _cutsceneCamera.gameObject.SetActive(false);
         }
-        if (_mainCamera != null)
-        {
-            var topDown = _mainCamera.GetComponent<TopDownCamera>();
-            if (topDown != null) topDown.enabled = true;
-        }
-        if (_uiCanvas != null) _uiCanvas.gameObject.SetActive(false);
+        if (_viewActive && _mainCamera != null)
+            _mainCamera.enabled = _mainCameraWasEnabled;
+        _viewActive = false;
 
+        var events = EventSystem.current;
+        if (events != null && _skipButton != null && events.currentSelectedGameObject == _skipButton.gameObject)
+            events.SetSelectedGameObject(_previousSelection != null && _previousSelection.activeInHierarchy ? _previousSelection : null);
+        _previousSelection = null;
+        if (_uiCanvas != null) _uiCanvas.gameObject.SetActive(false);
+    }
+
+    private void CleanupPlaybackState()
+    {
+        if (!_isPlaying) return;
+        RestoreWorldView();
         if (_player != null) _player.SetDialogueLock(false);
         ModalPause.Release(this);
+        _player = null;
+        _mainCamera = null;
+        _activeFader = null;
         _isPlaying = false;
+        _canSkip = false;
         _skipRequested = false;
         ActiveCutsceneId = null;
     }
@@ -347,16 +420,21 @@ public sealed class CutsceneManager : MonoBehaviour
         scaler.referenceResolution = new Vector2(1920f, 1080f);
         scaler.matchWidthOrHeight = 0.5f;
 
-        _topBar = Bar(go.transform, "TopLetterbox", 1f, 1f, new Vector2(0f, -52f), 104f);
-        _bottomBar = Bar(go.transform, "BottomLetterbox", 0f, 0f, new Vector2(0f, 78f), 156f);
+        _topBar = Bar(go.transform, "TopLetterbox", 1f, 92f);
+        _bottomBar = Bar(go.transform, "BottomLetterbox", 0f, 166f);
 
-        _titleLabel = Label(_topBar, "SceneTitle", 22f, new Color(0.86f, 0.72f, 0.48f), Vector2.zero, new Vector2(1200f, 44f), TextAlignmentOptions.Center);
-        _speakerLabel = Label(_bottomBar, "Speaker", 24f, new Color(0.92f, 0.78f, 0.50f), new Vector2(0f, 40f), new Vector2(1400f, 34f), TextAlignmentOptions.Center);
-        _captionLabel = Label(_bottomBar, "Caption", 26f, new Color(0.95f, 0.93f, 0.86f), new Vector2(0f, -12f), new Vector2(1450f, 72f), TextAlignmentOptions.Center);
+        _titleLabel = Label(_topBar, "SceneTitle", 22f, new Color(0.86f, 0.72f, 0.48f), Vector2.zero, new Vector2(0f, 44f), TextAlignmentOptions.Center);
+        _titleLabel.characterSpacing = 7f;
+        SetLabelWidth(_titleLabel, 0.24f, 0.76f);
+        _speakerLabel = Label(_bottomBar, "Speaker", 24f, new Color(0.92f, 0.78f, 0.50f), new Vector2(0f, 37f), new Vector2(0f, 34f), TextAlignmentOptions.Center);
+        _speakerLabel.characterSpacing = 3f;
+        SetLabelWidth(_speakerLabel, 0.12f, 0.88f);
+        _captionLabel = Label(_bottomBar, "Caption", 30f, new Color(0.95f, 0.93f, 0.86f), new Vector2(0f, -13f), new Vector2(0f, 78f), TextAlignmentOptions.Center);
+        SetLabelWidth(_captionLabel, 0.12f, 0.88f);
         _captionLabel.textWrappingMode = TextWrappingModes.Normal;
 
         var skipGo = new GameObject("CutsceneSkipBtn", typeof(RectTransform), typeof(Image), typeof(Button));
-        skipGo.transform.SetParent(_bottomBar, false);
+        skipGo.transform.SetParent(_topBar, false);
         var srt = (RectTransform)skipGo.transform;
         srt.anchorMin = srt.anchorMax = new Vector2(1f, 0.5f);
         srt.sizeDelta = new Vector2(170f, 42f);
@@ -369,16 +447,23 @@ public sealed class CutsceneManager : MonoBehaviour
         go.SetActive(false);
     }
 
-    private static RectTransform Bar(Transform parent, string name, float anchorY, float pivotY, Vector2 pos, float height)
+    private static void SetLabelWidth(TMP_Text label, float left, float right)
+    {
+        label.rectTransform.anchorMin = new Vector2(left, 0.5f);
+        label.rectTransform.anchorMax = new Vector2(right, 0.5f);
+        label.rectTransform.anchoredPosition = new Vector2(0f, label.rectTransform.anchoredPosition.y);
+    }
+
+    private static RectTransform Bar(Transform parent, string name, float edge, float height)
     {
         var go = new GameObject(name, typeof(RectTransform), typeof(Image));
         go.transform.SetParent(parent, false);
         go.GetComponent<Image>().color = new Color(0.02f, 0.02f, 0.02f, 0.94f);
         var rt = (RectTransform)go.transform;
-        rt.anchorMin = new Vector2(0f, anchorY);
-        rt.anchorMax = new Vector2(1f, anchorY);
-        rt.pivot = new Vector2(0.5f, pivotY);
-        rt.anchoredPosition = pos;
+        rt.anchorMin = new Vector2(0f, edge);
+        rt.anchorMax = new Vector2(1f, edge);
+        rt.pivot = new Vector2(0.5f, edge);
+        rt.anchoredPosition = Vector2.zero;
         rt.sizeDelta = new Vector2(0f, height);
         return rt;
     }
@@ -560,6 +645,7 @@ public sealed class CutsceneManager : MonoBehaviour
         def.secondaryAudioDelay = secondaryDelay;
         def.actorCues = actors;
         def.dialogueBeats = beats;
+        _fallbackDefinitions.Add(def);
         RegisterDefinition(def);
     }
 }

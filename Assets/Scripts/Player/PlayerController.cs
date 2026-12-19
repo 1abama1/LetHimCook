@@ -373,11 +373,14 @@ public class PlayerController : MonoBehaviour
     private static Vector3 InteractionContact(Collider collider, Vector3 origin) =>
         collider is MeshCollider mesh && !mesh.convex ? collider.bounds.ClosestPoint(origin) : collider.ClosestPoint(origin);
 
+    // Layer names are fixed for a session. Avoid allocating a params array per candidate.
+    private int _obstacleMask;
+
     private bool IsOccluded(Vector3 origin, Vector3 contact, Transform target)
     {
+        if (_obstacleMask == 0) _obstacleMask = ~LayerMask.GetMask("Player", "Ignore Raycast", "Interactable");
         // Only solid walls/obstacles should occlude, not neighboring countertops/stations on Interactable.
-        int mask = ~LayerMask.GetMask("Player", "Ignore Raycast", "Interactable");
-        return Physics.Linecast(origin, contact + Vector3.up * 0.05f, out var hit, mask, QueryTriggerInteraction.Ignore)
+        return Physics.Linecast(origin, contact + Vector3.up * 0.05f, out var hit, _obstacleMask, QueryTriggerInteraction.Ignore)
             && !hit.transform.IsChildOf(target) && !hit.transform.IsChildOf(transform);
     }
 

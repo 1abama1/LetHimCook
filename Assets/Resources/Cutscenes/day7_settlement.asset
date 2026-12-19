@@ -17,12 +17,14 @@ MonoBehaviour:
   onceOnly: 1
   skippable: 1
   fadeTransition: 1
-  duration: 3
+  duration: 7.32
   anchorName: CutsceneAnchor_Pass
   cameraStartOffset: {x: -2.6, y: 1.85, z: -2}
   cameraEndOffset: {x: -1.8, y: 1.7, z: -1.3}
   cameraLookOffset: {x: 0.2, y: 1.15, z: 0}
   fieldOfView: 45
+  stageLightColor: {r: 1, g: 0.66, b: 0.40, a: 1}
+  stageLightIntensity: 0.59
   timelineAsset: {fileID: 11400000, guid: a27c1c07a2c94d54189b6e4fde06c082, type: 2}
   audioCue: warning
   secondaryAudioCue: 
@@ -36,11 +38,14 @@ MonoBehaviour:
   - role: 0
     localPosition: {x: -1.2, y: 0, z: 0}
     localEulerAngles: {x: 0, y: 90, z: 0}
-    animatorStateOrTrigger: 
+    animatorStateOrTrigger: Idle
     hideDuringPlayback: 0
+    model: {fileID: 919132149155446097, guid: cab3e4491c7e2064885e39bcf6c71628, type: 3}
+    animatorController: {fileID: 9100000, guid: 78dff737c6c6b3b4494a61556f46734e, type: 2}
+    avatar: {fileID: 9000000, guid: ce42fc79ad28498419b084ec6183e471, type: 3}
   dialogueBeats:
-  - startTime: 0.2
-    endTime: 2.9
+  - startTime: 0.45
+    endTime: 6.77
     speaker: "Se\xF1or P."
     line: "Eight o'clock, Angelo. Put the three thousand on the steel \u2014 or sign
       the deed."

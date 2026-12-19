@@ -7,11 +7,23 @@ The family needs $3,000 at the end of seven shifts. With $100 starting cash, $12
 |Showcase|35 s|20 s|120 s|10 s|41 s|
 |Standard|90 s|25 s|250 s|15 s|50 s|
 
-Both give three of each fresh definition, reputation 50 and a three-person queue. First arrival delay is 2 s. By Day 7 baseline patience falls 9 s. Longer dishes receive extra patience. Purchase prices are tomato $5, cucumber $6, passata $6, bun $7, pasta $8, vodka $10 and patty $15. Salvage pays $8. Each dumpster draw now rolls for a fresh ingredient from seven clean definitions, otherwise it selects from four unsafe ones. The configured fresh chance starts at 15% and scales down to 9% at full difficulty. Arrest costs up to $35. Each closing costs up to $18. Days 3 and 6 deduct up to $40 each. Credit is narrative only.
+Both give three of each fresh definition, reputation 50 and a three-person queue. First arrival delay is 2 s. By Day 7 baseline patience falls 9 s. Longer dishes receive extra patience. Purchase prices are tomato $5, cucumber $6, passata $6, bun $7, pasta $8, vodka $10 and patty $15. Salvage pays $8. Each dumpster draw now rolls for a fresh ingredient from seven clean definitions, otherwise it selects from four unsafe ones. The base fresh chance starts at 15% and scales down to 9% at full difficulty. Only the first item of each completed search adds the preset bonus below. Arrest costs up to $35. Each closing costs up to $18. Days 3 and 6 deduct up to $40 each. Credit is narrative only.
 
 Safe multiplier is 1 + (reputation − 50)/500 capped to 0.9–1.1. Ordinary unsafe food pays 58%. Unmarked meat pays 140% if accepted. Sickness probability is the highest contamination divided by 100 plus any shortfall below mean freshness 45 divided by 140, capped at 1. Illness pays zero. Reputation changes by +4, −5 or −13 for safe, unsafe or sick service. Reserve ragù at 20% risk pays $277 or $0. Expected receipts are $221.60 before purchases versus $218 for fresh ragù at maximum reputation. Avoiding the $15 meat cost matters. One failed order can erase the advantage.
 
 Each grind adds 15 dread and removes 16 hygiene. Reserve service adds 6 dread and removes 7 hygiene in addition to ordinary service effects. Illness adds 12 dread and removes 15 hygiene. Safe service restores 3 hygiene. Burning costs 8. Overnight recovery restores 8 after the family check. Corbo comes on Day 5 and has a 75% chance on Days 4 and 6 after more than three illnesses. A bribe costs $50. Full suspicion triggers a $65 nominal fine.
+
+## Night search value
+
+All six dumpsters in Morning offer 1 to 4 items per search. The first roll adds 15 percentage points in Showcase and 10 in Standard. Later rolls use the original difficulty curve. A disabled fresh pool or zero base chance stays disabled. No ingredients, cash or progress are awarded just for going outside.
+
+| Preset | First roll, days 1 / 7 | Expected fresh units per search, days 1 / 7 | Potential value, days 1 / 7 |
+| --- | --- | --- | --- |
+| Previous | 15% / 9% | 0.375 / 0.225 | $9.05 / $7.83 |
+| Showcase | 30% / 24% | 0.525 / 0.375 | $10.28 / $9.05 |
+| Standard | 25% / 19% | 0.475 / 0.325 | $9.87 / $8.65 |
+
+These are expectations, not playthrough measurements. A search takes 1.8 seconds plus walking and evasion, out of 35 seconds in Showcase or 90 in Standard. The mean of 2.5 rolls times the base chance plus one bonus gives the fresh count. At equal odds for the seven ingredients, an immediately useful unit replaces $57 / 7 of shopping on average. Junk contributes 50% x 1.5 units x $8 = $6. The estimate excludes batteries and unsafe ingredients. Surplus, spoilage and confiscation reduce realized value. A $35 arrest can erase over three successful searches. Skipping the night is still viable by design. The paid and unpaid logs below predate this adjustment.
 
 ## Sensitivity study
 

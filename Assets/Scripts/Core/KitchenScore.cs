@@ -52,11 +52,14 @@ public sealed class KitchenScore : MonoBehaviour
         foreach (var officer in officers)
             if (officer != null && officer.isActiveAndEnabled && officer.State == CopState.Chase) target = 1;
         blend = Mathf.MoveTowards(blend, Mathf.Clamp01(target), Time.deltaTime * 0.42f);
-        float volume = owner.MusicVolume * PlayerPrefs.GetFloat("HorrorIntensity", 1);
-        strings.volume = volume * 0.52f * Mathf.InverseLerp(0.16f, 0.64f, blend);
-        pulse.volume = volume * 0.75f * Mathf.InverseLerp(0.63f, 1f, blend);
+        float intensity = Mathf.Clamp01(PlayerPrefs.GetFloat("HorrorIntensity", 1));
+        float volume = owner.MusicVolume * intensity;
+        // Leave space for dialogue and the order bell as pressure rises.
+        float duck = 1f - Mathf.InverseLerp(0.65f, 1f, blend) * 0.32f;
+        strings.volume = volume * duck * 0.48f * Mathf.InverseLerp(0.16f, 0.64f, blend);
+        pulse.volume = volume * 0.54f * Mathf.InverseLerp(0.63f, 1f, blend);
         pulse.pitch = 1 + blend * 0.23f;
-        room.volume = Mathf.MoveTowards(room.volume, game.currentPhase == GamePhase.Day ? owner.AmbienceVolume * 0.31f : 0, Time.deltaTime);
+        room.volume = Mathf.MoveTowards(room.volume, game.currentPhase == GamePhase.Day ? owner.AmbienceVolume * intensity * 0.31f : 0, Time.deltaTime);
     }
 
     void Pause(AudioSource source)

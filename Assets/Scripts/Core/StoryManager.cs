@@ -29,6 +29,11 @@ public class StoryManager : MonoBehaviour
     private int _lastMinute = -1;
     private float _ticketTime;
     private float _nextLedgerUpdate;
+    private static readonly string[] ChopHints =
+    {
+        "Place it on a cutting board, then hold Space to chop.",
+        "Place it on a cutting board, then hold West to chop."
+    };
 
     static int ClockMinute(GameManager game)
     {
@@ -71,6 +76,8 @@ public class StoryManager : MonoBehaviour
     private DaySummaryUI _daySummary;
     private int _serviceDay;
     private int _dailyOrders;
+    private int _lostOrders;
+    private bool _needsPlate = true;
     private int _dailySatisfaction;
     private bool _moved;
     private bool _looted;
@@ -127,6 +134,7 @@ public class StoryManager : MonoBehaviour
     public void RecordPlateTaken()
     {
         HasTakenPlate = true;
+        _needsPlate = false;
         DayManager.Instance?.ClearPlatePointer();
     }
 
@@ -185,10 +193,6 @@ public class StoryManager : MonoBehaviour
             _tutorialHud.text = !_moved ? "WASD to move." : !_looted
                 ? "Find a dumpster and press E. Crouch with Ctrl and watch for police."
                 : "Keep out of sight. Wait for dawn or return to where you entered.";
-        else if (!HasTakenPlate)
-            _tutorialHud.text = "Take a clean plate from the stack with E.";
-        else if (CustomersServed > 0)
-            _tutorialHud.text = "Take another clean plate for the next order.";
         else if (plateCount > 0 && plateCount == customer?.WantedRecipe.requiredIngredientNames.Length)
             _tutorialHud.text = "Check the dish against the recipe, then serve it at the window with E.";
         else if (plateCount >= 0)
@@ -200,9 +204,12 @@ public class StoryManager : MonoBehaviour
                 || ingredientToPrepare.requiredProcess == _player.HeldPortion.processed
                 ? "Add the ingredient to the plate."
                 : ingredientToPrepare.requiredProcess == IngredientData.ProcessType.Chop
-                    ? $"Place it on a cutting board, then hold {(_player.UsesGamepad ? "West" : "Space")} to chop."
+                    ? ChopHints[_player.UsesGamepad ? 1 : 0]
                     : "Place it on the matching stove. Collect it before it burns.";
         }
+        else if (_needsPlate)
+            _tutorialHud.text = HasTakenPlate ? "Take another clean plate from the stack with E."
+                : "Take a clean plate from the stack with E.";
         else
             _tutorialHud.text = _prepared ? "Finish the recipe, then pick up the plate."
                 : _purchased || _checkedInventory ? "Collect ingredients from the cupboard. Check the recipe with R."
@@ -217,15 +224,26 @@ public class StoryManager : MonoBehaviour
         if (Instance == this) Instance = null;
     }
 
+    private void BeginServiceDay()
+    {
+        if (_serviceDay == CurrentDay) return;
+        _serviceDay = CurrentDay;
+        _dailyOrders = _dailySatisfaction = _lostOrders = 0;
+    }
+
+    public void RecordLostOrder()
+    {
+        BeginServiceDay();
+        _lostOrders++;
+    }
+
     public void RecordService(int satisfaction, bool sick, bool unsafeFood)
     {
+        BeginServiceDay();
+        _needsPlate = true;
+        _prepared = false;
         CustomersServed++;
         SatisfactionTotal += satisfaction;
-        if (_serviceDay != CurrentDay)
-        {
-            _serviceDay = CurrentDay;
-            _dailyOrders = _dailySatisfaction = 0;
-        }
         _dailyOrders++;
         _dailySatisfaction += satisfaction;
         if (sick)
@@ -317,6 +335,9 @@ public class StoryManager : MonoBehaviour
                 1 => "opening_ultimatum",
                 2 => "day2_pressure",
                 4 => "night3_vincenzo",
+                // Keep the full encounter between shifts. In-world sightings leave control with the player.
+                5 or 7 when ParanoiaPresentation.CanManifest(Paranoia, PlayerPrefs.GetFloat("HorrorIntensity", 1f))
+                    => "lorenzo_manifestation",
                 6 => "family_visit",
                 _ => null
             };
@@ -349,10 +370,11 @@ public class StoryManager : MonoBehaviour
     public IEnumerator ShowDaySummary()
     {
         var economy = PlayerEconomy.Instance;
-        GetTotals(CurrentDay, out int receipts, out int expenses);
-        int orders = _serviceDay == CurrentDay ? _dailyOrders : 0;
+        BeginServiceDay();
+        var totals = ShiftLedger.Calculate(economy?.Transactions, CurrentDay);
+        int orders = _dailyOrders;
         float? satisfaction = orders == 0 ? null : _dailySatisfaction / (float)orders;
-        yield return _daySummary.Show(globalFont, CurrentDay, totalDays, receipts, expenses, orders,
+        yield return _daySummary.Show(globalFont, CurrentDay, totalDays, totals, orders, _lostOrders, Hygiene, Paranoia,
             economy?.Money ?? 0, economy?.DebtSettled == true ? 0 : totalDebt,
             RestaurantReputation.Instance?.reputation ?? 0f, satisfaction);
     }
@@ -376,32 +398,20 @@ public class StoryManager : MonoBehaviour
     public IEnumerator ShowEndingRoutine()
     {
         var economy = PlayerEconomy.Instance;
-        GetTotals(0, out int revenue, out int expenses);
+        var campaign = ShiftLedger.Calculate(economy?.Transactions, 0);
         bool paid = economy?.DebtSettled == true;
         if (CutsceneManager.Instance != null)
             yield return CutsceneManager.Instance.Play(paid ? "ending_paid" : "ending_unpaid");
         float reputation = RestaurantReputation.Instance != null ? RestaurantReputation.Instance.reputation : 0f;
         string satisfaction = CustomersServed == 0 ? "—" : $"{SatisfactionTotal / (float)CustomersServed:F0}%";
         string stats = $"Debt {(paid ? "paid" : "unpaid")}    Cash ${economy?.Money ?? 0:N0}\n" +
-            $"Revenue ${revenue:N0}    Expenses ${expenses:N0}\n" +
+            $"Revenue ${campaign.Receipts:N0}    Expenses ${campaign.Expenses:N0}\n" +
             $"Served {CustomersServed}    Satisfaction {satisfaction}\nReputation {reputation:F0}/100    Paranoia {Paranoia:F0}/100";
         var ending = EndingScreen.Instance;
         if (ending == null) ending = gameObject.AddComponent<EndingScreen>();
         ending.ShowOutcome(paid, stats);
         if (paid) onGameWin.Invoke();
         else onGameOver.Invoke();
-    }
-
-    private void GetTotals(int day, out int revenue, out int expenses)
-    {
-        revenue = expenses = 0;
-        if (PlayerEconomy.Instance == null) return;
-        foreach (var transaction in PlayerEconomy.Instance.Transactions)
-        {
-            if (day != 0 && transaction.Day != day) continue;
-            if (transaction.Amount > 0) revenue += transaction.Amount;
-            else expenses -= transaction.Amount;
-        }
     }
 
     public IEnumerator ShowNotice(string title, string body, string primary = "Continue",

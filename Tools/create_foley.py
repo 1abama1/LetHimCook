@@ -47,6 +47,32 @@ def render(path, seconds, sample):
         out.setparams((1,2,rate,0,"NONE",""))
         out.writeframes(frames.tobytes())
 
-for name,length,fn in [("MUS_Tension",8,score),("MUS_Critical",8,pulse),("SFX_Cellar",8,room),
-                       ("SFX_Freezer",.8,latch),("SFX_Grinder",2,motor),("SFX_Till",1,chime)]:
-    render(Path("Assets/Audio")/(name+".wav"),length,fn)
+def skillet(path):
+    # A continuous hiss under small bursts of steam and individual drops of fat.
+    # Wrap every impulse over the loop boundary so the sizzle never fades away.
+    random = Random(1954)
+    n = 6 * rate
+    noise = [random.uniform(-1, 1) for _ in range(n)]
+    samples = [(.062 + .009*tone(.5, i/rate) + .004*tone(7/6, i/rate))
+               * (noise[i] - .65*noise[i-2]) for i in range(n)]
+    for _ in range(1150):
+        start = random.randrange(n)
+        hz = random.uniform(680, 6100)
+        decay = random.uniform(.0015, .014)
+        strength = .025 + .26*random.random()**4
+        for i in range(int(6*decay*rate)):
+            t = i/rate
+            ring = sin(2*pi*hz*t*(1 + .05*t/decay))
+            samples[(start+i) % n] += strength * exp(-t/decay) * (.57*ring + .43*random.uniform(-1, 1))
+    rms = (sum(x*x for x in samples)/n)**.5
+    gain = min(.063/rms, .94/max(map(abs, samples)))
+    frames = array("h", (round(32767*gain*x) for x in samples))
+    with wave.open(str(path), "wb") as out:
+        out.setparams((1, 2, rate, 0, "NONE", ""))
+        out.writeframes(frames.tobytes())
+
+if __name__ == "__main__":
+    skillet(Path("Assets/Audio/Skillet.wav"))
+    for name,length,fn in [("MUS_Tension",8,score),("MUS_Critical",8,pulse),("SFX_Cellar",8,room),
+                           ("SFX_Freezer",.8,latch),("SFX_Grinder",2,motor),("SFX_Till",1,chime)]:
+        render(Path("Assets/Audio")/(name+".wav"),length,fn)

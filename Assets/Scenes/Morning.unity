@@ -9228,11 +9228,11 @@ MonoBehaviour:
     pitchVariance: 0
   - key: cook_done
     clip: {fileID: 8300000, guid: 0a229eae8aac4ad41931e54070d64bdf, type: 3}
-    volume: 0.6
+    volume: 0.47
     pitchVariance: 0
   - key: inspector_fine
     clip: {fileID: 8300000, guid: 8fcc3b91981adfb4c92b933dba9ef530, type: 3}
-    volume: 0.6
+    volume: 0.45
     pitchVariance: 0
   - key: bribe
     clip: {fileID: 8300000, guid: a44914782ae980645af35aba4b9f0c0e, type: 3}
@@ -9240,7 +9240,7 @@ MonoBehaviour:
     pitchVariance: 0
   - key: order_success
     clip: {fileID: 8300000, guid: 8fcc3b91981adfb4c92b933dba9ef530, type: 3}
-    volume: 0.55
+    volume: 0.43
     pitchVariance: 1
   - key: order_fail
     clip: {fileID: 8300000, guid: 3c9ed523215e62e44b54083dab90a169, type: 3}
@@ -9292,14 +9292,14 @@ MonoBehaviour:
     pitchVariance: 1
   - key: ingredient_add
     clip: {fileID: 8300000, guid: 6763f673ee0853941a0d318c86fa5f69, type: 3}
-    volume: 0.23
+    volume: 0.31
     pitchVariance: 1
   - key: ingredient_pickup
     clip: {fileID: 8300000, guid: 37e66a087b683474f99c77cfe2b6468c, type: 3}
     volume: 0.23
     pitchVariance: 1
   - key: cooking_loop
-    clip: {fileID: 8300000, guid: 923ccc69a96605843afc895a0732e939, type: 3}
+    clip: {fileID: 8300000, guid: bea45e1d500f4f5dbdb674c0a00b6d41, type: 3}
     volume: 0.32
     pitchVariance: 1
   - key: boiling_loop
@@ -9320,7 +9320,7 @@ MonoBehaviour:
     pitchVariance: 1
   - key: warning
     clip: {fileID: 8300000, guid: 0a229eae8aac4ad41931e54070d64bdf, type: 3}
-    volume: 0.35
+    volume: 0.42
     pitchVariance: 1
   - key: chop
     clip: {fileID: 8300000, guid: cc90fe93d05a5f44ab57b73523200fb8, type: 3}
@@ -9328,27 +9328,27 @@ MonoBehaviour:
     pitchVariance: 1.08
   - key: tension
     clip: {fileID: 8300000, guid: ecdd6ac797464487989e3e47eafd0b1a, type: 3}
-    volume: 0.65
+    volume: 0.21
     pitchVariance: 1
   - key: critical
     clip: {fileID: 8300000, guid: 41032d82e704428294f9fe546862a037, type: 3}
-    volume: 0.65
+    volume: 0.24
     pitchVariance: 1
   - key: cellar
     clip: {fileID: 8300000, guid: 0232d8bce52e42b0964afac30a56305c, type: 3}
-    volume: 0.65
+    volume: 0.3
     pitchVariance: 1
   - key: freezer
     clip: {fileID: 8300000, guid: 1a20eaf3716a4a4d922d0331c5cd1d27, type: 3}
-    volume: 0.65
+    volume: 0.27
     pitchVariance: 1
   - key: grinder
     clip: {fileID: 8300000, guid: f09d009d1a3245cda6433e6958f7d061, type: 3}
-    volume: 0.65
+    volume: 0.16
     pitchVariance: 1
   - key: till
     clip: {fileID: 8300000, guid: 11ace966f9174a60be92edebc0a0d13d, type: 3}
-    volume: 0.65
+    volume: 0.24
     pitchVariance: 1
   poolSize: 16
   nightMusic: {fileID: 8300000, guid: 4a7c295cb0fb93248bae91c126f79105, type: 3}

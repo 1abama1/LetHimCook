@@ -17,6 +17,9 @@ public enum CutsceneActorRole
 public struct CutsceneActorCue
 {
     public CutsceneActorRole role;
+    public GameObject model;
+    public RuntimeAnimatorController animatorController;
+    public Avatar avatar;
     public Vector3 localPosition;
     public Vector3 localEulerAngles;
     public string animatorStateOrTrigger;
@@ -48,6 +51,8 @@ public sealed class CutsceneDefinition : ScriptableObject
     public Vector3 cameraEndOffset = new(-1.7f, 1.75f, -1.6f);
     public Vector3 cameraLookOffset = new(0f, 1.15f, 0f);
     [Range(25f, 70f)] public float fieldOfView = 45f;
+    public Color stageLightColor = Color.white;
+    [Min(0f)] public float stageLightIntensity;
 
     [Header("Timeline & Audio")]
     public TimelineAsset timelineAsset;

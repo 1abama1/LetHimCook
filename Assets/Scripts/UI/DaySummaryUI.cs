@@ -5,6 +5,34 @@ using UnityEngine.EventSystems;
 using UnityEngine.SceneManagement;
 using UnityEngine.UI;
 
+public struct ShiftLedger
+{
+    public int Receipts, Expenses, Purchases, Fines, Bribes, Household, Operations, FoodSales;
+    public int Net => Receipts - Expenses;
+
+    public static ShiftLedger Calculate(System.Collections.Generic.IReadOnlyList<EconomyTransaction> entries, int day)
+    {
+        var totals = new ShiftLedger();
+        if (entries == null) return totals;
+        foreach (var entry in entries)
+        {
+            if (day != 0 && entry.Day != day) continue;
+            if (entry.Amount > 0) totals.Receipts += entry.Amount;
+            else totals.Expenses -= entry.Amount;
+            switch (entry.Type)
+            {
+                case TransactionType.FoodSale: totals.FoodSales += entry.Amount; break;
+                case TransactionType.Purchase: totals.Purchases -= entry.Amount; break;
+                case TransactionType.Fine: totals.Fines -= entry.Amount; break;
+                case TransactionType.Bribe: totals.Bribes -= entry.Amount; break;
+                case TransactionType.Household: totals.Household -= entry.Amount; break;
+                case TransactionType.OperatingExpense: totals.Operations -= entry.Amount; break;
+            }
+        }
+        return totals;
+    }
+}
+
 public sealed class DaySummaryUI : MonoBehaviour
 {
     private static readonly Color Paper = new(0.14f, 0.13f, 0.105f);
@@ -28,23 +56,31 @@ public sealed class DaySummaryUI : MonoBehaviour
     private TMP_Text _shortfall;
     private TMP_Text _funding;
     private TMP_Text _quality;
+    private TMP_Text _sales;
+    private TMP_Text _supplies;
+    private TMP_Text _charges;
+    private TMP_Text _condition;
     private RectTransform _fundingFill;
     private TMP_FontAsset _font;
     private bool _showing;
 
-    public IEnumerator Show(TMP_FontAsset font, int day, int totalDays, int receipts, int expenses,
-        int orders, int cash, int debt, float reputation, float? satisfaction)
+    public IEnumerator Show(TMP_FontAsset font, int day, int totalDays, ShiftLedger totals,
+        int orders, int lost, int hygiene, float paranoia, int cash, int debt, float reputation, float? satisfaction)
     {
         if (_showing) yield break;
         if (_view == null) Build(font);
 
         int remaining = Mathf.Max(0, totalDays - day);
-        int net = receipts - expenses;
+        int net = totals.Net;
         float funding = debt > 0 ? Mathf.Clamp01((float)cash / debt) : 1f;
         _day.text = $"DAY {day:00} / {totalDays:00}  CLOSED";
         _daysLeft.text = remaining == 0 ? "FINAL SHIFT" : $"{remaining} {(remaining == 1 ? "DAY" : "DAYS")} LEFT";
-        _receipts.text = Money(receipts);
-        _expenses.text = Money(expenses);
+        _receipts.text = Money(totals.Receipts);
+        _expenses.text = Money(totals.Expenses);
+        _sales.text = $"Food {Money(totals.FoodSales)}     Other income {Money(totals.Receipts - totals.FoodSales)}";
+        _supplies.text = $"Supplies {Money(totals.Purchases)}     Family {Money(totals.Household)}     Running costs {Money(totals.Operations)}";
+        _charges.text = $"Fines {Money(totals.Fines)}     Bribes {Money(totals.Bribes)}";
+        _condition.text = $"Lost orders {lost}     Hygiene {hygiene}/100     Dread {paranoia:F0}/100";
         _net.text = $"{(net < 0 ? "−" : net > 0 ? "+" : "")}{Money(System.Math.Abs((long)net))}";
         _net.color = net < 0 ? RedInk : Ink;
         _orders.text = orders.ToString();
@@ -60,7 +96,15 @@ public sealed class DaySummaryUI : MonoBehaviour
         _continue.interactable = true;
         _view.gameObject.SetActive(true);
         EventSystem.current?.SetSelectedGameObject(_continue.gameObject);
-        while (_showing) yield return null;
+        // A click on the paper can clear EventSystem selection. Keep keyboard confirmation available.
+        yield return null;
+        while (_showing)
+        {
+            var keyboard = UnityEngine.InputSystem.Keyboard.current;
+            if (keyboard != null && (keyboard.enterKey.wasPressedThisFrame || keyboard.numpadEnterKey.wasPressedThisFrame))
+                Confirm();
+            yield return null;
+        }
     }
 
     private static string Money(long amount) => $"${amount:N0}";
@@ -107,33 +151,37 @@ public sealed class DaySummaryUI : MonoBehaviour
         var scrim = Block(root.transform, "Backdrop", new Color(0.025f, 0.022f, 0.017f, 0.94f), 0, 0, 0, 0);
         Stretch(scrim.rectTransform);
         scrim.raycastTarget = true;
-        var border = Block(scrim.transform, "Ledger border", Rule, 0, 0, 1000, 816);
-        var panel = Block(border.transform, "Ledger", Paper, 0, 0, 996, 812).transform;
-        Block(panel, "Binding", Brass, -496, 0, 4, 812);
+        var border = Block(scrim.transform, "Ledger border", Rule, 0, 0, 1000, 988);
+        var panel = Block(border.transform, "Ledger", Paper, 0, 0, 996, 984).transform;
+        Block(panel, "Binding", Brass, -496, 0, 4, 984);
 
-        Label(panel, "LET HIM COOK!", 23, Brass, -222, 354, 442, 42, TextAlignmentOptions.MidlineLeft);
-        Label(panel, "SHIFT REPORT", 23, FadedInk, 222, 354, 442, 42, TextAlignmentOptions.MidlineRight);
-        Block(panel, "Header rule", Rule, 0, 323, 884, 2);
-        _day = Label(panel, "Day", 54, Ink, -120, 274, 644, 76, TextAlignmentOptions.MidlineLeft);
-        _daysLeft = Label(panel, "Days remaining", 23, Brass, 322, 272, 240, 46, TextAlignmentOptions.MidlineRight);
+        Label(panel, "LET HIM COOK!", 23, Brass, -222, 434, 442, 42, TextAlignmentOptions.MidlineLeft);
+        Label(panel, "SHIFT REPORT", 23, FadedInk, 222, 434, 442, 42, TextAlignmentOptions.MidlineRight);
+        Block(panel, "Header rule", Rule, 0, 403, 884, 2);
+        _day = Label(panel, "Day", 54, Ink, -120, 354, 644, 76, TextAlignmentOptions.MidlineLeft);
+        _daysLeft = Label(panel, "Days remaining", 23, Brass, 322, 352, 240, 46, TextAlignmentOptions.MidlineRight);
 
-        _receipts = Metric(panel, "RECEIPTS", -230, 192);
-        _expenses = Metric(panel, "EXPENSES", 230, 192);
-        _net = Metric(panel, "NET RESULT", -230, 88);
-        _orders = Metric(panel, "ORDERS SERVED", 230, 88);
-        Block(panel, "Totals rule", Rule, 0, 2, 884, 2);
+        _receipts = Metric(panel, "RECEIPTS", -230, 272);
+        _expenses = Metric(panel, "EXPENSES", 230, 272);
+        _net = Metric(panel, "NET RESULT", -230, 168);
+        _orders = Metric(panel, "ORDERS SERVED", 230, 168);
+        _sales = Detail(panel, "Sales breakdown", 69);
+        _supplies = Detail(panel, "Expenses breakdown", 33);
+        _charges = Detail(panel, "Inspection expenses", -3);
+        _condition = Detail(panel, "Kitchen condition", -39);
+        Block(panel, "Totals rule", Rule, 0, -69, 884, 2);
 
-        _cash = LedgerRow(panel, "Cash available", -36);
-        _debt = LedgerRow(panel, "Outstanding debt", -80);
-        _shortfall = LedgerRow(panel, "Funding shortfall", -124);
-        var track = Block(panel, "Funding track", new Color(0.065f, 0.06f, 0.05f), 0, -176, 884, 15);
+        _cash = LedgerRow(panel, "Cash available", -107);
+        _debt = LedgerRow(panel, "Outstanding debt", -151);
+        _shortfall = LedgerRow(panel, "Funding shortfall", -195);
+        var track = Block(panel, "Funding track", new Color(0.065f, 0.06f, 0.05f), 0, -247, 884, 15);
         _fundingFill = Block(track.transform, "Funding fill", Brass, 0, 0, 0, 0).rectTransform;
         Stretch(_fundingFill);
-        _funding = Label(panel, "Funding status", 21, Brass, -33, -213, 818, 39, TextAlignmentOptions.MidlineLeft);
-        _quality = Label(panel, "Service quality", 22, FadedInk, -33, -255, 818, 39, TextAlignmentOptions.MidlineLeft);
-        Block(panel, "Footer rule", Rule, 0, -283, 884, 2);
+        _funding = Label(panel, "Funding status", 21, Brass, 0, -284, 884, 39, TextAlignmentOptions.MidlineLeft);
+        _quality = Label(panel, "Service quality", 22, FadedInk, 0, -326, 884, 39, TextAlignmentOptions.MidlineLeft);
+        Block(panel, "Footer rule", Rule, 0, -354, 884, 2);
 
-        var buttonImage = Block(panel, "Summary Continue", Color.white, 0, -340, 884, 66);
+        var buttonImage = Block(panel, "Summary Continue", Color.white, 0, -411, 884, 66);
         buttonImage.raycastTarget = true;
         _continue = buttonImage.gameObject.AddComponent<Button>();
         _continue.targetGraphic = buttonImage;
@@ -152,6 +200,9 @@ public sealed class DaySummaryUI : MonoBehaviour
             0, 0, 824, 60, TextAlignmentOptions.Center);
         root.SetActive(false);
     }
+
+    private TMP_Text Detail(Transform parent, string title, float y) =>
+        Label(parent, title, 24, Ink, 0, y, 884, 34, TextAlignmentOptions.MidlineLeft);
 
     private TMP_Text Metric(Transform parent, string title, float x, float y)
     {
@@ -173,6 +224,9 @@ public sealed class DaySummaryUI : MonoBehaviour
         if (_font != null) label.font = _font;
         label.text = name;
         label.fontSize = size;
+        label.enableAutoSizing = true;
+        label.fontSizeMin = Mathf.Min(20f, size);
+        label.fontSizeMax = size;
         label.alignment = alignment;
         label.color = color;
         label.raycastTarget = false;

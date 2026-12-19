@@ -83,14 +83,14 @@ public class Dumpster : MonoBehaviour, IInteractable
         int low = Mathf.Max(1, minSpoiled);
         int high = Mathf.Max(low, maxSpoiled);
         int count = Random.Range(low, high + 1);
-        float difficulty = CampaignConfig.Active.Difficulty(GameManager.Instance?.Day ?? 1);
+        int day = GameManager.Instance?.Day ?? 1;
         Dictionary<string, int> foundItems = new Dictionary<string, int>();
 
         // Берём ингредиенты из пула, или фоллбэк на дефолтный
         for (int i = 0; i < count; i++)
         {
             IngredientData data = null;
-            if (freshIngredientPool != null && freshIngredientPool.Count > 0 && Random.Range(0, 100) < freshFoodChance * Mathf.Lerp(1f, 0.6f, difficulty))
+            if (freshIngredientPool != null && freshIngredientPool.Count > 0 && Random.Range(0, 100) < CampaignConfig.Active.FreshChance(freshFoodChance, day, i == 0))
             {
                 data = freshIngredientPool[Random.Range(0, freshIngredientPool.Count)];
             }

@@ -44,6 +44,7 @@ public sealed class AudioManager : MonoBehaviour
     private LoopHandle[] _loops;
     private int _nextSource;
     private bool _loopsPaused;
+    private bool _resumePending;
     private NightManager _boundNightManager;
 #if UNITY_EDITOR || DEVELOPMENT_BUILD
     private readonly HashSet<string> _missingKeys = new();
@@ -163,7 +164,11 @@ public sealed class AudioManager : MonoBehaviour
         StopAllLoops();
         if (nightMusic == null || nightMusic == alleyAmbience) StopMusic();
         else PlayMusic(nightMusic);
-        if (_ambientSource.clip != null && !_ambientSource.isPlaying) _ambientSource.Play();
+        if (_ambientSource.clip != null && !_ambientSource.isPlaying)
+        {
+            _ambientSource.Play();
+            if (ModalPause.IsPaused) { _ambientSource.Pause(); _resumePending = true; }
+        }
     }
 
     private void OnDayStarted()
@@ -192,6 +197,7 @@ public sealed class AudioManager : MonoBehaviour
 
         _musicSource.clip = clip;
         _musicSource.Play();
+        if (ModalPause.IsPaused) { _musicSource.Pause(); _resumePending = true; }
     }
 
     public void StopMusic()
@@ -274,7 +280,12 @@ public sealed class AudioManager : MonoBehaviour
         source.maxDistance = 16f;
         source.transform.position = position ?? transform.position;
         source.Play();
-        if (loop && ModalPause.IsPaused) source.Pause();
+        if (loop && ModalPause.IsPaused)
+        {
+            source.Pause();
+            // A loop can start and the modal close before the next Update.
+            _resumePending = true;
+        }
     }
 
     public void PlayClip2D(AudioClip clip, float volume = 1f, float pitch = 1f)
@@ -329,7 +340,8 @@ public sealed class AudioManager : MonoBehaviour
     private void Update()
     {
         bool paused = ModalPause.IsPaused;
-        if (_loopsPaused == paused) return;
+        if (_loopsPaused == paused && !_resumePending) return;
+        _resumePending = false;
         _loopsPaused = paused;
         if (paused)
         {

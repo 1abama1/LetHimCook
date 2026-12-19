@@ -17,12 +17,14 @@ MonoBehaviour:
   onceOnly: 1
   skippable: 1
   fadeTransition: 1
-  duration: 2.6
+  duration: 6.46
   anchorName: CutsceneAnchor_Corner
   cameraStartOffset: {x: 1.8, y: 1.7, z: 1.8}
   cameraEndOffset: {x: 1.2, y: 1.6, z: 1.2}
   cameraLookOffset: {x: 0, y: 1.2, z: 0}
   fieldOfView: 45
+  stageLightColor: {r: 0.52, g: 0.71, b: 0.62, a: 1}
+  stageLightIntensity: 0.5
   timelineAsset: {fileID: 11400000, guid: eb8b5c757e56fcb43af67ceebee10beb, type: 2}
   audioCue: freezer
   secondaryAudioCue: 
@@ -34,7 +36,7 @@ MonoBehaviour:
     animatorStateOrTrigger: 
     hideDuringPlayback: 0
   dialogueBeats:
-  - startTime: 0.2
-    endTime: 2.5
+  - startTime: 0.45
+    endTime: 5.91
     speaker: Lorenzo
     line: You said you would wait in the car, Angelo. How much was my share?

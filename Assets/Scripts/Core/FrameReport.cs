@@ -14,6 +14,7 @@ public sealed class FrameReport : MonoBehaviour
     readonly ProfilerRecorder[] recorders = new ProfilerRecorder[counters.Length];
     readonly long[] sums = new long[counters.Length];
     CampaignState phase;
+    int width, height;
     int count, day, gpuSamples, cpuSamples, renderSamples, collections;
     double elapsed, cpu, render, gpu;
 
@@ -27,7 +28,7 @@ public sealed class FrameReport : MonoBehaviour
 
     void Start()
     {
-        Debug.Log($"[Frames] {SystemInfo.processorType} / {SystemInfo.graphicsDeviceName} / {SystemInfo.systemMemorySize} MiB / {QualitySettings.names[QualitySettings.GetQualityLevel()]} / vSync {QualitySettings.vSyncCount}");
+        Debug.Log($"[Frames] {SystemInfo.processorType} / {SystemInfo.graphicsDeviceName} / {SystemInfo.graphicsDeviceType} / {SystemInfo.graphicsDeviceVersion} / {SystemInfo.systemMemorySize} MiB / {QualitySettings.names[QualitySettings.GetQualityLevel()]} / vSync {QualitySettings.vSyncCount}");
         for (int i = 0; i < counters.Length; i++)
             recorders[i] = ProfilerRecorder.StartNew(i < 3 ? ProfilerCategory.Render : ProfilerCategory.Memory, counters[i]);
     }
@@ -40,7 +41,9 @@ public sealed class FrameReport : MonoBehaviour
             Flush();
             return;
         }
-        if (phase != game.State || day != game.Day) Flush();
+        if (phase != game.State || day != game.Day || width != Screen.width || height != Screen.height) Flush();
+        width = Screen.width;
+        height = Screen.height;
         day = game.Day;
         phase = game.State;
         if (count == 0)
@@ -76,7 +79,7 @@ public sealed class FrameReport : MonoBehaviour
         {
             Array.Sort(frames, 0, count);
             float p99 = frames[Mathf.CeilToInt(count * 0.99f) - 1];
-            string stats = FormattableString.Invariant($"[Frames] day={day} phase={phase} size={Screen.width}x{Screen.height} n={count} ms={elapsed:F0} fps={count*1000/elapsed:F2} p99ms={p99:F2} lowFPS={1000/p99:F2} mainMs={Mean(cpu,cpuSamples)} renderMs={Mean(render,renderSamples)} gpuMs={Mean(gpu,gpuSamples)} gc={GC.CollectionCount(0)-collections}");
+            string stats = FormattableString.Invariant($"[Frames] day={day} phase={phase} size={width}x{height} api={SystemInfo.graphicsDeviceType} n={count} ms={elapsed:F0} fps={count*1000/elapsed:F2} avgMs={elapsed/count:F2} p99ms={p99:F2} lowFPS={1000/p99:F2} mainMs={Mean(cpu,cpuSamples)} renderMs={Mean(render,renderSamples)} gpuMs={Mean(gpu,gpuSamples)} gc={GC.CollectionCount(0)-collections}");
             for (int i = 0; i < counters.Length; i++)
                 if (recorders[i].Valid) stats += $" {counters[i]}={sums[i]/count}";
             Debug.Log(stats);

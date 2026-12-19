@@ -17,6 +17,45 @@ public class DemoRulesTests
     private static object Property(object target, string property) =>
         target.GetType().GetProperty(property).GetValue(target);
 
+    [TestCase("ColdRoom")]
+    [TestCase("InspectorAI")]
+    public void PlayerSelectorRecognizesInteractionTargets(string component)
+    {
+        Assert.That(Game("IInteractable").IsAssignableFrom(Game(component)), Is.True, component);
+    }
+
+    [Test]
+    public void ShiftLedgerSeparatesIncomeCostsAndDays()
+    {
+        var type = Game("EconomyTransaction");
+        var rows = Array.CreateInstance(type, 6);
+        void Add(int i, int day, int amount, string kind) =>
+            rows.SetValue(Activator.CreateInstance(type, day, amount, Enum.Parse(Game("TransactionType"), kind)), i);
+        Add(0, 1, 90, "FoodSale");
+        Add(1, 1, 8, "ResourceSale");
+        Add(2, 1, -27, "Purchase");
+        Add(3, 1, -10, "Fine");
+        Add(4, 1, -18, "OperatingExpense");
+        Add(5, 2, -20, "Household");
+        var calculate = Game("ShiftLedger").GetMethod("Calculate");
+        var first = calculate.Invoke(null, new object[] { rows, 1 });
+        Assert.That(Property(first, "Net"), Is.EqualTo(43));
+        Assert.That(first.GetType().GetField("FoodSales").GetValue(first), Is.EqualTo(90));
+        Assert.That(first.GetType().GetField("Fines").GetValue(first), Is.EqualTo(10));
+        Assert.That(Property(calculate.Invoke(null, new object[] { rows, 0 }), "Net"), Is.EqualTo(23));
+        Assert.That(Property(calculate.Invoke(null, new object[] { rows, 7 }), "Net"), Is.Zero);
+    }
+
+    [TestCase("Campaign/Standard", 25f)]
+    [TestCase("Campaign/Showcase", 30f)]
+    public void ScavengingOnlyBoostsFirstRollOfEachSearch(string path, float chance)
+    {
+        var config = Resources.Load(path, Game("CampaignConfig"));
+        Assert.That(Call(config, "FreshChance", 15, 1, true), Is.EqualTo(chance));
+        Assert.That(Call(config, "FreshChance", 15, 7, false), Is.EqualTo(9f).Within(0.01f));
+        Assert.That(Call(config, "FreshChance", 0, 1, true), Is.EqualTo(0f));
+    }
+
     private static int Money(object economy) => (int)Property(economy, "Money");
 
     private static object Ingredient(string name, int rot = 0, int process = 0, int contamination = 0)

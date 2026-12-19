@@ -21,6 +21,7 @@ MonoBehaviour:
   MaxCustomers: 3
   CustomerPatience: 41
   ArrestFine: 35
+  FirstFindBonus: 15
   JunkSalePrice: 8
   IngredientUnitPrice: 9
   OperatingExpense: 18

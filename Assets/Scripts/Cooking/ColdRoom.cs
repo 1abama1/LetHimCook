@@ -2,7 +2,7 @@ using UnityEngine;
 
 // The room is a separate set in Morning. Each doorway uses the same interaction
 // selector as the kitchen. The grinder commits only after a second, timed input.
-public sealed class ColdRoom : MonoBehaviour, IInteractionAnchored
+public sealed class ColdRoom : MonoBehaviour, IInteractable
 {
     public Transform interior;
     public Transform kitchen;
@@ -16,7 +16,6 @@ public sealed class ColdRoom : MonoBehaviour, IInteractionAnchored
     public bool Inside { get; private set; }
     public bool Loaded { get; private set; }
     public bool Grinding => _remaining > 0f;
-    public Transform InteractionAnchor => transform;
 
     private float _remaining;
     private float _totalGrind;
@@ -28,6 +27,7 @@ public sealed class ColdRoom : MonoBehaviour, IInteractionAnchored
     private ParticleSystem _frostParticles;
     private bool _warnedPhaseEnd;
     private bool _savedAtmosphere;
+    private bool _savedFog;
     private Color _savedAmbient;
     private Color _savedFogColor;
     private float _savedFogDensity;
@@ -61,10 +61,12 @@ public sealed class ColdRoom : MonoBehaviour, IInteractionAnchored
 
     public bool CanInteract(PlayerController player)
     {
-        if (!Prep || player == null || player.HeldPlate != null || player.HeldIngredient != null) return false;
+        if (!Prep || player == null) return false;
+        if (action == FreezerAction.Exit) return entrance != null && entrance.Inside;
+        if (player.HeldPlate != null || player.HeldIngredient != null) return false;
         if (action == FreezerAction.Enter) return !Inside && Unlocked;
         if (entrance == null || !entrance.Inside) return false;
-        return action == FreezerAction.Exit || (Story != null && Story.StoryBatchAvailable);
+        return Story != null && Story.StoryBatchAvailable;
     }
 
     public string Prompt(PlayerController player) => action switch
@@ -204,6 +206,7 @@ public sealed class ColdRoom : MonoBehaviour, IInteractionAnchored
             {
                 _savedAtmosphere = true;
                 _savedAmbient = RenderSettings.ambientLight;
+                _savedFog = RenderSettings.fog;
                 _savedFogColor = RenderSettings.fogColor;
                 _savedFogDensity = RenderSettings.fogDensity;
             }
@@ -219,6 +222,7 @@ public sealed class ColdRoom : MonoBehaviour, IInteractionAnchored
             {
                 _savedAtmosphere = false;
                 RenderSettings.ambientLight = _savedAmbient;
+                RenderSettings.fog = _savedFog;
                 RenderSettings.fogColor = _savedFogColor;
                 RenderSettings.fogDensity = _savedFogDensity;
             }
@@ -259,8 +263,7 @@ public sealed class ColdRoom : MonoBehaviour, IInteractionAnchored
     {
         if (action == FreezerAction.Enter && Inside)
         {
-            Inside = false;
-            ApplyFreezerAtmosphere(false);
+            Leave();
         }
         Cancel();
     }

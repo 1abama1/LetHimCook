@@ -65,6 +65,10 @@ public class DemoSceneTests
         Click(play);
         if (hadPreset) PlayerPrefs.SetInt("StandardCampaign", oldPreset);
         else PlayerPrefs.DeleteKey("StandardCampaign");
+        // Skip the opening through the same public action used by the cinematic HUD.
+        yield return WaitUntil(() => Find("CutsceneManager") != null &&
+            (bool)Read(Find("CutsceneManager"), "IsPlaying"), "Opening cinematic", 25f);
+        Call(Find("CutsceneManager"), "Skip");
         yield return WaitUntil(() => Manager != null && ButtonNamed("Continue") != null, "Prologue button");
         var continueButton = ButtonNamed("Continue");
         yield return WaitUntil(() => TopButtonAt(continueButton) == continueButton,
@@ -568,8 +572,9 @@ public class DemoSceneTests
 #endif
             InputSystem.QueueStateEvent(keyboard, new KeyboardState());
             yield return null;
+            EventSystem.current.SetSelectedGameObject(null);
             InputSystem.QueueStateEvent(keyboard, new KeyboardState(Key.Enter));
-            yield return WaitUntil(() => ButtonNamed("Summary Continue") == null, "Enter submits the selected button during pause");
+            yield return WaitUntil(() => ButtonNamed("Summary Continue") == null, "Enter works even after the paper loses selection");
             Assert.That(Time.timeScale, Is.Zero, "The campaign still owns the modal for the next briefing");
             yield return WaitUntil(() => ButtonNamed("Continue") != null, "Day 2 briefing");
             Click(ButtonNamed("Continue"));
@@ -605,6 +610,21 @@ public class DemoSceneTests
         var loop = audio.GetComponentsInChildren<AudioSource>().Single(source =>
             source.loop && source.gameObject.name.StartsWith("SFX_Source_"));
         var clip = loop.clip;
+        Assert.That(clip.name, Is.EqualTo("Skillet"));
+        var modal = Game("ModalPause");
+        modal.GetMethod("Acquire").Invoke(null, new object[] { fryer });
+        try
+        {
+            yield return null;
+            Assert.That(loop.isPlaying, Is.False, "A modal pauses frying");
+            Assert.That(loop.clip, Is.SameAs(clip));
+        }
+        finally
+        {
+            modal.GetMethod("Release").Invoke(null, new object[] { fryer });
+        }
+        yield return null;
+        Assert.That(loop.isPlaying, Is.True, "Frying resumes without a new station interaction");
         for (int cue = 0; cue < 32; cue++) Call(audio, "Play", "plate_pickup");
         Assert.That(loop.clip, Is.SameAs(clip));
         Assert.That(loop.loop, Is.True);
@@ -736,6 +756,14 @@ public class DemoSceneTests
         var delivery = Find("DeliveryCounter");
         int before = (int)Read(economy, "Money");
         var reputationAtSale = (float)Field(Find("RestaurantReputation"), "reputation");
+        float patience = (float)Read(customer, "PatiencePercent");
+        int tip = contaminated || reserve || patience < 0.5f ? 0 : Field(customer, "profile").ToString() switch
+        {
+            "Loyal" => 6,
+            "Demanding" => 10,
+            "Impatient" when patience >= 0.65f => 5,
+            _ => 0
+        };
         Call(delivery, "Interact", player);
         int after = (int)Read(economy, "Money");
         int expectedPayment = contaminated ? 0 : Mathf.RoundToInt((int)Field(recipe, "basePayment")
@@ -746,7 +774,7 @@ public class DemoSceneTests
             Assert.That(after-before, Is.EqualTo(0).Or.EqualTo(Mathf.RoundToInt((int)Field(recipe, "basePayment") * 1.4f)));
             Assert.That(Call(Find("StoryManager"),"HasFlag","reserve_served"), Is.True);
         }
-        else Assert.That(after - before, Is.EqualTo(expectedPayment));
+        else Assert.That(after - before, Is.EqualTo(expectedPayment + tip));
         Assert.That(Read(player, "HeldPlate"), Is.Null);
         Assert.That(((ICollection)Read(plate, "Contents")).Count, Is.Zero);
         Assert.That(((Component)plate).gameObject.activeSelf, Is.False, "Served plate is immediately excluded from interaction");
@@ -1220,7 +1248,7 @@ public class DemoSceneTests
         Call(Manager, "AdvancePhase");
         yield return WaitUntil(() => ButtonNamed("Summary Continue") != null, "Day 3 closing");
         Click(ButtonNamed("Summary Continue"));
-        yield return WaitUntil(() => State == "StoryEvent" && ButtonNamed("Continue") != null, "Accident");
+        yield return WaitUntil(() => State == "StoryEvent" && ButtonNamed("Continue") != null, "Accident", 20f);
         Click(ButtonNamed("Continue"));
         yield return WaitUntil(() => State == "NightScavenging" && (bool)Read(Manager,"IsWorldAvailable"), "Day 4");
         yield return ReachService(null, true);
@@ -1309,7 +1337,7 @@ public class DemoSceneTests
             Assert.That(canvas.gameObject.activeSelf, Is.False);
             if (day < 7)
             {
-                yield return WaitUntil(() => State == "StoryEvent" && ButtonNamed("Continue") != null, "Next day's briefing");
+                yield return WaitUntil(() => State == "StoryEvent" && ButtonNamed("Continue") != null, "Next day's briefing", 20f);
                 ButtonNamed("Continue").onClick.Invoke();
                 yield return WaitUntil(() => State == "NightScavenging" && (bool)Read(manager, "IsWorldAvailable"), "Next night");
             }
@@ -1319,7 +1347,7 @@ public class DemoSceneTests
         int before = (int)Read(Economy, "Money");
         if (paid) Assert.That(before, Is.GreaterThanOrEqualTo(3000), "Funds earned through the shop and delivery counter");
         ButtonNamed("Continue").onClick.Invoke();
-        yield return WaitUntil(() => State == "Ending" && ButtonNamed("Btn_PLAY AGAIN") != null, "Ending and restart button");
+        yield return WaitUntil(() => State == "Ending" && ButtonNamed("Btn_PLAY AGAIN") != null, "Ending and restart button", 20f);
         Assert.That(Read(Economy, "DebtSettled"), Is.EqualTo(paid));
         Assert.That(Read(Economy, "Money"), Is.EqualTo(before - (paid ? 3000 : 0)));
         Call(manager, "AdvancePhase");
@@ -1327,7 +1355,7 @@ public class DemoSceneTests
         Assert.That(Read(manager, "Day"), Is.EqualTo(7));
         Click(ButtonNamed("Btn_PLAY AGAIN"));
         yield return WaitUntil(() => Manager != null && State == "Prologue" && ButtonNamed("Continue") != null,
-            "Play Again starts a fresh prologue");
+            "Play Again starts a fresh prologue", 25f);
         Assert.That(Read(Manager, "Day"), Is.EqualTo(1));
         Assert.That(Read(Economy, "Money"), Is.EqualTo(100));
         Assert.That(Read(Economy, "DebtSettled"), Is.False);
@@ -1454,6 +1482,9 @@ public class DemoSceneTests
         Call(fryer, "AdvanceManualWork", player, 2.0f);
         Assert.That(Read(fryer, "IsDirty"), Is.False);
         Assert.That((int)Read(story, "Hygiene"), Is.EqualTo(Mathf.Min(100, soiledHygiene + 6)));
+        Call(fryer, "AdvanceManualWork", player, 2.0f);
+        Assert.That((int)Read(story, "Hygiene"), Is.EqualTo(Mathf.Min(100, soiledHygiene + 6)),
+            "Cleaning an already clean station must not grant another hygiene bonus");
     }
 
     [UnityTest]
@@ -1485,6 +1516,7 @@ public class DemoSceneTests
 
         // 3. Contextual dialogue panel replaces instant E payment.
         var player = Find("PlayerController");
+        Call(inspector, "SetState", Enum.Parse(Game("InspectorState"), "Inspect"), 1.75f, "Checking the stove");
         Call(inspector, "Interact", player);
         Assert.That(Time.timeScale, Is.Zero, "Inspection panel pauses gameplay");
         Assert.That(Read(inspector, "CurrentState").ToString(), Is.EqualTo("Dialogue"));
@@ -1494,6 +1526,9 @@ public class DemoSceneTests
         Assert.That(closeBtn, Is.Not.Null);
         Assert.That(bribeBtn.interactable, Is.True);
         Click(closeBtn);
+        Assert.That(Read(inspector, "CurrentState").ToString(), Is.EqualTo("Inspect"));
+        Assert.That(inspector.GetType().GetField("_stateTimer", BindingFlags.Instance | BindingFlags.NonPublic)
+            .GetValue(inspector), Is.EqualTo(1.75f), "Closing the report preserves the time remaining at a station");
         yield return null;
         Assert.That(Time.timeScale, Is.EqualTo(1f), "Closing dialogue resumes gameplay");
         Assert.That((bool)Read(inspector, "Present"), Is.True);
@@ -1526,6 +1561,23 @@ public class DemoSceneTests
         yield return WaitUntil(() => !(bool)Read(inspector, "Present"), "Clean report evaluates and departs");
         Assert.That((string)Read(inspector, "LastResultSummary"), Is.EqualTo("Passed"));
         Assert.That((float)Field(Find("RestaurantReputation"), "reputation"), Is.EqualTo(repBefore + 2f));
+
+        // 7. An unfinished visit at closing still writes a single fine to the day's ledger.
+        Game("InspectorAI").GetMethod("EndVisits").Invoke(null, null);
+        Call(story, "SoilKitchen", 60);
+        Game("InspectorAI").GetMethod("BeginVisits").Invoke(null, new object[] { 5 });
+        float arrivalSuspicion = (float)Field(inspector, "suspicion");
+        Assert.That(arrivalSuspicion, Is.GreaterThan(0f), "Poor hygiene contributes to arrival suspicion");
+        Call(inspector, "AddSuspicion", 56f - arrivalSuspicion);
+        Call(Economy, "EarnMoney", 100);
+        Call(Manager, "AdvancePhase");
+        yield return WaitUntil(() => State == "DaySummary" && ButtonNamed("Summary Continue") != null, "Closing after a failed inspection");
+        Assert.That((bool)Read(inspector, "Present"), Is.False);
+        int fine = (int)Field(inspector, "fineAmount");
+        Assert.That(Read(inspector, "LastResultSummary"), Is.EqualTo($"Fined ${fine}"));
+        var fines = ((IEnumerable)Read(Economy, "Transactions")).Cast<object>()
+            .Where(entry => Field(entry, "Type").ToString() == "Fine");
+        Assert.That(fines.Select(entry => (int)Field(entry, "Amount")), Is.EqualTo(new[] { -fine }));
     }
 
     [UnityTest]
@@ -1550,20 +1602,49 @@ public class DemoSceneTests
         Assert.That(completed, Is.True);
         Assert.That(Time.timeScale, Is.EqualTo(1f));
 
-        // Play day2_pressure and skip mid-playback safely; verify camera & ModalPause restore cleanly.
+        // Replay the opening on stage too. EnterCampaign skips during the initial fade.
+        Call(cutscenes, "ResetPlayedHistory");
         var player = Find("PlayerController");
-        var topDown = Camera.main.GetComponent<MonoBehaviour>();
-        bool skipDone = false;
-        var routine = (IEnumerator)Call(cutscenes, "Play", "day2_pressure", (Action)(() => skipDone = true));
-        ((MonoBehaviour)cutscenes).StartCoroutine(routine);
-        yield return WaitUntil(() => (bool)Read(cutscenes, "IsPlaying"), "Cutscene playing");
-        Assert.That(Time.timeScale, Is.Zero, "Cutscene owns ModalPause during playback");
-        Assert.That(Object.FindObjectsByType<AudioListener>(FindObjectsSortMode.None).Count(l => l.isActiveAndEnabled), Is.EqualTo(1));
-        Call(cutscenes, "Skip");
-        yield return WaitUntil(() => skipDone && !(bool)Read(cutscenes, "IsPlaying"), "Cutscene skipped cleanly");
-        Assert.That(Time.timeScale, Is.EqualTo(1f), "ModalPause released after skip");
-        Assert.That(topDown == null || topDown.enabled, Is.True, "Main camera controller restored");
-        Assert.That((bool)Read(player, "GameplayInputAvailable"), Is.True, "Player control restored");
+        var camera = Camera.main;
+        foreach (var id in expectedIds)
+        {
+            bool skipDone = false;
+            var routine = (IEnumerator)Call(cutscenes, "Play", id, (Action)(() => skipDone = true));
+            ((MonoBehaviour)cutscenes).StartCoroutine(routine);
+            yield return WaitUntil(() => GameObject.Find("CutsceneStage") != null && !camera.enabled, id + " staged");
+            var director = ((Component)cutscenes).GetComponent<UnityEngine.Playables.PlayableDirector>();
+            var caption = GameObject.Find("Caption").GetComponent<TMP_Text>();
+            yield return WaitUntil(() => director.playableAsset != null && director.time > 0 && caption.text.Length > 0,
+                id + " plays the Timeline and shows dialogue");
+            if (id == "opening_ultimatum")
+            {
+                var speaker = GameObject.Find("Speaker").GetComponent<TMP_Text>();
+                speaker.ForceMeshUpdate();
+                Assert.That(speaker.text, Does.Contain("Señor"));
+                Assert.That(speaker.textInfo.characterInfo.Take(speaker.textInfo.characterCount)
+                    .Any(c => c.isVisible && c.textElement.unicode == 0xF1), Is.True, "Rendered ñ in the opening");
+            }
+            Assert.That(Time.timeScale, Is.Zero, id);
+            Assert.That(Object.FindObjectsByType<AudioListener>(FindObjectsSortMode.None).Count(l => l.isActiveAndEnabled), Is.EqualTo(1));
+            var actors = GameObject.Find("CutsceneStage").GetComponentsInChildren(Game("CutsceneActorProxy"), true);
+            Assert.That(actors, Is.Not.Empty, id);
+            foreach (var actor in actors)
+            {
+                string role = Field(actor, "role").ToString();
+                if (role != "Angelo" && role != "Corbo" && role != "Vincenzo") continue;
+                Assert.That(Field(actor, "isTemporaryFallbackProxy"), Is.False, id + " / " + role);
+                Assert.That(actor.GetComponentInChildren<Renderer>(true), Is.Not.Null, role);
+            }
+            Call(cutscenes, "Skip");
+            yield return WaitUntil(() => skipDone && !(bool)Read(cutscenes, "IsPlaying"), id + " skipped");
+            yield return null;
+            Assert.That(GameObject.Find("CutsceneStage"), Is.Null, id);
+            Assert.That(director.playableAsset, Is.Null, id);
+            Assert.That((bool)Call(cutscenes, "HasPlayed", id), Is.True, id);
+            Assert.That(Time.timeScale, Is.EqualTo(1f), id);
+            Assert.That(camera.isActiveAndEnabled, Is.True, id);
+            Assert.That((bool)Read(player, "GameplayInputAvailable"), Is.True, id);
+        }
     }
 
     [UnityTest]
@@ -1576,7 +1657,7 @@ public class DemoSceneTests
         Call(Manager, "AdvancePhase");
         yield return WaitUntil(() => ButtonNamed("Summary Continue") != null, "Day 3 close");
         Click(ButtonNamed("Summary Continue"));
-        yield return WaitUntil(() => State == "StoryEvent" && ButtonNamed("Continue") != null, "Day 4 story");
+        yield return WaitUntil(() => State == "StoryEvent" && ButtonNamed("Continue") != null, "Day 4 story", 20f);
         Click(ButtonNamed("Continue"));
         yield return WaitUntil(() => State == "NightScavenging" && (bool)Read(Manager, "IsWorldAvailable"), "Day 4 night");
 
@@ -1588,21 +1669,28 @@ public class DemoSceneTests
         Call(Find("ShopUI"), "OnContinuePressed");
         yield return WaitUntil(() => State == "MorningPreparation" && (bool)Read(Manager, "IsWorldAvailable"), "Day 4 prep");
 
-        // Verify all 5 customer profiles' patience & tip behavior
         var spawner = (Component)Find("ClientSpawner");
         var recipe = ((IList)Field(Find("RecipeManager"), "allRecipes")).Cast<object>().First();
         var profileType = Game("CustomerProfile");
-        var dummyGo = new GameObject("ProfileProbe");
-        var npc = dummyGo.AddComponent(Game("ClientNPC"));
-        var init5 = npc.GetType().GetMethod("Init", new[] { Game("ClientSpawner"), typeof(long), Game("RecipeData"), typeof(float), profileType });
-        init5.Invoke(npc, new object[] { spawner, 999L, recipe, 30f, Enum.Parse(profileType, "Impatient") });
-        float impatientPatience = (float)Field(npc, "patienceTime");
-        init5.Invoke(npc, new object[] { spawner, 1000L, recipe, 30f, Enum.Parse(profileType, "Loyal") });
-        float loyalPatience = (float)Field(npc, "patienceTime");
-        Assert.That(impatientPatience, Is.LessThan(30f));
-        Assert.That(loyalPatience, Is.GreaterThan(30f));
-        Assert.That((int)Call(npc, "CalculateTip", false, false), Is.GreaterThan(0));
-        Object.Destroy(dummyGo);
+        var init = Game("ClientNPC").GetMethod("Init", new[] { Game("ClientSpawner"), typeof(long), Game("RecipeData"), typeof(float), profileType });
+        var profiles = new[]
+        {
+            (Name: "Normal", Patience: 30f, Tip: 0),
+            (Name: "Impatient", Patience: 23.4f, Tip: 5),
+            (Name: "Loyal", Patience: 37.2f, Tip: 6),
+            (Name: "Demanding", Patience: 26.4f, Tip: 10),
+            (Name: "StoryRelated", Patience: 33.6f, Tip: 0)
+        };
+        foreach (var profile in profiles)
+        {
+            var dummyGo = new GameObject("ProfileProbe");
+            var npc = dummyGo.AddComponent(Game("ClientNPC"));
+            init.Invoke(npc, new object[] { spawner, 999L, recipe, 30f, Enum.Parse(profileType, profile.Name) });
+            Assert.That((float)Field(npc, "patienceTime"), Is.EqualTo(profile.Patience).Within(0.01f), profile.Name);
+            Assert.That((int)Call(npc, "CalculateTip", false, false), Is.EqualTo(profile.Tip), profile.Name);
+            Assert.That((int)Call(npc, "CalculateTip", false, true), Is.Zero, profile.Name);
+            Object.Destroy(dummyGo);
+        }
 
         // Enter freezer through ordinary player movement & E interaction (TryInteract)
         var player = (Component)Find("PlayerController");
@@ -1610,23 +1698,40 @@ public class DemoSceneTests
         var grinder = (Component)Field(entrance, "grinder");
         var story = Find("StoryManager");
 
-        // Walk/face entrance door and press TryInteract
+        bool originalFog = RenderSettings.fog;
+        RenderSettings.fog = false;
+        Color kitchenFogColor = RenderSettings.fogColor;
+        float kitchenFogDensity = RenderSettings.fogDensity;
+
+        IEnumerator AwaitPrompt(string expected)
+        {
+            float deadline = Time.realtimeSinceStartup + 3f;
+            while (!((string)Read(player, "CurrentPrompt")).Contains(expected) && Time.realtimeSinceStartup < deadline)
+                yield return null;
+            Assert.That((string)Read(player, "CurrentPrompt"), Does.Contain(expected),
+                $"State={State}, input={Read(player, "GameplayInputAvailable")}, position={player.transform.position}, inside={Read(entrance, "Inside")}");
+        }
+
+        Assert.That(Call(entrance, "CanInteract", player), Is.True, "Day four briefing unlocks the freezer");
+        // Face the freezer door and use the player's normal interaction.
         Teleport(player, entrance.transform.position + Vector3.back * 1.15f, Quaternion.identity, true);
         yield return new WaitForFixedUpdate();
         yield return null;
-        Assert.That((string)Read(player, "CurrentPrompt"), Does.Contain("Enter freezer"));
+        yield return AwaitPrompt("Enter freezer");
         Call(player, "TryInteract");
         yield return new WaitForFixedUpdate();
         Assert.That((bool)Read(entrance, "Inside"), Is.True);
 
-        // Grind all 4 portions down to 0, cancelling once mid-grind via Exit door first to verify cancellation!
+        Assert.That(RenderSettings.fog, Is.True, "The freezer enables its fog on entry");
+
+        // Start the grinder, then leave before the first portion finishes.
         Teleport(player, grinder.transform.position + Vector3.back * 0.9f, Quaternion.identity, true);
         yield return new WaitForFixedUpdate();
         yield return null;
-        Assert.That((string)Read(player, "CurrentPrompt"), Does.Contain("Load one portion"));
+        yield return AwaitPrompt("Load one portion");
         Call(player, "TryInteract");
         yield return null;
-        Assert.That((string)Read(player, "CurrentPrompt"), Does.Contain("Turn crank"));
+        yield return AwaitPrompt("Turn crank");
         Call(player, "TryInteract");
         Assert.That((bool)Read(grinder, "Grinding"), Is.True);
         // Cancel via Exit door!
@@ -1634,34 +1739,43 @@ public class DemoSceneTests
             .Single(c => Field(c, "action").ToString() == "Exit");
         Teleport(player, exitDoor.transform.position + Vector3.forward * 0.85f, Quaternion.LookRotation(Vector3.back), true);
         yield return new WaitForFixedUpdate();
-        yield return null;
+        yield return AwaitPrompt("Back to kitchen");
         Call(player, "TryInteract");
         Assert.That((bool)Read(entrance, "Inside"), Is.False);
         Assert.That((bool)Read(grinder, "Grinding"), Is.False);
         Assert.That((int)Read(story, "BatchesRemaining"), Is.EqualTo(4), "Cancelled grind grants zero extra resources");
+        Assert.That(RenderSettings.fog, Is.False, "Leaving restores the kitchen's fog toggle");
+        Assert.That(RenderSettings.fogColor, Is.EqualTo(kitchenFogColor));
+        Assert.That(RenderSettings.fogDensity, Is.EqualTo(kitchenFogDensity));
+        RenderSettings.fog = originalFog;
 
-        // Re-enter and grind 1 portion cleanly, then exhaust remaining to 0 and verify still enterable without granting resources
+        // Re-enter and grind all four portions through the player interaction.
         Teleport(player, entrance.transform.position + Vector3.back * 1.15f, Quaternion.identity, true);
         yield return new WaitForFixedUpdate();
-        yield return null;
+        yield return AwaitPrompt("Enter freezer");
         Call(player, "TryInteract");
         Teleport(player, grinder.transform.position + Vector3.back * 0.9f, Quaternion.identity, true);
         yield return new WaitForFixedUpdate();
         yield return null;
-        Call(player, "TryInteract");
-        yield return null;
-        Call(player, "TryInteract");
-        yield return WaitUntil(() => (int)Read(story, "BatchesRemaining") == 3, "First portion processed via controls");
-
-        // Drain remaining 3 to test exhausted accessibility
-        while ((int)Read(story, "BatchesRemaining") > 0)
-            Call(story, "FinishGrinding");
+        for (int remaining = 4; remaining > 0; remaining--)
+        {
+            yield return AwaitPrompt("Load one portion");
+            Call(player, "TryInteract");
+            yield return null;
+            yield return AwaitPrompt("Turn crank");
+            Call(player, "TryInteract");
+            Assert.That((bool)Read(grinder, "Grinding"), Is.True);
+            int expectedRemaining = remaining - 1;
+            yield return WaitUntil(() => (int)Read(story, "BatchesRemaining") == expectedRemaining,
+                $"Grinder leaves {expectedRemaining} sealed portions");
+            yield return null;
+        }
         Call(exitDoor, "Interact", player);
         Assert.That((bool)Read(entrance, "Inside"), Is.False);
         Teleport(player, entrance.transform.position + Vector3.back * 1.15f, Quaternion.identity, true);
         yield return new WaitForFixedUpdate();
         yield return null;
-        Assert.That((string)Read(player, "CurrentPrompt"), Does.Contain("Empty"));
+        yield return AwaitPrompt("Empty");
         Call(player, "TryInteract");
         Assert.That((bool)Read(entrance, "Inside"), Is.True, "Exhausted cold room remains accessible for narrative staging");
         Assert.That((bool)Call(grinder, "CanInteract", player), Is.False, "Grinder cannot grant additional resources when empty");

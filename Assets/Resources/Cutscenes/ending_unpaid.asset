@@ -17,12 +17,14 @@ MonoBehaviour:
   onceOnly: 1
   skippable: 1
   fadeTransition: 1
-  duration: 3.6
+  duration: 11.75
   anchorName: CutsceneAnchor_Kitchen
   cameraStartOffset: {x: -2.5, y: 2.2, z: -2.5}
   cameraEndOffset: {x: -3.3, y: 2.6, z: -3.3}
   cameraLookOffset: {x: 0, y: 0.9, z: 0}
   fieldOfView: 45
+  stageLightColor: {r: 0.57, g: 0.69, b: 0.84, a: 1}
+  stageLightIntensity: 0.3
   timelineAsset: {fileID: 11400000, guid: ccb416975ccd3bb4d93b47f202a3e2c8, type: 2}
   audioCue: freezer
   secondaryAudioCue: 
@@ -31,14 +33,17 @@ MonoBehaviour:
   - role: 0
     localPosition: {x: 0, y: 0, z: 0}
     localEulerAngles: {x: 0, y: 45, z: 0}
-    animatorStateOrTrigger: 
+    animatorStateOrTrigger: Idle
     hideDuringPlayback: 0
+    model: {fileID: 919132149155446097, guid: cab3e4491c7e2064885e39bcf6c71628, type: 3}
+    animatorController: {fileID: 9100000, guid: 78dff737c6c6b3b4494a61556f46734e, type: 2}
+    avatar: {fileID: 9000000, guid: ce42fc79ad28498419b084ec6183e471, type: 3}
   dialogueBeats:
-  - startTime: 0.2
-    endTime: 1.8
+  - startTime: 0.45
+    endTime: 5.56
     speaker: "Se\xF1or P."
     line: You came up short, Angelo. We already visited your apartment.
-  - startTime: 1.85
-    endTime: 3.5
+  - startTime: 5.74
+    endTime: 11.2
     speaker: Spaccanapoli
     line: The stove goes cold. When he reaches home, the stairwell is quiet.

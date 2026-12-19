@@ -73,6 +73,7 @@ public class ClientSpawner : MonoBehaviour
 
     private void CleanDeadClients()
     {
+        bool headLost = _queue.Count > 0 && _queue[0] == null;
         bool changed = false;
         for (int i = _queue.Count - 1; i >= 0; i--)
         {
@@ -84,6 +85,8 @@ public class ClientSpawner : MonoBehaviour
         }
         if (changed)
             RefreshQueuePositions();
+        if (headLost && _queue.Count > 0)
+            _queue[0].GoToWindow();
     }
 
     // ──────────────────────────────────────────────────────────────
@@ -128,11 +131,17 @@ public class ClientSpawner : MonoBehaviour
     /// </summary>
     public void OnClientLeft(ClientNPC client)
     {
-        _queue.Remove(client);
-        RefreshQueuePositions();
+        bool wasFirst = _queue.Count > 0 && _queue[0] == client;
+        if (!_queue.Remove(client)) return;
 
-        // Следующий в очереди подходит к окошку
-        if (_queue.Count > 0 && _queue[0] != null)
+        if (wasFirst)
+        {
+            while (_queue.Count > 0 && _queue[0] == null)
+                _queue.RemoveAt(0);
+        }
+
+        RefreshQueuePositions();
+        if (wasFirst && _queue.Count > 0)
             _queue[0].GoToWindow();
     }
 

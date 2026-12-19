@@ -226,11 +226,18 @@ public class ShopUI : MonoBehaviour
         ScrollToTop(_stockScroll);
     }
 
+    private TMP_Text _forecast;
+
     private void RefreshUI()
     {
         var economy = PlayerEconomy.Instance;
         if (economy == null) return;
 
+        var config = CampaignConfig.Active;
+        int day = GameManager.Instance?.Day ?? 1;
+        int shortfall = economy.DebtSettled ? 0 : Mathf.Max(0, config.TotalDebt - economy.Money);
+        int pace = Mathf.CeilToInt(shortfall / (float)Mathf.Max(1, config.TotalDays - day + 1));
+        _forecast.text = $"Day {day} / {config.TotalDays}     Closing costs ${config.OperatingExpense}     Target +${pace} net per shift";
         _cashLabel.text = $"${economy.Money}";
         _quantityLabel.text = _quantity.ToString();
         _decreaseButton.interactable = _isShopping && _quantity > 1;
@@ -402,7 +409,9 @@ public class ShopUI : MonoBehaviour
         line.color = Gold;
         line.raycastTarget = false;
         CreateText("Title", header.transform, "Kitchen Market", 36f, TextMain, TextAlignmentOptions.Left,
-            0.031f, 0.15f, 0.65f, 0.85f, true);
+            0.031f, 0.39f, 0.73f, 0.94f, true);
+        _forecast = CreateText("Shift forecast", header.transform, "", 18f, Gold, TextAlignmentOptions.Left,
+            0.031f, 0.07f, 0.755f, 0.40f);
 
         var cash = CreatePanel("Cash", header.transform, PanelBg, 0.77f, 0.15f, 0.97f, 0.85f);
         CreateText("Caption", cash.transform, "Cash on hand", 15f, TextMuted, TextAlignmentOptions.Left,

@@ -523,6 +523,7 @@ public class ClientNPC : MonoBehaviour
         if (_isServed) return;
         _isServed = true;
         if (_bubbleBg != null) _bubbleBg.color = new Color(0.95f, 0.45f, 0.40f, 0.96f);
+        StoryManager.Instance?.RecordLostOrder();
         if (_bubbleLabel != null) _bubbleLabel.text = "Too slow!";
         AudioManager.Instance?.Play("order_fail");
         onClientAngry?.Invoke();

@@ -21,7 +21,7 @@ public enum InspectorState
     Recovery
 }
 
-public sealed class InspectorAI : MonoBehaviour, IInteractionAnchored
+public sealed class InspectorAI : MonoBehaviour, IInteractable, IInteractionAnchored
 {
     [Header("Navigation")]
     public Transform[] waypoints;
@@ -52,6 +52,8 @@ public sealed class InspectorAI : MonoBehaviour, IInteractionAnchored
 
     private InspectorState _state = InspectorState.Departed;
     private InspectorState _stateBeforeDialogue = InspectorState.ChooseTarget;
+    private float _timerBeforeDialogue;
+    private string _activityBeforeDialogue;
     private NavMeshAgent _agent;
     private Animator _animator;
     private InspectorPanelUI _panelUI;
@@ -62,9 +64,9 @@ public sealed class InspectorAI : MonoBehaviour, IInteractionAnchored
     private readonly List<string> _findings = new();
 
     // Cross-visit campaign memory
-    private static readonly HashSet<string> FlaggedStationKeys = new(StringComparer.Ordinal);
-    private static int _previousWarnings;
-    private static int _previousFines;
+    private readonly HashSet<string> _flaggedStationKeys = new(StringComparer.Ordinal);
+    private int _previousWarnings;
+    private int _previousFines;
 
     private InspectionPoint _currentTarget;
     private Vector3 _currentStandPos;
@@ -97,14 +99,6 @@ public sealed class InspectorAI : MonoBehaviour, IInteractionAnchored
     public string LastResultSummary => _lastResultSummary;
     public IReadOnlyList<string> ObservedProblems => _findings;
     public Transform InteractionAnchor => transform;
-
-    [RuntimeInitializeOnLoadMethod(RuntimeInitializeLoadType.SubsystemRegistration)]
-    private static void ResetCampaignMemory()
-    {
-        FlaggedStationKeys.Clear();
-        _previousWarnings = 0;
-        _previousFines = 0;
-    }
 
     private void Awake()
     {
@@ -221,6 +215,8 @@ public sealed class InspectorAI : MonoBehaviour, IInteractionAnchored
     public static void EndVisits()
     {
         if (_current == null) return;
+        if (_current.Present && !_current._bribed && !_current._fineIssued)
+            _current.EvaluateCompletedReport();
         _current.ForceDepartImmediately();
     }
 
@@ -230,7 +226,8 @@ public sealed class InspectorAI : MonoBehaviour, IInteractionAnchored
         _current._complaintsThisVisit++;
         _current.RecordFinding("Customer complaint at serving window", major: true);
         _current.AddSuspicion(30f);
-        if (_current.Present) _current.TryInvestigatePoint(_current.FindPointByCategory(InspectionCategory.ServiceWindow));
+        if (_current.Present && _current._state is InspectorState.Navigate or InspectorState.ChooseTarget)
+            _current.TryInvestigatePoint(_current.FindPointByCategory(InspectionCategory.ServiceWindow));
     }
 
     public void NotifyPlayerCleaned(Vector3 position, float hygieneGain)
@@ -242,6 +239,7 @@ public sealed class InspectorAI : MonoBehaviour, IInteractionAnchored
 
     private void Arrive(int day)
     {
+        if (_state != InspectorState.Departed) return;
         EnsureNavAgent();
         EnsurePanelUI();
         CacheAnimator();
@@ -274,22 +272,23 @@ public sealed class InspectorAI : MonoBehaviour, IInteractionAnchored
         transform.position = _arrivalPos;
         gameObject.SetActive(true);
         if (_agent.isOnNavMesh) _agent.Warp(_arrivalPos);
-        else if (NavMesh.SamplePosition(_arrivalPos, out var snap, 2.5f, NavMesh.AllAreas)) _agent.Warp(snap.position);
+        else if (NavMesh.SamplePosition(_arrivalPos, out var snap, 2.5f, NavMesh.AllAreas)
+                 && Mathf.Abs(snap.position.y - _floorY) < 0.4f) _agent.Warp(snap.position);
 
         DiscoverInspectionPoints();
         ResetSuspicion();
+        SetState(InspectorState.Arrival, 1.1f, "Entering kitchen");
 
         // Separate general hygiene baseline from observed station violations.
         var story = StoryManager.Instance;
         if (story != null)
         {
-            float baseline = Mathf.Clamp((100 - story.Hygiene) * 0.24f + story.SicknessCount * 2.5f + _previousWarnings * 7f, 0f, 34f);
+            float baseline = Mathf.Clamp((100 - story.Hygiene) * 0.24f + story.SicknessCount * 2.5f + _previousWarnings * 7f + _previousFines * 7f, 0f, 34f);
             if (baseline > 0f) AddSuspicion(baseline);
             if (story.Hygiene < 60) _findings.Add($"Substandard kitchen hygiene baseline ({story.Hygiene}/100)");
             story.AddParanoia(3f);
         }
 
-        SetState(InspectorState.Arrival, 1.1f, "Entering kitchen");
         onInspectorWatching.Invoke();
         NotificationManager.Instance?.ShowCustom(
             $"Inspector Corbo arrived. Press E near him to review report or offer ${bribeAmount}.", Color.yellow);
@@ -430,14 +429,12 @@ public sealed class InspectorAI : MonoBehaviour, IInteractionAnchored
 
         foreach (var point in _points)
         {
-            if (point == null || _blockedPoints.Contains(point)) continue;
+            if (point == null || _blockedPoints.Contains(point) || _checkedPoints.Contains(point)) continue;
             if (point.subject is KitchenWaste waste && !waste.IsActive) continue;
             if (!point.TryGetAccessibleStandPosition(transform.position, _floorY, out var standPos))
                 continue;
 
             float score = 0f;
-            bool checkedAlready = _checkedPoints.Contains(point);
-            score += checkedAlready ? -42f : 36f;
 
             // Distance & accessibility
             float dist = Vector3.Distance(transform.position, standPos);
@@ -456,7 +453,7 @@ public sealed class InspectorAI : MonoBehaviour, IInteractionAnchored
                 score += 18f;
 
             // Previous inspection results
-            if (FlaggedStationKeys.Contains(point.PointKey))
+            if (_flaggedStationKeys.Contains(point.PointKey))
                 score += 15f;
 
             // Current suspicion
@@ -471,7 +468,7 @@ public sealed class InspectorAI : MonoBehaviour, IInteractionAnchored
             }
         }
 
-        if (bestPoint == null || (_checkedPoints.Contains(bestPoint) && _remaining <= 4f))
+        if (bestPoint == null)
         {
             SetState(InspectorState.Evaluate, 0f, "Evaluating kitchen record");
             return;
@@ -504,7 +501,7 @@ public sealed class InspectorAI : MonoBehaviour, IInteractionAnchored
         // Yield briefly if player is directly in front so Corbo never pins the player in a narrow aisle.
         var player = GameManager.Instance?.playerTransform;
         if (player != null && Vector3.Distance(transform.position, player.position) < 0.72f
-            && _agent.velocity.sqrMagnitude > 0.05f)
+            && Time.time - _lastProgressAt <= 2.4f)
         {
             Vector3 toPlayer = player.position - transform.position;
             toPlayer.y = 0f;
@@ -512,7 +509,6 @@ public sealed class InspectorAI : MonoBehaviour, IInteractionAnchored
             {
                 _agent.isStopped = true;
                 SetAnimatorFlags(false, false);
-                _lastProgressAt = Time.time;
                 return;
             }
         }
@@ -521,7 +517,7 @@ public sealed class InspectorAI : MonoBehaviour, IInteractionAnchored
         SetAnimatorFlags(_agent.velocity.sqrMagnitude > 0.04f, false);
 
         if (_agent.pathPending) return;
-        if (_agent.pathStatus == NavMeshPathStatus.PathInvalid)
+        if (_agent.pathStatus != NavMeshPathStatus.PathComplete)
         {
             SetState(InspectorState.Recovery, 0f, "Path blocked, rerouting");
             return;
@@ -539,7 +535,7 @@ public sealed class InspectorAI : MonoBehaviour, IInteractionAnchored
             return;
         }
 
-        if (_agent.velocity.sqrMagnitude > 0.04f || _agent.remainingDistance < _lastRemainingDist - 0.08f)
+        if (_agent.remainingDistance < _lastRemainingDist - 0.08f)
         {
             _lastProgressAt = Time.time;
             _lastRemainingDist = _agent.remainingDistance;
@@ -641,7 +637,7 @@ public sealed class InspectorAI : MonoBehaviour, IInteractionAnchored
 
     private void SampleVisionForViolations()
     {
-        if (_state == InspectorState.Investigate) return;
+        if (_state != InspectorState.Navigate) return;
 
         foreach (var point in _points)
         {
@@ -660,7 +656,7 @@ public sealed class InspectorAI : MonoBehaviour, IInteractionAnchored
 
     private void TryInvestigatePoint(InspectionPoint point)
     {
-        if (point == null || _blockedPoints.Contains(point)) return;
+        if (point == null || _blockedPoints.Contains(point) || _checkedPoints.Contains(point)) return;
         if (!point.TryGetAccessibleStandPosition(transform.position, _floorY, out var standPos)) return;
         _currentTarget = point;
         _currentStandPos = standPos;
@@ -717,7 +713,8 @@ public sealed class InspectorAI : MonoBehaviour, IInteractionAnchored
         if (_agent != null && _agent.enabled)
         {
             if (_agent.isOnNavMesh) _agent.ResetPath();
-            else if (NavMesh.SamplePosition(transform.position, out var hit, 3f, NavMesh.AllAreas))
+            else if (NavMesh.SamplePosition(transform.position, out var hit, 3f, NavMesh.AllAreas)
+                     && Mathf.Abs(hit.position.y - _floorY) < 0.4f)
                 _agent.Warp(hit.position);
         }
 
@@ -729,16 +726,28 @@ public sealed class InspectorAI : MonoBehaviour, IInteractionAnchored
         SetState(InspectorState.ChooseTarget, 0f, "Rerouting inspection");
     }
 
-    private void EvaluateCompletedReport()
+    private enum ReportResult { Passed, Warning, Fine }
+
+    private ReportResult PredictReport()
     {
         int hygiene = StoryManager.Instance != null ? StoryManager.Instance.Hygiene : 100;
         if (suspicion >= 75f || _majorFindings >= 2 || (suspicion >= 55f && hygiene < 45))
+            return ReportResult.Fine;
+        return _findings.Count > 0 || suspicion >= 40f || hygiene < 60
+            ? ReportResult.Warning : ReportResult.Passed;
+    }
+
+    private void EvaluateCompletedReport()
+    {
+        CloseDialoguePanel();
+        var result = PredictReport();
+        if (result == ReportResult.Fine)
         {
             IssueFine("Inspection failed: violations recorded");
             return;
         }
 
-        if (_findings.Count > 0 || suspicion >= 40f || hygiene < 60)
+        if (result == ReportResult.Warning)
         {
             _previousWarnings++;
             _lastResultSummary = $"Formal Warning ({_findings.Count} issues)";
@@ -759,7 +768,7 @@ public sealed class InspectorAI : MonoBehaviour, IInteractionAnchored
         if (!_findings.Contains(description))
             _findings.Add(description);
         if (major) _majorFindings++;
-        if (!string.IsNullOrEmpty(stationKey)) FlaggedStationKeys.Add(stationKey);
+        if (!string.IsNullOrEmpty(stationKey)) _flaggedStationKeys.Add(stationKey);
     }
 
     public void AddSuspicion(float amount)
@@ -811,18 +820,21 @@ public sealed class InspectorAI : MonoBehaviour, IInteractionAnchored
     {
         if (!CanInteract(null)) return;
         EnsurePanelUI();
-        _stateBeforeDialogue = _state is InspectorState.Dialogue ? InspectorState.ChooseTarget : _state;
+        _stateBeforeDialogue = _state;
+        _timerBeforeDialogue = _stateTimer;
+        _activityBeforeDialogue = _activity;
         SetState(InspectorState.Dialogue, 0f, "Reviewing inspection report");
         ModalPause.Acquire(this);
 
-        string forecast = suspicion >= 75f || _majorFindings >= 2
-            ? $"Likely Fine (${fineAmount})"
-            : _findings.Count > 0 || suspicion >= 40f
-                ? "Likely Warning (-4 Rep)"
-                : "Passing Inspection";
+        string forecast = PredictReport() switch
+        {
+            ReportResult.Fine => $"Likely Fine (${fineAmount})",
+            ReportResult.Warning => "Likely Warning (-4 Rep)",
+            _ => "Passing Inspection"
+        };
 
         _panelUI.Open(
-            _activity,
+            _activityBeforeDialogue,
             SuspicionPercent,
             _findings,
             forecast,
@@ -845,7 +857,7 @@ public sealed class InspectorAI : MonoBehaviour, IInteractionAnchored
         _panelUI?.CloseSilent();
         ModalPause.Release(this);
         if (_state == InspectorState.Dialogue)
-            SetState(_stateBeforeDialogue, 0f, "Resuming inspection");
+            SetState(_stateBeforeDialogue, _timerBeforeDialogue, _activityBeforeDialogue);
     }
 
     public bool TryBribe()
@@ -870,7 +882,7 @@ public sealed class InspectorAI : MonoBehaviour, IInteractionAnchored
     private void BeginLeave(string activity)
     {
         ResetSuspicion();
-        _leaveTimeout = 4.5f;
+        _leaveTimeout = 9f;
         SetState(InspectorState.Leave, 0f, activity);
         if (_agent != null && _agent.enabled && _agent.isOnNavMesh)
         {
@@ -882,9 +894,10 @@ public sealed class InspectorAI : MonoBehaviour, IInteractionAnchored
     private void UpdateLeaving()
     {
         _leaveTimeout -= Time.deltaTime;
-        bool reached = _agent == null || !_agent.enabled || !_agent.isOnNavMesh
-            || (!_agent.pathPending && _agent.remainingDistance <= 0.35f);
-        SetAnimatorFlags(_agent != null && _agent.enabled && _agent.velocity.sqrMagnitude > 0.04f, false);
+        bool canWalk = _agent != null && _agent.enabled && _agent.isOnNavMesh;
+        if (canWalk && _agent.isStopped) _agent.isStopped = false;
+        bool reached = !canWalk || (!_agent.pathPending && _agent.remainingDistance <= 0.35f);
+        SetAnimatorFlags(canWalk && _agent.velocity.sqrMagnitude > 0.04f, false);
         if (reached || _leaveTimeout <= 0f)
             ForceDepartImmediately();
     }

@@ -17,28 +17,32 @@ MonoBehaviour:
   onceOnly: 1
   skippable: 1
   fadeTransition: 1
-  duration: 3.4
+  duration: 11.82
   anchorName: CutsceneAnchor_Alley
   cameraStartOffset: {x: -3, y: 2.1, z: -2.8}
   cameraEndOffset: {x: -2.2, y: 1.9, z: -2}
   cameraLookOffset: {x: 0, y: 0.9, z: 0}
   fieldOfView: 45
+  stageLightColor: {r: 0.56, g: 0.69, b: 1, a: 1}
+  stageLightIntensity: 0.68
   timelineAsset: {fileID: 11400000, guid: 596f4b5cda7d56048bddc51946c11b1d, type: 2}
   audioCue: night_start
   secondaryAudioCue: freezer
-  secondaryAudioDelay: 1.3
+  secondaryAudioDelay: 5.8
   actorCues:
   - role: 2
     localPosition: {x: 0.6, y: 0, z: 0.5}
     localEulerAngles: {x: 0, y: -135, z: 0}
-    animatorStateOrTrigger: 
+    animatorStateOrTrigger: Idle
     hideDuringPlayback: 0
+    model: {fileID: 919132149155446097, guid: e22f3ed01cd25ac46a8fd08402cde04d, type: 3}
+    animatorController: {fileID: 9100000, guid: 8293ab0fc3f0b784792707aeeced9dc9, type: 2}
   dialogueBeats:
-  - startTime: 0.2
-    endTime: 1.7
+  - startTime: 0.45
+    endTime: 5.91
     speaker: Alleyway
     line: Shouting near the dumpsters. A heavy crate overturns out of sight.
-  - startTime: 1.75
-    endTime: 3.3
+  - startTime: 6.09
+    endTime: 11.27
     speaker: Angelo
     line: Before dawn, the alley is empty. Only Vincenzo's cart remains.

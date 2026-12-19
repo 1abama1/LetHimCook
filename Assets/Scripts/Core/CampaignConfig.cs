@@ -41,6 +41,15 @@ public class CampaignConfig : ScriptableObject
     [Min(1)] public int MaxCustomers = 3;
     [Min(10)] public float CustomerPatience = 38f;
     [Min(1)] public int ArrestFine = 35;
+    [Range(0, 40)] public int FirstFindBonus = 10;
+
+    public float FreshChance(int baseChance, int day, bool firstItem)
+    {
+        if (baseChance <= 0) return 0;
+        float chance = baseChance * Mathf.Lerp(1f, 0.6f, Difficulty(day));
+        return Mathf.Clamp(chance + (firstItem ? FirstFindBonus : 0), 0, 100);
+    }
+
     [Min(1)] public int JunkSalePrice = 8;
     [Min(1)] public int IngredientUnitPrice = 9;
     [Min(0)] public int GroceryAllowance = 40;

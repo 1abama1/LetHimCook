@@ -120,12 +120,12 @@ public class GameManager : MonoBehaviour
                 onDayBegin.Invoke();
                 break;
             case CampaignState.RestaurantOpen:
+                InspectorAI.EndVisits();
                 State = CampaignState.DaySummary;
                 DayManager.Instance?.CloseRestaurant();
                 playerEconomy?.SellJunkLoot();
                 playerEconomy?.PayOperatingExpenses();
                 Heat = Mathf.Max(0f, Heat - CampaignConfig.Active.HeatAfterServiceDecay);
-                InspectorAI.EndVisits();
                 if (StoryManager.Instance != null)
                     yield return StoryManager.Instance.ShowDaySummary();
                 if (Day >= CampaignConfig.Active.TotalDays)

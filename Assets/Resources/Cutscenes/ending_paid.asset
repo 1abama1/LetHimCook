@@ -17,12 +17,14 @@ MonoBehaviour:
   onceOnly: 1
   skippable: 1
   fadeTransition: 1
-  duration: 3.6
+  duration: 11.03
   anchorName: CutsceneAnchor_Street
   cameraStartOffset: {x: -2.8, y: 1.9, z: -2.6}
   cameraEndOffset: {x: -2, y: 1.75, z: -1.8}
   cameraLookOffset: {x: 0, y: 1.1, z: 0}
   fieldOfView: 45
+  stageLightColor: {r: 0.66, g: 0.79, b: 1, a: 1}
+  stageLightIntensity: 0.65
   timelineAsset: {fileID: 11400000, guid: 12ae33e9d38e724458a5a7bfaf651b7d, type: 2}
   audioCue: till
   secondaryAudioCue: 
@@ -41,14 +43,17 @@ MonoBehaviour:
   - role: 0
     localPosition: {x: 0, y: 0, z: -1.1}
     localEulerAngles: {x: 0, y: 0, z: 0}
-    animatorStateOrTrigger: 
+    animatorStateOrTrigger: Idle
     hideDuringPlayback: 0
+    model: {fileID: 919132149155446097, guid: cab3e4491c7e2064885e39bcf6c71628, type: 3}
+    animatorController: {fileID: 9100000, guid: 78dff737c6c6b3b4494a61556f46734e, type: 2}
+    avatar: {fileID: 9000000, guid: ce42fc79ad28498419b084ec6183e471, type: 3}
   dialogueBeats:
-  - startTime: 0.2
-    endTime: 1.8
+  - startTime: 0.45
+    endTime: 5.84
     speaker: Angelo
     line: The Trattoria belongs to Pasquale now. The keys stay on the hook.
-  - startTime: 1.85
-    endTime: 3.5
+  - startTime: 6.02
+    endTime: 10.48
     speaker: Felicia
     line: They are alive, Angelo. Come inside out of the rain.
