@@ -42,7 +42,12 @@ $filters = @{
         "NightLootIsAwardedOnceAndArrestIsChargedOnce"
     )
 }
-$filters.Capture = $filters.Presentation
+$filters.Capture = $filters.Presentation + @(
+    "GameKeyboardMovesPlayerAndControlsPauseCrouchAndLight"
+    "NotebookPagesStayReadableAndLongStockListsScroll"
+    "ThreeWindowOrdersCookAndPayThroughTheRealDeliveryCounter"
+    "ParanoiaGradesThreeActsAndDismissesLorenzoWhenBlocked"
+)
 $filters.Regression = $filters.Freezer + $filters.Service + $filters.Presentation
 $stamp = Get-Date -Format "yyyyMMdd-HHmmss-fff"
 New-Item -ItemType Directory -Path "$root/Logs" -Force | Out-Null

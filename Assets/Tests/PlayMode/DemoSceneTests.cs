@@ -20,6 +20,8 @@ public partial class DemoSceneTests
     // Capture presentation evidence only on request. Batch mode has no screen backbuffer.
     static readonly bool CaptureFrames = Environment.GetCommandLineArgs().Contains("-captureDemoFrames");
 
+    static bool menuCaptured;
+
     static void CapturePanel(Component child, string name)
     {
         if (!CaptureFrames) return;
@@ -122,6 +124,20 @@ public partial class DemoSceneTests
         Assert.That(menu, Is.Not.Null);
         var play = (Button)menu.GetType().GetField("playButton").GetValue(menu);
         yield return WaitUntil(() => TopButtonAt(play) == play, "New Game receives pointer clicks");
+        if (CaptureFrames && !menuCaptured)
+        {
+            var preview = new GameObject("Menu preview").AddComponent<Camera>();
+            preview.enabled = false;
+            preview.clearFlags = CameraClearFlags.SolidColor;
+            preview.backgroundColor = Color.black;
+            preview.cullingMask = 1 << play.gameObject.layer;
+            try
+            {
+                CaptureFrame(preview, play.GetComponentInParent<Canvas>().rootCanvas, "title", 1280, 720);
+                menuCaptured = true;
+            }
+            finally { Object.Destroy(preview.gameObject); }
+        }
         Click(play);
         if (hadPreset) PlayerPrefs.SetInt("StandardCampaign", oldPreset);
         else PlayerPrefs.DeleteKey("StandardCampaign");
@@ -317,6 +333,14 @@ public partial class DemoSceneTests
             yield return new WaitForSecondsRealtime(0.15f);
             Assert.That(Field(Manager, "phaseTimer"), Is.EqualTo(stopped));
             CapturePanel(ButtonNamed("Resume"), "pause");
+            if (CaptureFrames)
+            {
+                var pause = ButtonNamed("Resume").GetComponentInParent<Canvas>().rootCanvas;
+                Click(pause.GetComponentsInChildren<Button>().Single(b => b.name == "Settings"));
+                yield return null;
+                CapturePanel(pause, "settings");
+                Call(Find("AutoPauseMenu"), "CloseSettings");
+            }
             Click(ButtonNamed("Resume"));
             yield return WaitUntil(() => Time.timeScale == 1f, "Resume releases the modal");
         }
@@ -635,6 +659,15 @@ public partial class DemoSceneTests
             Assert.That(ButtonNamed("Resume"), Is.Null);
             Assert.That(Time.timeScale, Is.Zero);
 #if UNITY_EDITOR
+            var details = ButtonNamed("Summary Details");
+            Assert.That(TopButtonAt(details), Is.SameAs(details));
+            Assert.That(GameObject.Find("Sales breakdown"), Is.Null);
+            Click(details);
+            Assert.That(GameObject.Find("Sales breakdown"), Is.Not.Null);
+            Assert.That(TopButtonAt(button), Is.SameAs(button));
+            if (CaptureFrames) CaptureFrame(Camera.main, details.GetComponentInParent<Canvas>().rootCanvas, "accounts", 1280, 720);
+            Click(details);
+            Assert.That(GameObject.Find("Sales breakdown"), Is.Null);
             ScreenCapture.CaptureScreenshot("Logs/stabilization-day-summary.png");
             if (CaptureFrames)
                 foreach (var (w, h) in new[] { (1024, 768), (1280, 720), (1366, 768), (1600, 900), (1920, 1080), (2560, 1440), (3440, 1440) })
@@ -758,6 +791,17 @@ public partial class DemoSceneTests
         yield return WaitUntil(() => Read(spawner, "WindowCustomer") != null, "Customer at serving window", 35f);
         var customer = Read(spawner, "WindowCustomer");
         var recipe = Read(customer, "WantedRecipe");
+        bool showOrder = CaptureFrames && recipes?.Count == 0;
+        if (showOrder)
+        {
+            yield return null;
+            var hud = GameObject.Find("Debt HUD").GetComponent<Canvas>();
+            CaptureFrame(Camera.main, hud, "service", 1280, 720);
+            var phase = hud.transform.Find("Service clock/Day and phase").GetComponent<TMP_Text>();
+            phase.ForceMeshUpdate();
+            Assert.That(phase.text, Does.Contain("SERVICE"));
+            Assert.That(phase.isTextTruncated, Is.False, "Full service phase must fit the clock");
+        }
         recipes?.Add((string)Field(recipe, "recipeName"));
         var names = (string[])Field(recipe, "requiredIngredientNames");
         var stationType = Game("CookingStation");
@@ -784,6 +828,9 @@ public partial class DemoSceneTests
             Call(cabinet, "Interact", player);
             var cupboard = Find("IngredientSelectUI");
             Assert.That(Read(cupboard, "IsOpen"), Is.True);
+
+            if (showOrder && index == 0)
+                CaptureFrame(Camera.main, GameObject.Find("IngSelectCanvas").GetComponent<Canvas>(), "pantry", 1280, 720);
             Call(cupboard, "OnSelect", stack);
             Assert.That(Read(player, "HeldIngredient"), Is.SameAs(definition));
             if (contaminated && name == "Patty")
