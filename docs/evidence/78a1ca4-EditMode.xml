@@ -1,0 +1,335 @@
+<?xml version="1.0" encoding="utf-8"?>
+<test-run id="2" testcasecount="45" result="Passed" total="45" passed="45" failed="0" inconclusive="0" skipped="0" asserts="0" engine-version="3.5.0.0" clr-version="4.0.30319.42000" start-time="2026-12-19 16:38:26Z" end-time="2026-12-19 16:38:27Z" duration="1,6712326">
+  <test-suite type="TestSuite" id="1000" name="LetHimCook" fullname="LetHimCook" runstate="Runnable" testcasecount="45" result="Passed" start-time="2026-12-19 16:38:26Z" end-time="2026-12-19 16:38:27Z" duration="1.671233" total="45" passed="45" failed="0" inconclusive="0" skipped="0" asserts="0">
+    <properties>
+      <property name="platform" value="EditMode" />
+    </properties>
+    <test-suite type="Assembly" id="1061" name="LetHimCook.Tests.EditMode.dll" fullname="Library/ScriptAssemblies/LetHimCook.Tests.EditMode.dll" runstate="Runnable" testcasecount="45" result="Passed" start-time="2026-12-19 16:38:26Z" end-time="2026-12-19 16:38:27Z" duration="1.510825" total="45" passed="45" failed="0" inconclusive="0" skipped="0" asserts="0">
+      <properties>
+        <property name="_PID" value="24672" />
+        <property name="_APPDOMAIN" value="Unity Child Domain" />
+        <property name="platform" value="EditMode" />
+        <property name="EditorOnly" value="True" />
+      </properties>
+      <test-suite type="TestFixture" id="1002" name="DemoRulesTests" fullname="DemoRulesTests" classname="DemoRulesTests" runstate="Runnable" testcasecount="37" result="Passed" start-time="2026-12-19 16:38:26Z" end-time="2026-12-19 16:38:27Z" duration="1.237526" total="37" passed="37" failed="0" inconclusive="0" skipped="0" asserts="0">
+        <properties />
+        <test-suite type="ParameterizedMethod" id="1031" name="ApparitionRequiresBothGuiltAndEnabledEffects" fullname="DemoRulesTests.ApparitionRequiresBothGuiltAndEnabledEffects" classname="DemoRulesTests" runstate="Runnable" testcasecount="3" result="Passed" start-time="2026-12-19 16:38:26Z" end-time="2026-12-19 16:38:26Z" duration="0.045153" total="3" passed="3" failed="0" inconclusive="0" skipped="0" asserts="0">
+          <properties />
+          <test-case id="1028" name="ApparitionRequiresBothGuiltAndEnabledEffects(60.0f,1.0f,False)" fullname="DemoRulesTests.ApparitionRequiresBothGuiltAndEnabledEffects(60.0f,1.0f,False)" methodname="ApparitionRequiresBothGuiltAndEnabledEffects" classname="DemoRulesTests" runstate="Runnable" seed="1718468589" result="Passed" start-time="2026-12-19 16:38:26Z" end-time="2026-12-19 16:38:26Z" duration="0.029458" asserts="0">
+            <properties>
+              <property name="retryIteration" value="0" />
+              <property name="repeatIteration" value="0" />
+            </properties>
+          </test-case>
+          <test-case id="1029" name="ApparitionRequiresBothGuiltAndEnabledEffects(60.1f,1.0f,True)" fullname="DemoRulesTests.ApparitionRequiresBothGuiltAndEnabledEffects(60.1f,1.0f,True)" methodname="ApparitionRequiresBothGuiltAndEnabledEffects" classname="DemoRulesTests" runstate="Runnable" seed="1826722275" result="Passed" start-time="2026-12-19 16:38:26Z" end-time="2026-12-19 16:38:26Z" duration="0.000297" asserts="0">
+            <properties>
+              <property name="retryIteration" value="0" />
+              <property name="repeatIteration" value="0" />
+            </properties>
+          </test-case>
+          <test-case id="1030" name="ApparitionRequiresBothGuiltAndEnabledEffects(100.0f,0.0f,False)" fullname="DemoRulesTests.ApparitionRequiresBothGuiltAndEnabledEffects(100.0f,0.0f,False)" methodname="ApparitionRequiresBothGuiltAndEnabledEffects" classname="DemoRulesTests" runstate="Runnable" seed="132521332" result="Passed" start-time="2026-12-19 16:38:26Z" end-time="2026-12-19 16:38:26Z" duration="0.000200" asserts="0">
+            <properties>
+              <property name="retryIteration" value="0" />
+              <property name="repeatIteration" value="0" />
+            </properties>
+          </test-case>
+        </test-suite>
+        <test-suite type="ParameterizedMethod" id="1045" name="BribeRequiresTheWholeAmount" fullname="DemoRulesTests.BribeRequiresTheWholeAmount" classname="DemoRulesTests" runstate="Runnable" testcasecount="3" result="Passed" start-time="2026-12-19 16:38:26Z" end-time="2026-12-19 16:38:26Z" duration="0.136045" total="3" passed="3" failed="0" inconclusive="0" skipped="0" asserts="0">
+          <properties />
+          <test-case id="1042" name="BribeRequiresTheWholeAmount(49,False)" fullname="DemoRulesTests.BribeRequiresTheWholeAmount(49,False)" methodname="BribeRequiresTheWholeAmount" classname="DemoRulesTests" runstate="Runnable" seed="1618045098" result="Passed" start-time="2026-12-19 16:38:26Z" end-time="2026-12-19 16:38:26Z" duration="0.006896" asserts="0">
+            <properties>
+              <property name="retryIteration" value="0" />
+              <property name="repeatIteration" value="0" />
+            </properties>
+          </test-case>
+          <test-case id="1043" name="BribeRequiresTheWholeAmount(50,True)" fullname="DemoRulesTests.BribeRequiresTheWholeAmount(50,True)" methodname="BribeRequiresTheWholeAmount" classname="DemoRulesTests" runstate="Runnable" seed="1411282270" result="Passed" start-time="2026-12-19 16:38:26Z" end-time="2026-12-19 16:38:26Z" duration="0.001826" asserts="0">
+            <properties>
+              <property name="retryIteration" value="0" />
+              <property name="repeatIteration" value="0" />
+            </properties>
+          </test-case>
+          <test-case id="1044" name="BribeRequiresTheWholeAmount(51,True)" fullname="DemoRulesTests.BribeRequiresTheWholeAmount(51,True)" methodname="BribeRequiresTheWholeAmount" classname="DemoRulesTests" runstate="Runnable" seed="1991853646" result="Passed" start-time="2026-12-19 16:38:26Z" end-time="2026-12-19 16:38:26Z" duration="0.000475" asserts="0">
+            <properties>
+              <property name="retryIteration" value="0" />
+              <property name="repeatIteration" value="0" />
+            </properties>
+          </test-case>
+        </test-suite>
+        <test-case id="1015" name="ConfiscationKeepsPreviouslyOwnedRiskyFoodAndAgeKeepsDefinitionImmutable" fullname="DemoRulesTests.ConfiscationKeepsPreviouslyOwnedRiskyFoodAndAgeKeepsDefinitionImmutable" methodname="ConfiscationKeepsPreviouslyOwnedRiskyFoodAndAgeKeepsDefinitionImmutable" classname="DemoRulesTests" runstate="Runnable" seed="2023574653" result="Passed" start-time="2026-12-19 16:38:26Z" end-time="2026-12-19 16:38:26Z" duration="0.070818" asserts="0">
+          <properties>
+            <property name="retryIteration" value="0" />
+            <property name="repeatIteration" value="0" />
+          </properties>
+        </test-case>
+        <test-case id="1016" name="ContaminationAffectsQualityIndependentlyOfFreshness" fullname="DemoRulesTests.ContaminationAffectsQualityIndependentlyOfFreshness" methodname="ContaminationAffectsQualityIndependentlyOfFreshness" classname="DemoRulesTests" runstate="Runnable" seed="236639696" result="Passed" start-time="2026-12-19 16:38:26Z" end-time="2026-12-19 16:38:26Z" duration="0.005578" asserts="0">
+          <properties>
+            <property name="retryIteration" value="0" />
+            <property name="repeatIteration" value="0" />
+          </properties>
+        </test-case>
+        <test-suite type="ParameterizedMethod" id="1012" name="CorboModelResolvesToAnInstantiableRootGameObject" fullname="DemoRulesTests.CorboModelResolvesToAnInstantiableRootGameObject" classname="DemoRulesTests" runstate="Runnable" testcasecount="2" result="Passed" start-time="2026-12-19 16:38:26Z" end-time="2026-12-19 16:38:26Z" duration="0.147640" total="2" passed="2" failed="0" inconclusive="0" skipped="0" asserts="0">
+          <properties />
+          <test-case id="1010" name="CorboModelResolvesToAnInstantiableRootGameObject(&quot;Campaign/Showcase&quot;)" fullname="DemoRulesTests.CorboModelResolvesToAnInstantiableRootGameObject(&quot;Campaign/Showcase&quot;)" methodname="CorboModelResolvesToAnInstantiableRootGameObject" classname="DemoRulesTests" runstate="Runnable" seed="1027351344" result="Passed" start-time="2026-12-19 16:38:26Z" end-time="2026-12-19 16:38:26Z" duration="0.028567" asserts="0">
+            <properties>
+              <property name="retryIteration" value="0" />
+              <property name="repeatIteration" value="0" />
+            </properties>
+          </test-case>
+          <test-case id="1011" name="CorboModelResolvesToAnInstantiableRootGameObject(&quot;Campaign/Standard&quot;)" fullname="DemoRulesTests.CorboModelResolvesToAnInstantiableRootGameObject(&quot;Campaign/Standard&quot;)" methodname="CorboModelResolvesToAnInstantiableRootGameObject" classname="DemoRulesTests" runstate="Runnable" seed="442379502" result="Passed" start-time="2026-12-19 16:38:26Z" end-time="2026-12-19 16:38:26Z" duration="0.001437" asserts="0">
+            <properties>
+              <property name="retryIteration" value="0" />
+              <property name="repeatIteration" value="0" />
+            </properties>
+          </test-case>
+        </test-suite>
+        <test-suite type="ParameterizedMethod" id="1038" name="CorboSchedule" fullname="DemoRulesTests.CorboSchedule" classname="DemoRulesTests" runstate="Runnable" testcasecount="6" result="Passed" start-time="2026-12-19 16:38:26Z" end-time="2026-12-19 16:38:26Z" duration="0.004480" total="6" passed="6" failed="0" inconclusive="0" skipped="0" asserts="0">
+          <properties />
+          <test-case id="1032" name="CorboSchedule(3,9,0.0f,False)" fullname="DemoRulesTests.CorboSchedule(3,9,0.0f,False)" methodname="CorboSchedule" classname="DemoRulesTests" runstate="Runnable" seed="171665519" result="Passed" start-time="2026-12-19 16:38:26Z" end-time="2026-12-19 16:38:26Z" duration="0.001751" asserts="0">
+            <properties>
+              <property name="retryIteration" value="0" />
+              <property name="repeatIteration" value="0" />
+            </properties>
+          </test-case>
+          <test-case id="1033" name="CorboSchedule(4,3,0.0f,False)" fullname="DemoRulesTests.CorboSchedule(4,3,0.0f,False)" methodname="CorboSchedule" classname="DemoRulesTests" runstate="Runnable" seed="1483910702" result="Passed" start-time="2026-12-19 16:38:26Z" end-time="2026-12-19 16:38:26Z" duration="0.000233" asserts="0">
+            <properties>
+              <property name="retryIteration" value="0" />
+              <property name="repeatIteration" value="0" />
+            </properties>
+          </test-case>
+          <test-case id="1034" name="CorboSchedule(4,4,0.5f,True)" fullname="DemoRulesTests.CorboSchedule(4,4,0.5f,True)" methodname="CorboSchedule" classname="DemoRulesTests" runstate="Runnable" seed="600230739" result="Passed" start-time="2026-12-19 16:38:26Z" end-time="2026-12-19 16:38:26Z" duration="0.000191" asserts="0">
+            <properties>
+              <property name="retryIteration" value="0" />
+              <property name="repeatIteration" value="0" />
+            </properties>
+          </test-case>
+          <test-case id="1035" name="CorboSchedule(5,0,1.0f,True)" fullname="DemoRulesTests.CorboSchedule(5,0,1.0f,True)" methodname="CorboSchedule" classname="DemoRulesTests" runstate="Runnable" seed="2119678471" result="Passed" start-time="2026-12-19 16:38:26Z" end-time="2026-12-19 16:38:26Z" duration="0.000148" asserts="0">
+            <properties>
+              <property name="retryIteration" value="0" />
+              <property name="repeatIteration" value="0" />
+            </properties>
+          </test-case>
+          <test-case id="1036" name="CorboSchedule(6,5,0.9f,False)" fullname="DemoRulesTests.CorboSchedule(6,5,0.9f,False)" methodname="CorboSchedule" classname="DemoRulesTests" runstate="Runnable" seed="1816822057" result="Passed" start-time="2026-12-19 16:38:26Z" end-time="2026-12-19 16:38:26Z" duration="0.000142" asserts="0">
+            <properties>
+              <property name="retryIteration" value="0" />
+              <property name="repeatIteration" value="0" />
+            </properties>
+          </test-case>
+          <test-case id="1037" name="CorboSchedule(7,9,0.0f,False)" fullname="DemoRulesTests.CorboSchedule(7,9,0.0f,False)" methodname="CorboSchedule" classname="DemoRulesTests" runstate="Runnable" seed="11227433" result="Passed" start-time="2026-12-19 16:38:26Z" end-time="2026-12-19 16:38:26Z" duration="0.000156" asserts="0">
+            <properties>
+              <property name="retryIteration" value="0" />
+              <property name="repeatIteration" value="0" />
+            </properties>
+          </test-case>
+        </test-suite>
+        <test-case id="1014" name="CurrencyRejectsInvalidPurchasesAndDebtSettlesExactlyOnce" fullname="DemoRulesTests.CurrencyRejectsInvalidPurchasesAndDebtSettlesExactlyOnce" methodname="CurrencyRejectsInvalidPurchasesAndDebtSettlesExactlyOnce" classname="DemoRulesTests" runstate="Runnable" seed="50770187" result="Passed" start-time="2026-12-19 16:38:26Z" end-time="2026-12-19 16:38:26Z" duration="0.003156" asserts="0">
+          <properties>
+            <property name="retryIteration" value="0" />
+            <property name="repeatIteration" value="0" />
+          </properties>
+        </test-case>
+        <test-suite type="ParameterizedMethod" id="1020" name="DebtSettlementRespectsTheExactThreshold" fullname="DemoRulesTests.DebtSettlementRespectsTheExactThreshold" classname="DemoRulesTests" runstate="Runnable" testcasecount="3" result="Passed" start-time="2026-12-19 16:38:26Z" end-time="2026-12-19 16:38:27Z" duration="0.115729" total="3" passed="3" failed="0" inconclusive="0" skipped="0" asserts="0">
+          <properties />
+          <test-case id="1017" name="DebtSettlementRespectsTheExactThreshold(2999,False,2999)" fullname="DemoRulesTests.DebtSettlementRespectsTheExactThreshold(2999,False,2999)" methodname="DebtSettlementRespectsTheExactThreshold" classname="DemoRulesTests" runstate="Runnable" seed="1524762580" result="Passed" start-time="2026-12-19 16:38:27Z" end-time="2026-12-19 16:38:27Z" duration="0.001432" asserts="0">
+            <properties>
+              <property name="retryIteration" value="0" />
+              <property name="repeatIteration" value="0" />
+            </properties>
+          </test-case>
+          <test-case id="1018" name="DebtSettlementRespectsTheExactThreshold(3000,True,0)" fullname="DemoRulesTests.DebtSettlementRespectsTheExactThreshold(3000,True,0)" methodname="DebtSettlementRespectsTheExactThreshold" classname="DemoRulesTests" runstate="Runnable" seed="1645674112" result="Passed" start-time="2026-12-19 16:38:27Z" end-time="2026-12-19 16:38:27Z" duration="0.000427" asserts="0">
+            <properties>
+              <property name="retryIteration" value="0" />
+              <property name="repeatIteration" value="0" />
+            </properties>
+          </test-case>
+          <test-case id="1019" name="DebtSettlementRespectsTheExactThreshold(3500,True,500)" fullname="DemoRulesTests.DebtSettlementRespectsTheExactThreshold(3500,True,500)" methodname="DebtSettlementRespectsTheExactThreshold" classname="DemoRulesTests" runstate="Runnable" seed="1073797047" result="Passed" start-time="2026-12-19 16:38:27Z" end-time="2026-12-19 16:38:27Z" duration="0.000374" asserts="0">
+            <properties>
+              <property name="retryIteration" value="0" />
+              <property name="repeatIteration" value="0" />
+            </properties>
+          </test-case>
+        </test-suite>
+        <test-case id="1046" name="EveryStockAndRecipeModelHasItsOwnMenuIcon" fullname="DemoRulesTests.EveryStockAndRecipeModelHasItsOwnMenuIcon" methodname="EveryStockAndRecipeModelHasItsOwnMenuIcon" classname="DemoRulesTests" runstate="Runnable" seed="1883249206" result="Passed" start-time="2026-12-19 16:38:27Z" end-time="2026-12-19 16:38:27Z" duration="0.060790" asserts="0">
+          <properties>
+            <property name="retryIteration" value="0" />
+            <property name="repeatIteration" value="0" />
+          </properties>
+        </test-case>
+        <test-case id="1039" name="GroceryMoneyIsCappedAndCannotBeCollectedTwice" fullname="DemoRulesTests.GroceryMoneyIsCappedAndCannotBeCollectedTwice" methodname="GroceryMoneyIsCappedAndCannotBeCollectedTwice" classname="DemoRulesTests" runstate="Runnable" seed="1602132720" result="Passed" start-time="2026-12-19 16:38:27Z" end-time="2026-12-19 16:38:27Z" duration="0.001689" asserts="0">
+          <properties>
+            <property name="retryIteration" value="0" />
+            <property name="repeatIteration" value="0" />
+          </properties>
+        </test-case>
+        <test-suite type="ParameterizedMethod" id="1026" name="HeatUsesConfiguredWantedThresholds" fullname="DemoRulesTests.HeatUsesConfiguredWantedThresholds" classname="DemoRulesTests" runstate="Runnable" testcasecount="5" result="Passed" start-time="2026-12-19 16:38:27Z" end-time="2026-12-19 16:38:27Z" duration="0.165263" total="5" passed="5" failed="0" inconclusive="0" skipped="0" asserts="0">
+          <properties />
+          <test-case id="1021" name="HeatUsesConfiguredWantedThresholds(0.0f,1)" fullname="DemoRulesTests.HeatUsesConfiguredWantedThresholds(0.0f,1)" methodname="HeatUsesConfiguredWantedThresholds" classname="DemoRulesTests" runstate="Runnable" seed="1557867364" result="Passed" start-time="2026-12-19 16:38:27Z" end-time="2026-12-19 16:38:27Z" duration="0.001836" asserts="0">
+            <properties>
+              <property name="retryIteration" value="0" />
+              <property name="repeatIteration" value="0" />
+            </properties>
+          </test-case>
+          <test-case id="1022" name="HeatUsesConfiguredWantedThresholds(20.0f,2)" fullname="DemoRulesTests.HeatUsesConfiguredWantedThresholds(20.0f,2)" methodname="HeatUsesConfiguredWantedThresholds" classname="DemoRulesTests" runstate="Runnable" seed="1284652583" result="Passed" start-time="2026-12-19 16:38:27Z" end-time="2026-12-19 16:38:27Z" duration="0.000418" asserts="0">
+            <properties>
+              <property name="retryIteration" value="0" />
+              <property name="repeatIteration" value="0" />
+            </properties>
+          </test-case>
+          <test-case id="1023" name="HeatUsesConfiguredWantedThresholds(40.0f,3)" fullname="DemoRulesTests.HeatUsesConfiguredWantedThresholds(40.0f,3)" methodname="HeatUsesConfiguredWantedThresholds" classname="DemoRulesTests" runstate="Runnable" seed="210543210" result="Passed" start-time="2026-12-19 16:38:27Z" end-time="2026-12-19 16:38:27Z" duration="0.000387" asserts="0">
+            <properties>
+              <property name="retryIteration" value="0" />
+              <property name="repeatIteration" value="0" />
+            </properties>
+          </test-case>
+          <test-case id="1024" name="HeatUsesConfiguredWantedThresholds(65.0f,4)" fullname="DemoRulesTests.HeatUsesConfiguredWantedThresholds(65.0f,4)" methodname="HeatUsesConfiguredWantedThresholds" classname="DemoRulesTests" runstate="Runnable" seed="437584530" result="Passed" start-time="2026-12-19 16:38:27Z" end-time="2026-12-19 16:38:27Z" duration="0.000328" asserts="0">
+            <properties>
+              <property name="retryIteration" value="0" />
+              <property name="repeatIteration" value="0" />
+            </properties>
+          </test-case>
+          <test-case id="1025" name="HeatUsesConfiguredWantedThresholds(85.0f,5)" fullname="DemoRulesTests.HeatUsesConfiguredWantedThresholds(85.0f,5)" methodname="HeatUsesConfiguredWantedThresholds" classname="DemoRulesTests" runstate="Runnable" seed="1872230307" result="Passed" start-time="2026-12-19 16:38:27Z" end-time="2026-12-19 16:38:27Z" duration="0.000302" asserts="0">
+            <properties>
+              <property name="retryIteration" value="0" />
+              <property name="repeatIteration" value="0" />
+            </properties>
+          </test-case>
+        </test-suite>
+        <test-case id="1041" name="InventoryRejectsInvalidPortionsAndOverflowWithoutLosingStock" fullname="DemoRulesTests.InventoryRejectsInvalidPortionsAndOverflowWithoutLosingStock" methodname="InventoryRejectsInvalidPortionsAndOverflowWithoutLosingStock" classname="DemoRulesTests" runstate="Runnable" seed="208990867" result="Passed" start-time="2026-12-19 16:38:27Z" end-time="2026-12-19 16:38:27Z" duration="0.002735" asserts="0">
+          <properties>
+            <property name="retryIteration" value="0" />
+            <property name="repeatIteration" value="0" />
+          </properties>
+        </test-case>
+        <test-case id="1027" name="PauseRemainsOwnedUntilTheLastOverlayCloses" fullname="DemoRulesTests.PauseRemainsOwnedUntilTheLastOverlayCloses" methodname="PauseRemainsOwnedUntilTheLastOverlayCloses" classname="DemoRulesTests" runstate="Runnable" seed="744650907" result="Passed" start-time="2026-12-19 16:38:27Z" end-time="2026-12-19 16:38:27Z" duration="0.002464" asserts="0">
+          <properties>
+            <property name="retryIteration" value="0" />
+            <property name="repeatIteration" value="0" />
+          </properties>
+        </test-case>
+        <test-suite type="ParameterizedMethod" id="1005" name="PlayerSelectorRecognizesInteractionTargets" fullname="DemoRulesTests.PlayerSelectorRecognizesInteractionTargets" classname="DemoRulesTests" runstate="Runnable" testcasecount="2" result="Passed" start-time="2026-12-19 16:38:27Z" end-time="2026-12-19 16:38:27Z" duration="0.158880" total="2" passed="2" failed="0" inconclusive="0" skipped="0" asserts="0">
+          <properties />
+          <test-case id="1003" name="PlayerSelectorRecognizesInteractionTargets(&quot;ColdRoom&quot;)" fullname="DemoRulesTests.PlayerSelectorRecognizesInteractionTargets(&quot;ColdRoom&quot;)" methodname="PlayerSelectorRecognizesInteractionTargets" classname="DemoRulesTests" runstate="Runnable" seed="20815115" result="Passed" start-time="2026-12-19 16:38:27Z" end-time="2026-12-19 16:38:27Z" duration="0.000552" asserts="0">
+            <properties>
+              <property name="retryIteration" value="0" />
+              <property name="repeatIteration" value="0" />
+            </properties>
+          </test-case>
+          <test-case id="1004" name="PlayerSelectorRecognizesInteractionTargets(&quot;InspectorAI&quot;)" fullname="DemoRulesTests.PlayerSelectorRecognizesInteractionTargets(&quot;InspectorAI&quot;)" methodname="PlayerSelectorRecognizesInteractionTargets" classname="DemoRulesTests" runstate="Runnable" seed="348181942" result="Passed" start-time="2026-12-19 16:38:27Z" end-time="2026-12-19 16:38:27Z" duration="0.000173" asserts="0">
+            <properties>
+              <property name="retryIteration" value="0" />
+              <property name="repeatIteration" value="0" />
+            </properties>
+          </test-case>
+        </test-suite>
+        <test-case id="1013" name="RecipeRequiresExactQuantitiesAndProcessing" fullname="DemoRulesTests.RecipeRequiresExactQuantitiesAndProcessing" methodname="RecipeRequiresExactQuantitiesAndProcessing" classname="DemoRulesTests" runstate="Runnable" seed="1716910683" result="Passed" start-time="2026-12-19 16:38:27Z" end-time="2026-12-19 16:38:27Z" duration="0.002958" asserts="0">
+          <properties>
+            <property name="retryIteration" value="0" />
+            <property name="repeatIteration" value="0" />
+          </properties>
+        </test-case>
+        <test-case id="1040" name="ReserveRaguRequiresHeatAndPreservesSourceRisk" fullname="DemoRulesTests.ReserveRaguRequiresHeatAndPreservesSourceRisk" methodname="ReserveRaguRequiresHeatAndPreservesSourceRisk" classname="DemoRulesTests" runstate="Runnable" seed="657224669" result="Passed" start-time="2026-12-19 16:38:27Z" end-time="2026-12-19 16:38:27Z" duration="0.022025" asserts="0">
+          <properties>
+            <property name="retryIteration" value="0" />
+            <property name="repeatIteration" value="0" />
+          </properties>
+        </test-case>
+        <test-suite type="ParameterizedMethod" id="1009" name="ScavengingOnlyBoostsFirstRollOfEachSearch" fullname="DemoRulesTests.ScavengingOnlyBoostsFirstRollOfEachSearch" classname="DemoRulesTests" runstate="Runnable" testcasecount="2" result="Passed" start-time="2026-12-19 16:38:27Z" end-time="2026-12-19 16:38:27Z" duration="0.132422" total="2" passed="2" failed="0" inconclusive="0" skipped="0" asserts="0">
+          <properties />
+          <test-case id="1007" name="ScavengingOnlyBoostsFirstRollOfEachSearch(&quot;Campaign/Standard&quot;,25.0f)" fullname="DemoRulesTests.ScavengingOnlyBoostsFirstRollOfEachSearch(&quot;Campaign/Standard&quot;,25.0f)" methodname="ScavengingOnlyBoostsFirstRollOfEachSearch" classname="DemoRulesTests" runstate="Runnable" seed="1208816421" result="Passed" start-time="2026-12-19 16:38:27Z" end-time="2026-12-19 16:38:27Z" duration="0.018710" asserts="0">
+            <properties>
+              <property name="retryIteration" value="0" />
+              <property name="repeatIteration" value="0" />
+            </properties>
+          </test-case>
+          <test-case id="1008" name="ScavengingOnlyBoostsFirstRollOfEachSearch(&quot;Campaign/Showcase&quot;,30.0f)" fullname="DemoRulesTests.ScavengingOnlyBoostsFirstRollOfEachSearch(&quot;Campaign/Showcase&quot;,30.0f)" methodname="ScavengingOnlyBoostsFirstRollOfEachSearch" classname="DemoRulesTests" runstate="Runnable" seed="1969601376" result="Passed" start-time="2026-12-19 16:38:27Z" end-time="2026-12-19 16:38:27Z" duration="0.000291" asserts="0">
+            <properties>
+              <property name="retryIteration" value="0" />
+              <property name="repeatIteration" value="0" />
+            </properties>
+          </test-case>
+        </test-suite>
+        <test-case id="1006" name="ShiftLedgerSeparatesIncomeCostsAndDays" fullname="DemoRulesTests.ShiftLedgerSeparatesIncomeCostsAndDays" methodname="ShiftLedgerSeparatesIncomeCostsAndDays" classname="DemoRulesTests" runstate="Runnable" seed="620124797" result="Passed" start-time="2026-12-19 16:38:27Z" end-time="2026-12-19 16:38:27Z" duration="0.003297" asserts="0">
+          <properties>
+            <property name="retryIteration" value="0" />
+            <property name="repeatIteration" value="0" />
+          </properties>
+        </test-case>
+        <test-case id="1047" name="UndercookedPattyCannotBeCombinedWithBunOnPlate" fullname="DemoRulesTests.UndercookedPattyCannotBeCombinedWithBunOnPlate" methodname="UndercookedPattyCannotBeCombinedWithBunOnPlate" classname="DemoRulesTests" runstate="Runnable" seed="1155773118" result="Passed" start-time="2026-12-19 16:38:27Z" end-time="2026-12-19 16:38:27Z" duration="0.013784" asserts="0">
+          <properties>
+            <property name="retryIteration" value="0" />
+            <property name="repeatIteration" value="0" />
+          </properties>
+          <output><![CDATA[[Plate] SpawnIcon: нет modelPrefab и нет ingredientIconPrefab для Bun. Назначь одно из двух!
+[Plate] + Bun  (1/4)
+[Plate] SpawnIcon: нет modelPrefab и нет ingredientIconPrefab для Patty. Назначь одно из двух!
+[Plate] + Patty  (2/4)
+]]></output>
+        </test-case>
+      </test-suite>
+      <test-suite type="TestFixture" id="1048" name="KitchenSuppliesTests" fullname="KitchenSuppliesTests" classname="KitchenSuppliesTests" runstate="Runnable" testcasecount="4" result="Passed" start-time="2026-12-19 16:38:27Z" end-time="2026-12-19 16:38:27Z" duration="0.130389" total="4" passed="4" failed="0" inconclusive="0" skipped="0" asserts="0">
+        <properties />
+        <test-suite type="ParameterizedMethod" id="1052" name="MarketOffersAreRepeatableAndOnlyDiscountMidweekStaples" fullname="KitchenSuppliesTests.MarketOffersAreRepeatableAndOnlyDiscountMidweekStaples" classname="KitchenSuppliesTests" runstate="Runnable" testcasecount="3" result="Passed" start-time="2026-12-19 16:38:27Z" end-time="2026-12-19 16:38:27Z" duration="0.007417" total="3" passed="3" failed="0" inconclusive="0" skipped="0" asserts="0">
+          <properties />
+          <test-case id="1049" name="MarketOffersAreRepeatableAndOnlyDiscountMidweekStaples(0)" fullname="KitchenSuppliesTests.MarketOffersAreRepeatableAndOnlyDiscountMidweekStaples(0)" methodname="MarketOffersAreRepeatableAndOnlyDiscountMidweekStaples" classname="KitchenSuppliesTests" runstate="Runnable" seed="174377026" result="Passed" start-time="2026-12-19 16:38:27Z" end-time="2026-12-19 16:38:27Z" duration="0.004291" asserts="0">
+            <properties>
+              <property name="retryIteration" value="0" />
+              <property name="repeatIteration" value="0" />
+            </properties>
+          </test-case>
+          <test-case id="1050" name="MarketOffersAreRepeatableAndOnlyDiscountMidweekStaples(-8675309)" fullname="KitchenSuppliesTests.MarketOffersAreRepeatableAndOnlyDiscountMidweekStaples(-8675309)" methodname="MarketOffersAreRepeatableAndOnlyDiscountMidweekStaples" classname="KitchenSuppliesTests" runstate="Runnable" seed="802086241" result="Passed" start-time="2026-12-19 16:38:27Z" end-time="2026-12-19 16:38:27Z" duration="0.001069" asserts="0">
+            <properties>
+              <property name="retryIteration" value="0" />
+              <property name="repeatIteration" value="0" />
+            </properties>
+          </test-case>
+          <test-case id="1051" name="MarketOffersAreRepeatableAndOnlyDiscountMidweekStaples(int.MinValue)" fullname="KitchenSuppliesTests.MarketOffersAreRepeatableAndOnlyDiscountMidweekStaples(int.MinValue)" methodname="MarketOffersAreRepeatableAndOnlyDiscountMidweekStaples" classname="KitchenSuppliesTests" runstate="Runnable" seed="166940035" result="Passed" start-time="2026-12-19 16:38:27Z" end-time="2026-12-19 16:38:27Z" duration="0.001028" asserts="0">
+            <properties>
+              <property name="retryIteration" value="0" />
+              <property name="repeatIteration" value="0" />
+            </properties>
+          </test-case>
+        </test-suite>
+        <test-case id="1053" name="SharpeningDebitsPurchaseOnceAndRestorePreservesTheEffect" fullname="KitchenSuppliesTests.SharpeningDebitsPurchaseOnceAndRestorePreservesTheEffect" methodname="SharpeningDebitsPurchaseOnceAndRestorePreservesTheEffect" classname="KitchenSuppliesTests" runstate="Runnable" seed="651762649" result="Passed" start-time="2026-12-19 16:38:27Z" end-time="2026-12-19 16:38:27Z" duration="0.004807" asserts="0">
+          <properties>
+            <property name="retryIteration" value="0" />
+            <property name="repeatIteration" value="0" />
+          </properties>
+        </test-case>
+      </test-suite>
+      <test-suite type="TestFixture" id="1054" name="PresentationTests" fullname="PresentationTests" classname="PresentationTests" runstate="Runnable" testcasecount="4" result="Passed" start-time="2026-12-19 16:38:27Z" end-time="2026-12-19 16:38:27Z" duration="0.139189" total="4" passed="4" failed="0" inconclusive="0" skipped="0" asserts="0">
+        <properties />
+        <test-suite type="ParameterizedMethod" id="1057" name="CinematicSkyHasTheExpectedLighting" fullname="PresentationTests.CinematicSkyHasTheExpectedLighting" classname="PresentationTests" runstate="Runnable" testcasecount="2" result="Passed" start-time="2026-12-19 16:38:27Z" end-time="2026-12-19 16:38:27Z" duration="0.023162" total="2" passed="2" failed="0" inconclusive="0" skipped="0" asserts="0">
+          <properties />
+          <test-case id="1055" name="CinematicSkyHasTheExpectedLighting(&quot;NaplesDusk&quot;,0)" fullname="PresentationTests.CinematicSkyHasTheExpectedLighting(&quot;NaplesDusk&quot;,0)" methodname="CinematicSkyHasTheExpectedLighting" classname="PresentationTests" runstate="Runnable" seed="474681513" result="Passed" start-time="2026-12-19 16:38:27Z" end-time="2026-12-19 16:38:27Z" duration="0.021319" asserts="0">
+            <properties>
+              <property name="retryIteration" value="0" />
+              <property name="repeatIteration" value="0" />
+            </properties>
+          </test-case>
+          <test-case id="1056" name="CinematicSkyHasTheExpectedLighting(&quot;NaplesNight&quot;,1)" fullname="PresentationTests.CinematicSkyHasTheExpectedLighting(&quot;NaplesNight&quot;,1)" methodname="CinematicSkyHasTheExpectedLighting" classname="PresentationTests" runstate="Runnable" seed="863324901" result="Passed" start-time="2026-12-19 16:38:27Z" end-time="2026-12-19 16:38:27Z" duration="0.000992" asserts="0">
+            <properties>
+              <property name="retryIteration" value="0" />
+              <property name="repeatIteration" value="0" />
+            </properties>
+          </test-case>
+        </test-suite>
+        <test-suite type="ParameterizedMethod" id="1060" name="EachQualityLevelGradesTheWorldBeforeTransparentType" fullname="PresentationTests.EachQualityLevelGradesTheWorldBeforeTransparentType" classname="PresentationTests" runstate="Runnable" testcasecount="2" result="Passed" start-time="2026-12-19 16:38:27Z" end-time="2026-12-19 16:38:27Z" duration="0.114632" total="2" passed="2" failed="0" inconclusive="0" skipped="0" asserts="0">
+          <properties />
+          <test-case id="1058" name="EachQualityLevelGradesTheWorldBeforeTransparentType(0)" fullname="PresentationTests.EachQualityLevelGradesTheWorldBeforeTransparentType(0)" methodname="EachQualityLevelGradesTheWorldBeforeTransparentType" classname="PresentationTests" runstate="Runnable" seed="1139928474" result="Passed" start-time="2026-12-19 16:38:27Z" end-time="2026-12-19 16:38:27Z" duration="0.009086" asserts="0">
+            <properties>
+              <property name="retryIteration" value="0" />
+              <property name="repeatIteration" value="0" />
+            </properties>
+          </test-case>
+          <test-case id="1059" name="EachQualityLevelGradesTheWorldBeforeTransparentType(1)" fullname="PresentationTests.EachQualityLevelGradesTheWorldBeforeTransparentType(1)" methodname="EachQualityLevelGradesTheWorldBeforeTransparentType" classname="PresentationTests" runstate="Runnable" seed="1794482066" result="Passed" start-time="2026-12-19 16:38:27Z" end-time="2026-12-19 16:38:27Z" duration="0.000544" asserts="0">
+            <properties>
+              <property name="retryIteration" value="0" />
+              <property name="repeatIteration" value="0" />
+            </properties>
+            <output><![CDATA[Saving results to: LocalLow/RBS GAMES/LetHimCook\TestResults.xml
+]]></output>
+          </test-case>
+        </test-suite>
+      </test-suite>
+    </test-suite>
+  </test-suite>
+</test-run>

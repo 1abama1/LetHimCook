@@ -1,0 +1,477 @@
+<?xml version="1.0" encoding="utf-8"?>
+<test-run id="2" testcasecount="33" result="Passed" total="33" passed="33" failed="0" inconclusive="0" skipped="0" asserts="0" engine-version="3.5.0.0" clr-version="4.0.30319.42000" start-time="2026-12-19 16:39:28Z" end-time="2026-12-19 17:01:04Z" duration="1296,0578016">
+  <test-suite type="TestSuite" id="1039" name="LetHimCook" fullname="LetHimCook" runstate="Runnable" testcasecount="33" result="Passed" start-time="2026-12-19 16:39:28Z" end-time="2026-12-19 17:01:04Z" duration="1296.057802" total="33" passed="33" failed="0" inconclusive="0" skipped="0" asserts="0">
+    <properties>
+      <property name="platform" value="PlayMode" />
+    </properties>
+    <test-suite type="Assembly" id="1035" name="LetHimCook.Tests.PlayMode.dll" fullname="Library/ScriptAssemblies/LetHimCook.Tests.PlayMode.dll" runstate="Runnable" testcasecount="33" result="Passed" start-time="2026-12-19 16:39:28Z" end-time="2026-12-19 17:01:04Z" duration="1296.003451" total="33" passed="33" failed="0" inconclusive="0" skipped="0" asserts="0">
+      <properties>
+        <property name="_PID" value="19756" />
+        <property name="_APPDOMAIN" value="Unity Child Domain" />
+        <property name="platform" value="PlayMode" />
+        <property name="EditorOnly" value="False" />
+      </properties>
+      <test-suite type="TestFixture" id="1001" name="DemoSceneTests" fullname="DemoSceneTests" classname="DemoSceneTests" runstate="Runnable" testcasecount="33" result="Passed" start-time="2026-12-19 16:39:28Z" end-time="2026-12-19 17:01:04Z" duration="1295.994432" total="33" passed="33" failed="0" inconclusive="0" skipped="0" asserts="0">
+        <properties />
+        <test-case id="1021" name="AlleyMerchantUpdatesStockCashAndTrustAndDoesNotDuplicateLoot" fullname="DemoSceneTests.AlleyMerchantUpdatesStockCashAndTrustAndDoesNotDuplicateLoot" methodname="AlleyMerchantUpdatesStockCashAndTrustAndDoesNotDuplicateLoot" classname="DemoSceneTests" runstate="Runnable" seed="1679447202" result="Passed" start-time="2026-12-19 16:39:28Z" end-time="2026-12-19 16:39:37Z" duration="9.366254" asserts="0">
+          <properties>
+            <property name="_JOINTYPE" value="UnityCombinatorial" />
+            <property name="retryIteration" value="0" />
+            <property name="repeatIteration" value="0" />
+          </properties>
+        </test-case>
+        <test-case id="1009" name="AllSixDishesStayAboveThePlateOnTheCounterAndInHand" fullname="DemoSceneTests.AllSixDishesStayAboveThePlateOnTheCounterAndInHand" methodname="AllSixDishesStayAboveThePlateOnTheCounterAndInHand" classname="DemoSceneTests" runstate="Runnable" seed="511697124" result="Passed" start-time="2026-12-19 16:39:37Z" end-time="2026-12-19 16:39:44Z" duration="6.440078" asserts="0">
+          <properties>
+            <property name="_JOINTYPE" value="UnityCombinatorial" />
+            <property name="retryIteration" value="0" />
+            <property name="repeatIteration" value="0" />
+          </properties>
+          <output><![CDATA[[Plate] SpawnIcon: Patty, prefab=Koktleta(good), root=GameObject
+[Plate] + Patty  (1/4)
+[Plate] SpawnIcon: Patty, prefab=Koktleta(good), root=GameObject
+[Plate] + Patty  (1/4)
+[Plate] SpawnIcon: Bun, prefab=Bulochki, root=GameObject
+[Plate] + Bun  (2/4)
+[Plate] + Tomato  (1/4)
+[Plate] + Tomato  (1/4)
+[Plate] SpawnIcon: Cucumber, prefab=Kokccumber(good), root=GameObject
+[Plate] + Cucumber  (2/4)
+[Plate] + Vodka  (1/4)
+[Plate] + Pasta  (1/4)
+[Plate] + Tomato  (1/4)
+[Plate] + Tomato  (1/4)
+[Plate] + Passata  (2/4)
+[Plate] + Pasta  (1/4)
+[Plate] + Pasta  (1/4)
+[Plate] + Passata  (2/4)
+[Plate] SpawnIcon: Patty, prefab=Koktleta(good), root=GameObject
+[Plate] + Patty  (3/4)
+]]></output>
+        </test-case>
+        <test-case id="1028" name="AllTenCinematicsPlayOnceSkipSafelyAndRestoreControl" fullname="DemoSceneTests.AllTenCinematicsPlayOnceSkipSafelyAndRestoreControl" methodname="AllTenCinematicsPlayOnceSkipSafelyAndRestoreControl" classname="DemoSceneTests" runstate="Runnable" seed="496616223" result="Passed" start-time="2026-12-19 16:39:44Z" end-time="2026-12-19 16:40:51Z" duration="66.778054" asserts="0">
+          <properties>
+            <property name="_JOINTYPE" value="UnityCombinatorial" />
+            <property name="Timeout" value="180000" />
+            <property name="retryIteration" value="0" />
+            <property name="repeatIteration" value="0" />
+          </properties>
+        </test-case>
+        <test-case id="1024" name="AssistedSevenDaysEarnAndPayTheDebt" fullname="DemoSceneTests.AssistedSevenDaysEarnAndPayTheDebt" methodname="AssistedSevenDaysEarnAndPayTheDebt" classname="DemoSceneTests" runstate="Runnable" seed="1501820920" result="Passed" start-time="2026-12-19 16:40:51Z" end-time="2026-12-19 16:48:09Z" duration="438.823579" asserts="0">
+          <properties>
+            <property name="_JOINTYPE" value="UnityCombinatorial" />
+            <property name="Timeout" value="900000" />
+            <property name="retryIteration" value="0" />
+            <property name="repeatIteration" value="0" />
+          </properties>
+          <output><![CDATA[[Plate] SpawnIcon: Patty, prefab=Koktleta(good), root=GameObject
+[Plate] + Patty  (1/4)
+[Plate] SpawnIcon: Bun, prefab=Bulochki, root=GameObject
+[Plate] + Bun  (2/4)
+[Plate] + Tomato  (1/4)
+[Plate] SpawnIcon: Cucumber, prefab=Kokccumber(good), root=GameObject
+[Plate] + Cucumber  (2/4)
+[Plate] + Vodka  (1/4)
+[Plate] SpawnIcon: Patty, prefab=Koktleta(good), root=GameObject
+[Plate] + Patty  (1/4)
+[Plate] SpawnIcon: Bun, prefab=Bulochki, root=GameObject
+[Plate] + Bun  (2/4)
+[Plate] + Tomato  (1/4)
+[Plate] SpawnIcon: Cucumber, prefab=Kokccumber(good), root=GameObject
+[Plate] + Cucumber  (2/4)
+QA Day 1 · Start $100 · Market $0 · Shift net $551 · End $651 · Served 5 · Stock 12/0 · Reputation 72 · Paranoia 0
+[Plate] + Tomato  (1/4)
+[Plate] SpawnIcon: Cucumber, prefab=Kokccumber(good), root=GameObject
+[Plate] + Cucumber  (2/4)
+[Plate] + Vodka  (1/4)
+[Plate] + Pasta  (1/4)
+[Plate] SpawnIcon: Patty, prefab=Koktleta(good), root=GameObject
+[Plate] + Patty  (1/4)
+[Plate] SpawnIcon: Bun, prefab=Bulochki, root=GameObject
+[Plate] + Bun  (2/4)
+[Plate] + Tomato  (1/4)
+[Plate] SpawnIcon: Cucumber, prefab=Kokccumber(good), root=GameObject
+[Plate] + Cucumber  (2/4)
+QA Day 2 · Start $633 · Market $74 · Shift net $557 · End $1116 · Served 5 · Stock 13/0 · Reputation 95 · Paranoia 3
+[Plate] SpawnIcon: Patty, prefab=Koktleta(good), root=GameObject
+[Plate] + Patty  (1/4)
+[Plate] SpawnIcon: Bun, prefab=Bulochki, root=GameObject
+[Plate] + Bun  (2/4)
+[Plate] + Tomato  (1/4)
+[Plate] SpawnIcon: Cucumber, prefab=Kokccumber(good), root=GameObject
+[Plate] + Cucumber  (2/4)
+[Plate] + Vodka  (1/4)
+[Plate] + Pasta  (1/4)
+[Plate] + Tomato  (1/4)
+[Plate] + Passata  (2/4)
+QA Day 3 · Start $1058 · Market $62 · Shift net $597 · End $1593 · Served 5 · Stock 13/0 · Reputation 100 · Paranoia 12
+[Plate] + Tomato  (1/4)
+[Plate] + Passata  (2/4)
+[Plate] + Pasta  (1/4)
+[Plate] + Passata  (2/4)
+[Plate] SpawnIcon: Patty, prefab=Koktleta(good), root=GameObject
+[Plate] + Patty  (3/4)
+[Plate] SpawnIcon: Patty, prefab=Koktleta(good), root=GameObject
+[Plate] + Patty  (1/4)
+[Plate] SpawnIcon: Bun, prefab=Bulochki, root=GameObject
+[Plate] + Bun  (2/4)
+[Plate] + Tomato  (1/4)
+[Plate] SpawnIcon: Cucumber, prefab=Kokccumber(good), root=GameObject
+[Plate] + Cucumber  (2/4)
+[Plate] + Vodka  (1/4)
+QA Day 4 · Start $1575 · Market $60 · Shift net $712 · End $2227 · Served 5 · Stock 11/0 · Reputation 100 · Paranoia 30
+[Plate] + Pasta  (1/4)
+[Plate] + Tomato  (1/4)
+[Plate] + Passata  (2/4)
+[Plate] + Pasta  (1/4)
+[Plate] + Passata  (2/4)
+[Plate] SpawnIcon: Patty, prefab=Koktleta(good), root=GameObject
+[Plate] + Patty  (3/4)
+[Plate] SpawnIcon: Patty, prefab=Koktleta(good), root=GameObject
+[Plate] + Patty  (1/4)
+[Plate] SpawnIcon: Bun, prefab=Bulochki, root=GameObject
+[Plate] + Bun  (2/4)
+[Plate] + Tomato  (1/4)
+[Plate] SpawnIcon: Cucumber, prefab=Kokccumber(good), root=GameObject
+[Plate] + Cucumber  (2/4)
+QA Day 5 · Start $2209 · Market $83 · Shift net $737 · End $2863 · Served 5 · Stock 11/0 · Reputation 100 · Paranoia 43
+[Plate] + Vodka  (1/4)
+[Plate] + Pasta  (1/4)
+[Plate] + Tomato  (1/4)
+[Plate] + Passata  (2/4)
+[Plate] + Pasta  (1/4)
+[Plate] + Passata  (2/4)
+[Plate] SpawnIcon: Patty, prefab=Koktleta(good), root=GameObject
+[Plate] + Patty  (3/4)
+[Plate] SpawnIcon: Patty, prefab=Koktleta(good), root=GameObject
+[Plate] + Patty  (1/4)
+[Plate] SpawnIcon: Bun, prefab=Bulochki, root=GameObject
+[Plate] + Bun  (2/4)
+QA Day 6 · Start $2805 · Market $106 · Shift net $702 · End $3401 · Served 5 · Stock 12/4 · Reputation 100 · Paranoia 55
+[Plate] + Vodka  (1/4)
+[Plate] + Pasta  (1/4)
+[Plate] + Tomato  (1/4)
+[Plate] + Passata  (2/4)
+[Plate] + Pasta  (1/4)
+[Plate] + Passata  (2/4)
+[Plate] SpawnIcon: Patty, prefab=Koktleta(good), root=GameObject
+[Plate] + Patty  (3/4)
+[Plate] SpawnIcon: Patty, prefab=Koktleta(good), root=GameObject
+[Plate] + Patty  (1/4)
+[Plate] SpawnIcon: Bun, prefab=Bulochki, root=GameObject
+[Plate] + Bun  (2/4)
+QA Day 7 · Start $3383 · Market $102 · Shift net $702 · End $3983 · Served 5 · Stock 12/6 · Reputation 100 · Paranoia 70
+]]></output>
+        </test-case>
+        <test-case id="1002" name="ContinueRestoresTheNightWithoutReplayingBillsOrAgingStock" fullname="DemoSceneTests.ContinueRestoresTheNightWithoutReplayingBillsOrAgingStock" methodname="ContinueRestoresTheNightWithoutReplayingBillsOrAgingStock" classname="DemoSceneTests" runstate="Runnable" seed="1133079014" result="Passed" start-time="2026-12-19 16:48:09Z" end-time="2026-12-19 16:48:25Z" duration="15.805952" asserts="0">
+          <properties>
+            <property name="_JOINTYPE" value="UnityCombinatorial" />
+            <property name="Timeout" value="120000" />
+            <property name="retryIteration" value="0" />
+            <property name="repeatIteration" value="0" />
+          </properties>
+        </test-case>
+        <test-case id="1012" name="CookingLoopKeepsItsSourceUnderLoadAndStopsAtDayClose" fullname="DemoSceneTests.CookingLoopKeepsItsSourceUnderLoadAndStopsAtDayClose" methodname="CookingLoopKeepsItsSourceUnderLoadAndStopsAtDayClose" classname="DemoSceneTests" runstate="Runnable" seed="817005080" result="Passed" start-time="2026-12-19 16:48:25Z" end-time="2026-12-19 16:48:32Z" duration="6.387894" asserts="0">
+          <properties>
+            <property name="_JOINTYPE" value="UnityCombinatorial" />
+            <property name="retryIteration" value="0" />
+            <property name="repeatIteration" value="0" />
+          </properties>
+          <output><![CDATA[Missing audio cue: demo_test_missing_cue
+]]></output>
+        </test-case>
+        <test-case id="1016" name="CorboBribeChargesOnlyOnceAndInsufficientFundsPreservesSuspicion" fullname="DemoSceneTests.CorboBribeChargesOnlyOnceAndInsufficientFundsPreservesSuspicion" methodname="CorboBribeChargesOnlyOnceAndInsufficientFundsPreservesSuspicion" classname="DemoSceneTests" runstate="Runnable" seed="716661681" result="Passed" start-time="2026-12-19 16:48:32Z" end-time="2026-12-19 16:48:38Z" duration="6.548476" asserts="0">
+          <properties>
+            <property name="_JOINTYPE" value="UnityCombinatorial" />
+            <property name="retryIteration" value="0" />
+            <property name="repeatIteration" value="0" />
+          </properties>
+        </test-case>
+        <test-case id="1014" name="CorboPatrolsTheKitchenAndContaminatedServiceHasConsequences" fullname="DemoSceneTests.CorboPatrolsTheKitchenAndContaminatedServiceHasConsequences" methodname="CorboPatrolsTheKitchenAndContaminatedServiceHasConsequences" classname="DemoSceneTests" runstate="Runnable" seed="1868238525" result="Passed" start-time="2026-12-19 16:48:38Z" end-time="2026-12-19 16:49:05Z" duration="26.481193" asserts="0">
+          <properties>
+            <property name="_JOINTYPE" value="UnityCombinatorial" />
+            <property name="retryIteration" value="0" />
+            <property name="repeatIteration" value="0" />
+          </properties>
+          <output><![CDATA[[Plate] SpawnIcon: Patty, prefab=Koktleta(good), root=GameObject
+[Plate] + Patty  (1/4)
+[Plate] SpawnIcon: Bun, prefab=Bulochki, root=GameObject
+[Plate] + Bun  (2/4)
+]]></output>
+        </test-case>
+        <test-case id="1029" name="CustomerProfilesConsumeAndExhaustedFreezerChainThroughControls" fullname="DemoSceneTests.CustomerProfilesConsumeAndExhaustedFreezerChainThroughControls" methodname="CustomerProfilesConsumeAndExhaustedFreezerChainThroughControls" classname="DemoSceneTests" runstate="Runnable" seed="1230991017" result="Passed" start-time="2026-12-19 16:49:05Z" end-time="2026-12-19 16:51:34Z" duration="149.763746" asserts="0">
+          <properties>
+            <property name="_JOINTYPE" value="UnityCombinatorial" />
+            <property name="Timeout" value="300000" />
+            <property name="retryIteration" value="0" />
+            <property name="repeatIteration" value="0" />
+          </properties>
+          <output><![CDATA[[Plate] SpawnIcon: Patty, prefab=Koktleta(good), root=GameObject
+[Plate] + Patty  (1/4)
+[Plate] SpawnIcon: Bun, prefab=Bulochki, root=GameObject
+[Plate] + Bun  (2/4)
+[Plate] + Tomato  (1/4)
+[Plate] SpawnIcon: Cucumber, prefab=Kokccumber(good), root=GameObject
+[Plate] + Cucumber  (2/4)
+[Plate] + Vodka  (1/4)
+[Plate] + Pasta  (1/4)
+[Plate] + Tomato  (1/4)
+[Plate] + Passata  (2/4)
+[Plate] + Pasta  (1/4)
+[Plate] + Passata  (2/4)
+[Plate] SpawnIcon: Patty, prefab=Koktleta(bad), root=GameObject
+[Plate] + Patty  (3/4)
+]]></output>
+        </test-case>
+        <test-case id="1018" name="CuttingBoardUsesSpaceAndRetainsProgressWhenReleasedOrOutOfReach" fullname="DemoSceneTests.CuttingBoardUsesSpaceAndRetainsProgressWhenReleasedOrOutOfReach" methodname="CuttingBoardUsesSpaceAndRetainsProgressWhenReleasedOrOutOfReach" classname="DemoSceneTests" runstate="Runnable" seed="892007156" result="Passed" start-time="2026-12-19 16:51:34Z" end-time="2026-12-19 16:51:46Z" duration="11.569552" asserts="0">
+          <properties>
+            <property name="_JOINTYPE" value="UnityCombinatorial" />
+            <property name="retryIteration" value="0" />
+            <property name="repeatIteration" value="0" />
+          </properties>
+          <output><![CDATA[[Plate] + Tomato  (1/4)
+]]></output>
+        </test-case>
+        <test-case id="1030" name="DaylightMovesAcrossTheKitchenAndKeepsThePassInView" fullname="DemoSceneTests.DaylightMovesAcrossTheKitchenAndKeepsThePassInView" methodname="DaylightMovesAcrossTheKitchenAndKeepsThePassInView" classname="DemoSceneTests" runstate="Runnable" seed="341005667" result="Passed" start-time="2026-12-19 16:51:46Z" end-time="2026-12-19 16:51:59Z" duration="12.594045" asserts="0">
+          <properties>
+            <property name="_JOINTYPE" value="UnityCombinatorial" />
+            <property name="retryIteration" value="0" />
+            <property name="repeatIteration" value="0" />
+          </properties>
+        </test-case>
+        <test-case id="1023" name="DaySevenUnpaidCannotStartAnotherNight" fullname="DemoSceneTests.DaySevenUnpaidCannotStartAnotherNight" methodname="DaySevenUnpaidCannotStartAnotherNight" classname="DemoSceneTests" runstate="Runnable" seed="145416748" result="Passed" start-time="2026-12-19 16:51:59Z" end-time="2026-12-19 16:54:03Z" duration="124.663518" asserts="0">
+          <properties>
+            <property name="_JOINTYPE" value="UnityCombinatorial" />
+            <property name="retryIteration" value="0" />
+            <property name="repeatIteration" value="0" />
+          </properties>
+          <output><![CDATA[QA Day 1 · Start $100 · Market $0 · Shift net $0 · End $100 · Served 0 · Stock 21/0 · Reputation 50 · Paranoia 0
+QA Day 2 · Start $82 · Market $0 · Shift net $0 · End $82 · Served 0 · Stock 21/0 · Reputation 50 · Paranoia 5
+QA Day 3 · Start $24 · Market $0 · Shift net $0 · End $24 · Served 0 · Stock 21/0 · Reputation 50 · Paranoia 16
+QA Day 4 · Start $6 · Market $0 · Shift net $0 · End $6 · Served 0 · Stock 21/1 · Reputation 50 · Paranoia 51
+QA Day 5 · Start $0 · Market $0 · Shift net $0 · End $0 · Served 0 · Stock 21/1 · Reputation 50 · Paranoia 66
+QA Day 6 · Start $0 · Market $0 · Shift net $0 · End $0 · Served 0 · Stock 9/13 · Reputation 52 · Paranoia 85
+QA Day 7 · Start $0 · Market $0 · Shift net $0 · End $0 · Served 0 · Stock 3/19 · Reputation 52 · Paranoia 100
+]]></output>
+        </test-case>
+        <test-case id="1011" name="DispenserKeyboardReturnAndPausedSummaryUseTheRealScene" fullname="DemoSceneTests.DispenserKeyboardReturnAndPausedSummaryUseTheRealScene" methodname="DispenserKeyboardReturnAndPausedSummaryUseTheRealScene" classname="DemoSceneTests" runstate="Runnable" seed="1551160828" result="Passed" start-time="2026-12-19 16:54:03Z" end-time="2026-12-19 16:54:21Z" duration="17.885242" asserts="0">
+          <properties>
+            <property name="_JOINTYPE" value="UnityCombinatorial" />
+            <property name="retryIteration" value="0" />
+            <property name="repeatIteration" value="0" />
+          </properties>
+          <output><![CDATA[[Plate] SpawnIcon: Bun, prefab=Bulochki, root=GameObject
+[Plate] + Bun  (1/4)
+]]></output>
+        </test-case>
+        <test-case id="1026" name="FryerTakesPriorityOverAdjacentPlateAndCleaningRestoresHygiene" fullname="DemoSceneTests.FryerTakesPriorityOverAdjacentPlateAndCleaningRestoresHygiene" methodname="FryerTakesPriorityOverAdjacentPlateAndCleaningRestoresHygiene" classname="DemoSceneTests" runstate="Runnable" seed="227655963" result="Passed" start-time="2026-12-19 16:54:21Z" end-time="2026-12-19 16:54:31Z" duration="10.282797" asserts="0">
+          <properties>
+            <property name="_JOINTYPE" value="UnityCombinatorial" />
+            <property name="retryIteration" value="0" />
+            <property name="repeatIteration" value="0" />
+          </properties>
+        </test-case>
+        <test-case id="1005" name="GameKeyboardMovesPlayerAndControlsPauseCrouchAndLight" fullname="DemoSceneTests.GameKeyboardMovesPlayerAndControlsPauseCrouchAndLight" methodname="GameKeyboardMovesPlayerAndControlsPauseCrouchAndLight" classname="DemoSceneTests" runstate="Runnable" seed="1439968959" result="Passed" start-time="2026-12-19 16:54:31Z" end-time="2026-12-19 16:54:38Z" duration="6.561438" asserts="0">
+          <properties>
+            <property name="_JOINTYPE" value="UnityCombinatorial" />
+            <property name="retryIteration" value="0" />
+            <property name="repeatIteration" value="0" />
+          </properties>
+        </test-case>
+        <test-case id="1017" name="GamepadMovementNormalizesDiagonalsAndClearsHeldInputOnPause" fullname="DemoSceneTests.GamepadMovementNormalizesDiagonalsAndClearsHeldInputOnPause" methodname="GamepadMovementNormalizesDiagonalsAndClearsHeldInputOnPause" classname="DemoSceneTests" runstate="Runnable" seed="835969980" result="Passed" start-time="2026-12-19 16:54:38Z" end-time="2026-12-19 16:54:43Z" duration="4.950989" asserts="0">
+          <properties>
+            <property name="_JOINTYPE" value="UnityCombinatorial" />
+            <property name="retryIteration" value="0" />
+            <property name="repeatIteration" value="0" />
+          </properties>
+        </test-case>
+        <test-case id="1027" name="Inspector2UsesNavMeshObservationDialogueAndRecovery" fullname="DemoSceneTests.Inspector2UsesNavMeshObservationDialogueAndRecovery" methodname="Inspector2UsesNavMeshObservationDialogueAndRecovery" classname="DemoSceneTests" runstate="Runnable" seed="2112623274" result="Passed" start-time="2026-12-19 16:54:43Z" end-time="2026-12-19 16:54:58Z" duration="14.966992" asserts="0">
+          <properties>
+            <property name="_JOINTYPE" value="UnityCombinatorial" />
+            <property name="retryIteration" value="0" />
+            <property name="repeatIteration" value="0" />
+          </properties>
+        </test-case>
+        <test-case id="1013" name="LivePoliceArrestAndNightAmbienceUseActualSceneSystems" fullname="DemoSceneTests.LivePoliceArrestAndNightAmbienceUseActualSceneSystems" methodname="LivePoliceArrestAndNightAmbienceUseActualSceneSystems" classname="DemoSceneTests" runstate="Runnable" seed="280305403" result="Passed" start-time="2026-12-19 16:54:58Z" end-time="2026-12-19 16:55:05Z" duration="7.231871" asserts="0">
+          <properties>
+            <property name="_JOINTYPE" value="UnityCombinatorial" />
+            <property name="retryIteration" value="0" />
+            <property name="repeatIteration" value="0" />
+          </properties>
+        </test-case>
+        <test-case id="1032" name="MarketCratesAndDeliveriesCanBeSearchedFromTheStreet" fullname="DemoSceneTests.MarketCratesAndDeliveriesCanBeSearchedFromTheStreet" methodname="MarketCratesAndDeliveriesCanBeSearchedFromTheStreet" classname="DemoSceneTests" runstate="Runnable" seed="73282388" result="Passed" start-time="2026-12-19 16:55:05Z" end-time="2026-12-19 16:55:13Z" duration="7.853285" asserts="0">
+          <properties>
+            <property name="_JOINTYPE" value="UnityCombinatorial" />
+            <property name="retryIteration" value="0" />
+            <property name="repeatIteration" value="0" />
+          </properties>
+          <output><![CDATA[[Dumpster] Нашёл 1 ингредиентов.
+[Dumpster] Нашёл 4 ингредиентов.
+]]></output>
+        </test-case>
+        <test-case id="1007" name="MarketSeparatesSpoiledStockAndShowsThePriceBeforeBuying" fullname="DemoSceneTests.MarketSeparatesSpoiledStockAndShowsThePriceBeforeBuying" methodname="MarketSeparatesSpoiledStockAndShowsThePriceBeforeBuying" classname="DemoSceneTests" runstate="Runnable" seed="1540752543" result="Passed" start-time="2026-12-19 16:55:13Z" end-time="2026-12-19 16:55:20Z" duration="7.097517" asserts="0">
+          <properties>
+            <property name="_JOINTYPE" value="UnityCombinatorial" />
+            <property name="retryIteration" value="0" />
+            <property name="repeatIteration" value="0" />
+          </properties>
+        </test-case>
+        <test-case id="1003" name="NewGameSpawnsPlayerAndResetsOnReturningToMenu" fullname="DemoSceneTests.NewGameSpawnsPlayerAndResetsOnReturningToMenu" methodname="NewGameSpawnsPlayerAndResetsOnReturningToMenu" classname="DemoSceneTests" runstate="Runnable" seed="2026769222" result="Passed" start-time="2026-12-19 16:55:20Z" end-time="2026-12-19 16:55:28Z" duration="8.334126" asserts="0">
+          <properties>
+            <property name="_JOINTYPE" value="UnityCombinatorial" />
+            <property name="retryIteration" value="0" />
+            <property name="repeatIteration" value="0" />
+          </properties>
+        </test-case>
+        <test-case id="1015" name="NightLootIsAwardedOnceAndArrestIsChargedOnce" fullname="DemoSceneTests.NightLootIsAwardedOnceAndArrestIsChargedOnce" methodname="NightLootIsAwardedOnceAndArrestIsChargedOnce" classname="DemoSceneTests" runstate="Runnable" seed="452807606" result="Passed" start-time="2026-12-19 16:55:28Z" end-time="2026-12-19 16:55:34Z" duration="6.110098" asserts="0">
+          <properties>
+            <property name="_JOINTYPE" value="UnityCombinatorial" />
+            <property name="retryIteration" value="0" />
+            <property name="repeatIteration" value="0" />
+          </properties>
+          <output><![CDATA[[Dumpster] Нашёл 4 ингредиентов.
+]]></output>
+        </test-case>
+        <test-case id="1031" name="NightStreetHasDistinctSourcesAndARegularBeat" fullname="DemoSceneTests.NightStreetHasDistinctSourcesAndARegularBeat" methodname="NightStreetHasDistinctSourcesAndARegularBeat" classname="DemoSceneTests" runstate="Runnable" seed="1738108917" result="Passed" start-time="2026-12-19 16:55:34Z" end-time="2026-12-19 16:55:39Z" duration="4.386440" asserts="0">
+          <properties>
+            <property name="_JOINTYPE" value="UnityCombinatorial" />
+            <property name="retryIteration" value="0" />
+            <property name="repeatIteration" value="0" />
+          </properties>
+        </test-case>
+        <test-case id="1004" name="NotebookPagesStayReadableAndLongStockListsScroll" fullname="DemoSceneTests.NotebookPagesStayReadableAndLongStockListsScroll" methodname="NotebookPagesStayReadableAndLongStockListsScroll" classname="DemoSceneTests" runstate="Runnable" seed="1997685379" result="Passed" start-time="2026-12-19 16:55:39Z" end-time="2026-12-19 16:55:44Z" duration="5.430301" asserts="0">
+          <properties>
+            <property name="_JOINTYPE" value="UnityCombinatorial" />
+            <property name="retryIteration" value="0" />
+            <property name="repeatIteration" value="0" />
+          </properties>
+        </test-case>
+        <test-case id="1034" name="ParanoiaGradesThreeActsAndDismissesLorenzoWhenBlocked" fullname="DemoSceneTests.ParanoiaGradesThreeActsAndDismissesLorenzoWhenBlocked" methodname="ParanoiaGradesThreeActsAndDismissesLorenzoWhenBlocked" classname="DemoSceneTests" runstate="Runnable" seed="1495298176" result="Passed" start-time="2026-12-19 16:55:44Z" end-time="2026-12-19 16:55:49Z" duration="4.705279" asserts="0">
+          <properties>
+            <property name="_JOINTYPE" value="UnityCombinatorial" />
+            <property name="retryIteration" value="0" />
+            <property name="repeatIteration" value="0" />
+          </properties>
+        </test-case>
+        <test-case id="1019" name="PassiveStovesFinishWithoutThePlayerAndRejectRuinedFoodOnAPlate" fullname="DemoSceneTests.PassiveStovesFinishWithoutThePlayerAndRejectRuinedFoodOnAPlate" methodname="PassiveStovesFinishWithoutThePlayerAndRejectRuinedFoodOnAPlate" classname="DemoSceneTests" runstate="Runnable" seed="791709806" result="Passed" start-time="2026-12-19 16:55:49Z" end-time="2026-12-19 16:56:03Z" duration="14.162236" asserts="0">
+          <properties>
+            <property name="_JOINTYPE" value="UnityCombinatorial" />
+            <property name="retryIteration" value="0" />
+            <property name="repeatIteration" value="0" />
+          </properties>
+        </test-case>
+        <test-case id="1008" name="PastaPassataAndVodkaKeepTheirSizeAndOrientation" fullname="DemoSceneTests.PastaPassataAndVodkaKeepTheirSizeAndOrientation" methodname="PastaPassataAndVodkaKeepTheirSizeAndOrientation" classname="DemoSceneTests" runstate="Runnable" seed="2075724099" result="Passed" start-time="2026-12-19 16:56:03Z" end-time="2026-12-19 16:56:10Z" duration="6.920562" asserts="0">
+          <properties>
+            <property name="_JOINTYPE" value="UnityCombinatorial" />
+            <property name="retryIteration" value="0" />
+            <property name="repeatIteration" value="0" />
+          </properties>
+        </test-case>
+        <test-case id="1025" name="RawPattyCannotCombineWithBunUntilFried" fullname="DemoSceneTests.RawPattyCannotCombineWithBunUntilFried" methodname="RawPattyCannotCombineWithBunUntilFried" classname="DemoSceneTests" runstate="Runnable" seed="448158793" result="Passed" start-time="2026-12-19 16:56:10Z" end-time="2026-12-19 16:56:20Z" duration="10.343895" asserts="0">
+          <properties>
+            <property name="_JOINTYPE" value="UnityCombinatorial" />
+            <property name="retryIteration" value="0" />
+            <property name="repeatIteration" value="0" />
+          </properties>
+          <output><![CDATA[[Plate] SpawnIcon: Bun, prefab=Bulochki, root=GameObject
+[Plate] + Bun  (1/4)
+[Plate] SpawnIcon: Patty, prefab=Koktleta(good), root=GameObject
+[Plate] + Patty  (2/4)
+]]></output>
+        </test-case>
+        <test-case id="1022" name="ReserveMakesOneRiskyRaguAndTriggersConsequences" fullname="DemoSceneTests.ReserveMakesOneRiskyRaguAndTriggersConsequences" methodname="ReserveMakesOneRiskyRaguAndTriggersConsequences" classname="DemoSceneTests" runstate="Runnable" seed="576079760" result="Passed" start-time="2026-12-19 16:56:20Z" end-time="2026-12-19 16:58:25Z" duration="124.564348" asserts="0">
+          <properties>
+            <property name="_JOINTYPE" value="UnityCombinatorial" />
+            <property name="Timeout" value="240000" />
+            <property name="retryIteration" value="0" />
+            <property name="repeatIteration" value="0" />
+          </properties>
+          <output><![CDATA[[Plate] SpawnIcon: Patty, prefab=Koktleta(good), root=GameObject
+[Plate] + Patty  (1/4)
+[Plate] SpawnIcon: Bun, prefab=Bulochki, root=GameObject
+[Plate] + Bun  (2/4)
+[Plate] + Tomato  (1/4)
+[Plate] SpawnIcon: Cucumber, prefab=Kokccumber(good), root=GameObject
+[Plate] + Cucumber  (2/4)
+[Plate] + Vodka  (1/4)
+[Plate] + Pasta  (1/4)
+[Plate] + Tomato  (1/4)
+[Plate] + Passata  (2/4)
+[Plate] + Pasta  (1/4)
+[Plate] + Passata  (2/4)
+[Plate] SpawnIcon: Patty, prefab=Koktleta(bad), root=GameObject
+[Plate] + Patty  (3/4)
+]]></output>
+        </test-case>
+        <test-case id="1020" name="StreetPoliceUseBakedPathsAndKeepVisualAndNoiseEvidenceSeparate" fullname="DemoSceneTests.StreetPoliceUseBakedPathsAndKeepVisualAndNoiseEvidenceSeparate" methodname="StreetPoliceUseBakedPathsAndKeepVisualAndNoiseEvidenceSeparate" classname="DemoSceneTests" runstate="Runnable" seed="1859106588" result="Passed" start-time="2026-12-19 16:58:25Z" end-time="2026-12-19 16:58:35Z" duration="10.388946" asserts="0">
+          <properties>
+            <property name="_JOINTYPE" value="UnityCombinatorial" />
+            <property name="retryIteration" value="0" />
+            <property name="repeatIteration" value="0" />
+          </properties>
+        </test-case>
+        <test-case id="1010" name="TenOrdersDuringOneShiftDoNotAccumulatePlatesOrDuplicatePayments" fullname="DemoSceneTests.TenOrdersDuringOneShiftDoNotAccumulatePlatesOrDuplicatePayments" methodname="TenOrdersDuringOneShiftDoNotAccumulatePlatesOrDuplicatePayments" classname="DemoSceneTests" runstate="Runnable" seed="256613325" result="Passed" start-time="2026-12-19 16:58:35Z" end-time="2026-12-19 17:00:30Z" duration="114.419454" asserts="0">
+          <properties>
+            <property name="_JOINTYPE" value="UnityCombinatorial" />
+            <property name="Timeout" value="300000" />
+            <property name="retryIteration" value="0" />
+            <property name="repeatIteration" value="0" />
+          </properties>
+          <output><![CDATA[[Plate] SpawnIcon: Patty, prefab=Koktleta(good), root=GameObject
+[Plate] + Patty  (1/4)
+[Plate] SpawnIcon: Bun, prefab=Bulochki, root=GameObject
+[Plate] + Bun  (2/4)
+[Plate] + Tomato  (1/4)
+[Plate] SpawnIcon: Cucumber, prefab=Kokccumber(good), root=GameObject
+[Plate] + Cucumber  (2/4)
+[Plate] + Vodka  (1/4)
+[Plate] SpawnIcon: Patty, prefab=Koktleta(good), root=GameObject
+[Plate] + Patty  (1/4)
+[Plate] SpawnIcon: Bun, prefab=Bulochki, root=GameObject
+[Plate] + Bun  (2/4)
+[Plate] + Tomato  (1/4)
+[Plate] SpawnIcon: Cucumber, prefab=Kokccumber(good), root=GameObject
+[Plate] + Cucumber  (2/4)
+[Plate] + Vodka  (1/4)
+[Plate] SpawnIcon: Patty, prefab=Koktleta(good), root=GameObject
+[Plate] + Patty  (1/4)
+[Plate] SpawnIcon: Bun, prefab=Bulochki, root=GameObject
+[Plate] + Bun  (2/4)
+[Plate] + Tomato  (1/4)
+[Plate] SpawnIcon: Cucumber, prefab=Kokccumber(good), root=GameObject
+[Plate] + Cucumber  (2/4)
+[Plate] + Vodka  (1/4)
+[Plate] SpawnIcon: Patty, prefab=Koktleta(good), root=GameObject
+[Plate] + Patty  (1/4)
+[Plate] SpawnIcon: Bun, prefab=Bulochki, root=GameObject
+[Plate] + Bun  (2/4)
+]]></output>
+        </test-case>
+        <test-case id="1006" name="ThreeWindowOrdersCookAndPayThroughTheRealDeliveryCounter" fullname="DemoSceneTests.ThreeWindowOrdersCookAndPayThroughTheRealDeliveryCounter" methodname="ThreeWindowOrdersCookAndPayThroughTheRealDeliveryCounter" classname="DemoSceneTests" runstate="Runnable" seed="2143546618" result="Passed" start-time="2026-12-19 17:00:30Z" end-time="2026-12-19 17:00:56Z" duration="26.687930" asserts="0">
+          <properties>
+            <property name="_JOINTYPE" value="UnityCombinatorial" />
+            <property name="retryIteration" value="0" />
+            <property name="repeatIteration" value="0" />
+          </properties>
+          <output><![CDATA[[Plate] SpawnIcon: Patty, prefab=Koktleta(good), root=GameObject
+[Plate] + Patty  (1/4)
+[Plate] SpawnIcon: Bun, prefab=Bulochki, root=GameObject
+[Plate] + Bun  (2/4)
+[Plate] + Tomato  (1/4)
+[Plate] SpawnIcon: Cucumber, prefab=Kokccumber(good), root=GameObject
+[Plate] + Cucumber  (2/4)
+[Plate] + Vodka  (1/4)
+]]></output>
+        </test-case>
+        <test-case id="1033" name="VincenzoTendsHisStockAndTurnsToMeetThePlayer" fullname="DemoSceneTests.VincenzoTendsHisStockAndTurnsToMeetThePlayer" methodname="VincenzoTendsHisStockAndTurnsToMeetThePlayer" classname="DemoSceneTests" runstate="Runnable" seed="1882374413" result="Passed" start-time="2026-12-19 17:00:56Z" end-time="2026-12-19 17:01:04Z" duration="7.413739" asserts="0">
+          <properties>
+            <property name="_JOINTYPE" value="UnityCombinatorial" />
+            <property name="retryIteration" value="0" />
+            <property name="repeatIteration" value="0" />
+          </properties>
+          <output><![CDATA[Saving results to: LocalLow/RBS GAMES/LetHimCook\TestResults.xml
+]]></output>
+        </test-case>
+      </test-suite>
+    </test-suite>
+  </test-suite>
+</test-run>
