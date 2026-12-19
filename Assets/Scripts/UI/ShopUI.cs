@@ -14,19 +14,6 @@ public class ShopUI : MonoBehaviour
 
     private const int MaxQuantity = 5;
 
-    private static readonly Color WindowBg = Hex("10181F");
-    private static readonly Color PanelBg = Hex("18232B");
-    private static readonly Color CardBg = Hex("222F38");
-    private static readonly Color Border = Hex("3C4C55");
-    private static readonly Color TextMain = Hex("F4F6F3");
-    private static readonly Color TextMuted = Hex("B4C1C6");
-    private static readonly Color Gold = Hex("F3C65D");
-    private static readonly Color Green = Hex("87DEAD");
-    private static readonly Color GreenDark = Hex("255B46");
-    private static readonly Color Red = Hex("FFAAAA");
-    private static readonly Color RedDark = Hex("663637");
-    private static readonly Color Orange = Hex("F1AE6E");
-
     private GameObject _root;
     private CanvasGroup _rootGroup;
     private RectTransform _windowRT;
@@ -38,7 +25,6 @@ public class ShopUI : MonoBehaviour
     private TMP_Text _quantityLabel;
     private TMP_Text _usableTabLabel;
     private TMP_Text _unsafeTabLabel;
-    private TMP_Text _stockHint;
     private TMP_Text _emptyMarketLabel;
     private TMP_Text _emptyStockLabel;
     private TMP_Text _status;
@@ -78,8 +64,6 @@ public class ShopUI : MonoBehaviour
     private sealed class StockCardView
     {
         public GameObject row;
-        public Image background;
-        public Image accent;
         public Image icon;
         public TMP_Text name;
         public TMP_Text condition;
@@ -181,7 +165,7 @@ public class ShopUI : MonoBehaviour
         int quantity = economy.JunkLoot;
         int before = economy.Money;
         economy.SellJunkLoot();
-        SetStatus($"Sold {quantity} junk for ${economy.Money - before}.", Green);
+        SetStatus($"Sold {quantity} junk for ${economy.Money - before}.", TrattoriaUI.Sage);
         AudioManager.Instance?.Play("buy_ingredients");
         RefreshUI();
     }
@@ -196,14 +180,14 @@ public class ShopUI : MonoBehaviour
         long total = (long)_quantity * unitPrice;
         if (!economy.BuyIngredient(ingredient, _quantity, unitPrice))
         {
-            SetStatus(total > economy.Money ? $"You need ${total - economy.Money} more." : "Purchase unavailable.", Red);
+            SetStatus(total > economy.Money ? $"You need ${total - economy.Money} more." : "Purchase unavailable.", TrattoriaUI.Tomato);
             AudioManager.Instance?.Play("error");
             RefreshUI();
             return;
         }
 
         StoryManager.Instance?.RecordPurchase();
-        SetStatus($"Bought {_quantity} x {ingredient.ingredientName} for ${total}.", Green);
+        SetStatus($"Bought {_quantity} x {ingredient.ingredientName} for ${total}.", TrattoriaUI.Sage);
         AudioManager.Instance?.Play("buy_ingredients");
         RefreshUI();
     }
@@ -212,7 +196,7 @@ public class ShopUI : MonoBehaviour
     {
         if (!_isShopping || !KitchenSupplies.TrySharpen(PlayerEconomy.Instance, CurrentDay)) return;
 
-        SetStatus("Knife sharpened for the rest of the week.", Green);
+        SetStatus("Knife sharpened for the rest of the week.", TrattoriaUI.Sage);
         AudioManager.Instance?.Play("buy_ingredients");
         RefreshUI();
     }
@@ -254,7 +238,7 @@ public class ShopUI : MonoBehaviour
         var game = GameManager.Instance;
         int seconds = Mathf.CeilToInt(game?.phaseTimer ?? config.PreparationDuration);
         string phase = game?.State == CampaignState.RestaurantOpen ? "Service" : "Prep";
-        _forecast.text = $"Day {day} / {config.TotalDays}    {phase} {seconds}s    Close ${config.OperatingExpense}    Target +${pace} net / shift";
+        _forecast.text = $"Day {day}/{config.TotalDays}    {phase} {seconds}s    Shift goal +${pace} net    Closing cost ${config.OperatingExpense}";
         _marketNotice.text = KitchenSupplies.MarketNotice(day);
         _sharpenButton.interactable = _isShopping && KitchenSupplies.CanSharpen(economy, day);
         _sharpenLabel.text = KitchenSupplies.SharpenedKnife ? "Sharpened"
@@ -267,7 +251,7 @@ public class ShopUI : MonoBehaviour
         _increaseButton.interactable = _isShopping && _quantity < MaxQuantity;
 
         int junkCount = economy.JunkLoot;
-        _salvageLabel.text = $"Junk to sell: {junkCount}";
+        _salvageLabel.text = $"Salvage ×{junkCount}";
         _sellButton.interactable = _isShopping && junkCount > 0;
         long salvageValue = (long)junkCount * CampaignConfig.Active.JunkSalePrice;
         _sellLabel.text = junkCount > 0 ? $"Sell all  +${salvageValue}" : "Sell all";
@@ -305,11 +289,9 @@ public class ShopUI : MonoBehaviour
         for (int i = rowIndex; i < _stockCards.Count; i++)
             _stockCards[i].row.SetActive(false);
 
-        SetTab(_usableTab, _usableTabLabel, $"Usable  ({usableUnits})", !_showUnsafe, GreenDark, Green);
-        SetTab(_unsafeTab, _unsafeTabLabel, $"Unsafe  ({unsafeUnits})", _showUnsafe, RedDark, Red);
+        SetTab(_usableTab, _usableTabLabel, $"Usable  ({usableUnits})", !_showUnsafe, TrattoriaUI.Gold);
+        SetTab(_unsafeTab, _unsafeTabLabel, $"Unsafe  ({unsafeUnits})", _showUnsafe, TrattoriaUI.Tomato);
 
-        _stockHint.text = _showUnsafe ? "Spoiled, rotten or contaminated food" : "Fresh or still usable";
-        _stockHint.color = _showUnsafe ? Red : Green;
         _emptyStockLabel.text = _showUnsafe ? "No unsafe food in stock" : "No usable food in stock";
         _emptyStockLabel.gameObject.SetActive(rowIndex == 0);
     }
@@ -332,7 +314,7 @@ public class ShopUI : MonoBehaviour
             view.unitPrice.text = $"${unitPrice} each";
             view.buy.interactable = _isShopping && canAfford;
             view.buyLabel.text = canAfford ? $"Buy {_quantity} / ${cost}" : $"${cost} / short ${cost - cash}";
-            view.buyLabel.color = canAfford ? TextMain : TextMuted;
+            view.buyLabel.color = canAfford ? TrattoriaUI.Cream : TrattoriaUI.Muted;
             SetIcon(view.icon, ingredient.sprite);
             view.row.SetActive(true);
         }
@@ -345,38 +327,34 @@ public class ShopUI : MonoBehaviour
 
     private MarketCardView CreateMarketCard()
     {
-        var row = CreateRow(_marketScroll.content, "MarketCard", 66f);
+        var row = CreateRow(_marketScroll.content, "MarketCard", 60f);
         var view = new MarketCardView
         {
             row = row,
             icon = CreateIcon(row.transform),
-            name = CreateText("Name", row.transform, "", 21f, TextMain, TextAlignmentOptions.Left, 0.13f, 0.45f, 0.57f, 0.93f, true),
-            stock = CreateText("Stock", row.transform, "", 15f, TextMuted, TextAlignmentOptions.Left, 0.13f, 0.10f, 0.57f, 0.47f),
-            unitPrice = CreateText("UnitPrice", row.transform, "", 16f, Gold, TextAlignmentOptions.Right, 0.52f, 0.14f, 0.68f, 0.86f)
+            name = CreateText("Name", row.transform, "", 21f, TrattoriaUI.Cream, TextAlignmentOptions.Left, 0.115f, 0.43f, 0.51f, 0.94f, true),
+            stock = CreateText("Stock", row.transform, "", 15f, TrattoriaUI.Muted, TextAlignmentOptions.Left, 0.115f, 0.06f, 0.51f, 0.46f),
+            unitPrice = CreateText("UnitPrice", row.transform, "", 16f, TrattoriaUI.Gold, TextAlignmentOptions.Right, 0.51f, 0.14f, 0.67f, 0.86f)
         };
 
-        view.buy = CreateButton("Buy", row.transform, "", 16f, GreenDark,
-            0.705f, 0.16f, 0.974f, 0.84f, () => BuyIngredient(view.ingredient), out view.buyLabel);
+        view.buy = CreateButton("Buy", row.transform, "", 16f, TrattoriaUI.Raised,
+            0.708f, 0.15f, 0.99f, 0.85f, () => BuyIngredient(view.ingredient), out view.buyLabel);
         return view;
     }
 
     private StockCardView CreateStockCard()
     {
-        var row = CreateRow(_stockScroll.content, "StockCard", 54f);
-        var accent = CreateRect("Accent", row.transform, 0f, 0f, 0.008f, 1f).AddComponent<Image>();
-        accent.raycastTarget = false;
+        var row = CreateRow(_stockScroll.content, "StockCard", 53f);
         return new StockCardView
         {
             row = row,
-            background = row.GetComponent<Image>(),
-            accent = accent,
             icon = CreateIcon(row.transform),
-            name = CreateText("Name", row.transform, "", 19f, TextMain, TextAlignmentOptions.Left, 0.13f, 0.46f, 0.72f, 0.94f, true),
-            condition = CreateText("Condition", row.transform, "", 15f, TextMuted, TextAlignmentOptions.Left,
+            name = CreateText("Name", row.transform, "", 19f, TrattoriaUI.Cream, TextAlignmentOptions.Left, 0.13f, 0.46f, 0.72f, 0.94f, true),
+            condition = CreateText("Condition", row.transform, "", 15f, TrattoriaUI.Muted, TextAlignmentOptions.Left,
                 0.13f, 0.08f, 0.72f, 0.47f),
-            quantity = CreateText("Quantity", row.transform, "", 19f, TextMain, TextAlignmentOptions.Right,
+            quantity = CreateText("Quantity", row.transform, "", 19f, TrattoriaUI.Cream, TextAlignmentOptions.Right,
                 0.74f, 0.46f, 0.965f, 0.94f, true),
-            freshness = CreateText("Freshness", row.transform, "", 14f, TextMuted, TextAlignmentOptions.Right,
+            freshness = CreateText("Freshness", row.transform, "", 14f, TrattoriaUI.Muted, TextAlignmentOptions.Right,
                 0.74f, 0.08f, 0.965f, 0.47f)
         };
     }
@@ -384,10 +362,8 @@ public class ShopUI : MonoBehaviour
     private static void BindStockCard(StockCardView view, IngredientStack stack, IngredientPortion portion)
     {
         string freshness = portion.FreshnessLabel;
-        Color stateColor = portion.IsUnsafe ? Red : freshness == "Fresh" ? Green : Orange;
+        Color stateColor = portion.IsUnsafe ? TrattoriaUI.Tomato : freshness == "Fresh" ? TrattoriaUI.Sage : TrattoriaUI.Gold;
         view.row.name = "StockCard_" + stack.ingredient.ingredientName;
-        view.background.color = portion.IsUnsafe ? Hex("372628") : CardBg;
-        view.accent.color = stateColor;
         view.name.text = stack.ingredient.ingredientName;
         view.condition.text = portion.IsContaminated && (freshness is "Spoiled" or "Rotten")
             ? $"{freshness} + Contaminated"
@@ -415,9 +391,9 @@ public class ShopUI : MonoBehaviour
         _root = CreateRect("ShopUI_Root", canvasGo.transform, 0f, 0f, 1f, 1f);
         _rootGroup = _root.AddComponent<CanvasGroup>();
         var overlay = CreateRect("Overlay", _root.transform, 0f, 0f, 1f, 1f).AddComponent<Image>();
-        overlay.color = Hex("080D11E8");
+        overlay.color = new Color(0.055f, 0.038f, 0.028f, 0.74f);
 
-        var window = CreatePanel("Window", _root.transform, WindowBg, 0.055f, 0.065f, 0.945f, 0.935f);
+        var window = CreatePanel("Window", _root.transform, TrattoriaUI.Panel, 0.055f, 0.065f, 0.945f, 0.935f);
         _windowRT = window.GetComponent<RectTransform>();
         BuildHeader(window.transform);
         BuildMarketPanel(window.transform);
@@ -427,80 +403,78 @@ public class ShopUI : MonoBehaviour
 
     private void BuildHeader(Transform window)
     {
-        var header = CreatePanel("Header", window, WindowBg, 0f, 0.835f, 1f, 1f);
-        var line = CreateRect("Rule", header.transform, 0f, 0f, 1f, 0.018f).AddComponent<Image>();
-        line.color = Gold;
-        line.raycastTarget = false;
-        CreateText("Title", header.transform, "Kitchen Market", 36f, TextMain, TextAlignmentOptions.Left,
-            0.031f, 0.39f, 0.73f, 0.94f, true);
-        _forecast = CreateText("Shift forecast", header.transform, "", 18f, Gold, TextAlignmentOptions.Left,
-            0.031f, 0.07f, 0.755f, 0.40f);
+        var header = CreateRect("Header", window, 0.034f, 0.837f, 0.966f, 0.98f).transform;
+        CreateRule(header, 0f, 0f, 1f, 0.02f, TrattoriaUI.Rule);
+        CreateText("Title", header, "Kitchen Market", 43f, TrattoriaUI.Cream, TextAlignmentOptions.Left,
+            0f, 0.40f, 0.74f, 0.99f, true);
+        _forecast = CreateText("Shift forecast", header, "", 20f, TrattoriaUI.Muted, TextAlignmentOptions.Left,
+            0f, 0.06f, 0.80f, 0.40f);
 
-        var cash = CreatePanel("Cash", header.transform, PanelBg, 0.77f, 0.15f, 0.97f, 0.85f);
-        CreateText("Caption", cash.transform, "Cash on hand", 15f, TextMuted, TextAlignmentOptions.Left,
-            0.08f, 0.54f, 0.94f, 0.95f);
-        _cashLabel = CreateText("MoneyValue", cash.transform, "", 27f, Gold, TextAlignmentOptions.Left,
-            0.08f, 0.05f, 0.94f, 0.61f, true);
+        CreateText("Caption", header, "Cash on hand", 15f, TrattoriaUI.Muted, TextAlignmentOptions.Right,
+            0.8f, 0.69f, 1f, 0.95f);
+        _cashLabel = CreateText("MoneyValue", header, "", 34f, TrattoriaUI.Gold, TextAlignmentOptions.Right,
+            0.8f, 0.09f, 1f, 0.68f, true);
     }
 
     private void BuildMarketPanel(Transform window)
     {
-        var panel = CreatePanel("Market", window, PanelBg, 0.027f, 0.16f, 0.579f, 0.80f).transform;
-        CreateText("Title", panel, "Buy ingredients", 26f, TextMain, TextAlignmentOptions.Left,
-            0.037f, 0.885f, 0.54f, 0.99f, true);
-        _marketNotice = CreateText("Market notice", panel, "", 15f, TextMuted, TextAlignmentOptions.Left,
-            0.037f, 0.815f, 0.94f, 0.892f);
+        var panel = CreateRect("Market", window, 0.034f, 0.152f, 0.579f, 0.81f).transform;
+        CreateText("Title", panel, "Buy ingredients", 25f, TrattoriaUI.Cream, TextAlignmentOptions.Left,
+            0f, 0.888f, 0.54f, 1f, true);
+        _marketNotice = CreateText("Market notice", panel, "", 15f, TrattoriaUI.Muted, TextAlignmentOptions.Left,
+            0f, 0.805f, 0.97f, 0.889f);
 
-        CreateText("QuantityCaption", panel, "Quantity", 15f, TextMuted, TextAlignmentOptions.Right,
+        CreateText("QuantityCaption", panel, "Quantity", 15f, TrattoriaUI.Muted, TextAlignmentOptions.Right,
             0.52f, 0.89f, 0.682f, 0.975f);
-        _decreaseButton = CreateButton("DecreaseQuantity", panel, "-", 23f, CardBg,
+        _decreaseButton = CreateButton("DecreaseQuantity", panel, "-", 23f, TrattoriaUI.Raised,
             0.702f, 0.89f, 0.778f, 0.975f, () => ChangeQuantity(-1), out _);
-        _quantityLabel = CreateText("QuantityValue", panel, "", 20f, TextMain, TextAlignmentOptions.Center,
+        _quantityLabel = CreateText("QuantityValue", panel, "", 20f, TrattoriaUI.Cream, TextAlignmentOptions.Center,
             0.778f, 0.89f, 0.894f, 0.975f, true);
-        _increaseButton = CreateButton("IncreaseQuantity", panel, "+", 23f, CardBg,
+        _increaseButton = CreateButton("IncreaseQuantity", panel, "+", 23f, TrattoriaUI.Raised,
             0.894f, 0.89f, 0.97f, 0.975f, () => ChangeQuantity(1), out _);
 
-        _marketScroll = CreateScrollArea(panel, "MarketScroll", 0.022f, 0.028f, 0.978f, 0.806f);
-        _emptyMarketLabel = CreateText("EmptyMarket", panel, "No ingredients for sale", 17f, TextMuted,
+        _marketScroll = CreateScrollArea(panel, "MarketScroll", 0f, 0.023f, 0.995f, 0.804f);
+        _emptyMarketLabel = CreateText("EmptyMarket", panel, "No ingredients for sale", 17f, TrattoriaUI.Muted,
             TextAlignmentOptions.Center, 0.10f, 0.28f, 0.90f, 0.62f);
     }
 
     private void BuildStockPanel(Transform window)
     {
-        var panel = CreatePanel("Stock", window, PanelBg, 0.60f, 0.16f, 0.973f, 0.80f).transform;
-        CreateText("Title", panel, "Kitchen stock", 26f, TextMain, TextAlignmentOptions.Left,
-            0.048f, 0.885f, 0.95f, 0.99f, true);
+        CreateRule(window, 0.596f, 0.155f, 0.597f, 0.79f, TrattoriaUI.Rule);
+        var panel = CreateRect("Stock", window, 0.615f, 0.152f, 0.966f, 0.81f).transform;
+        CreateText("Title", panel, "Kitchen stock", 25f, TrattoriaUI.Cream, TextAlignmentOptions.Left,
+            0f, 0.888f, 1f, 1f, true);
 
-        _usableTab = CreateButton("UsableStock", panel, "", 19f, CardBg,
-            0.037f, 0.766f, 0.484f, 0.874f, () => ShowStock(false), out _usableTabLabel);
-        _unsafeTab = CreateButton("UnsafeStock", panel, "", 19f, CardBg,
-            0.511f, 0.766f, 0.961f, 0.874f, () => ShowStock(true), out _unsafeTabLabel);
+        _usableTab = CreateButton("UsableStock", panel, "", 19f, TrattoriaUI.Raised,
+            0f, 0.779f, 0.486f, 0.873f, () => ShowStock(false), out _usableTabLabel);
+        _unsafeTab = CreateButton("UnsafeStock", panel, "", 19f, TrattoriaUI.Raised,
+            0.514f, 0.779f, 1f, 0.873f, () => ShowStock(true), out _unsafeTabLabel);
 
-        _stockHint = CreateText("StockHint", panel, "", 16f, Green, TextAlignmentOptions.Left,
-            0.047f, 0.681f, 0.955f, 0.756f);
-        _stockScroll = CreateScrollArea(panel, "StockScroll", 0.025f, 0.158f, 0.975f, 0.675f);
-        var service = CreatePanel("Knife service", panel, CardBg, 0.025f, 0.028f, 0.975f, 0.144f).transform;
-        CreateText("Title", service, "Knife sharpening", 18f, TextMain, TextAlignmentOptions.Left,
-            0.050f, 0.50f, 0.62f, 0.95f, true);
-        CreateText("Effect", service, $"-{KitchenSupplies.ChopTimeReduction}% chopping time", 14f, TextMuted,
-            TextAlignmentOptions.Left, 0.050f, 0.08f, 0.62f, 0.50f);
-        _sharpenButton = CreateButton("SharpenKnife", service, "", 16f, Hex("5C432B"),
-            0.64f, 0.15f, 0.96f, 0.85f, SharpenKnife, out _sharpenLabel);
-        _emptyStockLabel = CreateText("EmptyStock", panel, "", 17f, TextMuted, TextAlignmentOptions.Center,
+        _stockScroll = CreateScrollArea(panel, "StockScroll", 0f, 0.158f, 1f, 0.756f);
+        CreateRule(panel, 0f, 0.15f, 1f, 0.153f, TrattoriaUI.Rule);
+        var service = CreateRect("Knife service", panel, 0f, 0.01f, 1f, 0.134f).transform;
+        CreateText("Title", service, "Knife sharpening", 18f, TrattoriaUI.Cream, TextAlignmentOptions.Left,
+            0f, 0.50f, 0.62f, 0.95f, true);
+        CreateText("Effect", service, $"-{KitchenSupplies.ChopTimeReduction}% chopping time", 14f, TrattoriaUI.Muted,
+            TextAlignmentOptions.Left, 0f, 0.08f, 0.62f, 0.50f);
+        _sharpenButton = CreateButton("SharpenKnife", service, "", 16f, TrattoriaUI.Raised,
+            0.64f, 0.15f, 1f, 0.85f, SharpenKnife, out _sharpenLabel);
+        _emptyStockLabel = CreateText("EmptyStock", panel, "", 17f, TrattoriaUI.Muted, TextAlignmentOptions.Center,
             0.10f, 0.25f, 0.90f, 0.56f);
     }
 
     private void BuildFooter(Transform window)
     {
-        var footer = CreatePanel("Footer", window, WindowBg, 0f, 0f, 1f, 0.13f).transform;
-        _salvageLabel = CreateText("SalvageCount", footer, "", 17f, TextMuted, TextAlignmentOptions.Left,
-            0.028f, 0.24f, 0.165f, 0.76f, true);
-        _sellButton = CreateButton("SellSalvage", footer, "", 17f, Hex("5C432B"),
+        var footer = CreateRect("Footer", window, 0.034f, 0f, 0.966f, 0.13f).transform;
+        CreateRule(footer, 0f, 0.985f, 1f, 1f, TrattoriaUI.Rule);
+        _salvageLabel = CreateText("SalvageCount", footer, "", 17f, TrattoriaUI.Muted, TextAlignmentOptions.Left,
+            0f, 0.24f, 0.161f, 0.76f, true);
+        _sellButton = CreateButton("SellSalvage", footer, "", 17f, TrattoriaUI.Raised,
             0.164f, 0.26f, 0.325f, 0.74f, OnSellJunkPressed, out _sellLabel);
-        _status = CreateText("PurchaseStatus", footer, "", 16f, TextMuted, TextAlignmentOptions.Left,
+        _status = CreateText("PurchaseStatus", footer, "", 16f, TrattoriaUI.Muted, TextAlignmentOptions.Left,
             0.356f, 0.2f, 0.735f, 0.8f);
-        _continueButton = CreateButton("ContinueBtn", footer, "Back to kitchen", 20f, GreenDark,
-            0.755f, 0.19f, 0.97f, 0.81f, OnContinuePressed, out _);
+        _continueButton = CreateButton("ContinueBtn", footer, "Back to kitchen", 22f, TrattoriaUI.Gold,
+            0.747f, 0.19f, 1f, 0.81f, OnContinuePressed, out _);
     }
 
     private IEnumerator AnimateShop(bool opening)
@@ -532,19 +506,14 @@ public class ShopUI : MonoBehaviour
     private static GameObject CreateRow(Transform content, string name, float height)
     {
         var row = CreateRect(name, content, 0f, 0f, 1f, 1f);
-        var image = row.AddComponent<Image>();
-        image.color = CardBg;
-        image.raycastTarget = false;
+        CreateRule(row.transform, 0f, 0f, 1f, 0.02f, TrattoriaUI.Rule);
         row.AddComponent<LayoutElement>().preferredHeight = height;
         return row;
     }
 
     private static Image CreateIcon(Transform row)
     {
-        var tile = CreateRect("IconTile", row, 0.018f, 0.105f, 0.112f, 0.895f).AddComponent<Image>();
-        tile.color = WindowBg;
-        tile.raycastTarget = false;
-        var icon = CreateRect("Icon", tile.transform, 0.10f, 0.10f, 0.90f, 0.90f).AddComponent<Image>();
+        var icon = CreateRect("Icon", row, 0.016f, 0.21f, 0.095f, 0.79f).AddComponent<Image>();
         icon.preserveAspect = true;
         icon.raycastTarget = false;
         return icon;
@@ -558,7 +527,7 @@ public class ShopUI : MonoBehaviour
 
     private static ScrollRect CreateScrollArea(Transform parent, string name, float x0, float y0, float x1, float y1)
     {
-        var scroll = CreatePanel(name, parent, WindowBg, x0, y0, x1, y1);
+        var scroll = CreatePanel(name, parent, Color.clear, x0, y0, x1, y1);
         scroll.GetComponent<Image>().raycastTarget = true;
         var viewport = CreateRect("Viewport", scroll.transform, 0f, 0f, 1f, 1f);
         var viewportRT = viewport.GetComponent<RectTransform>();
@@ -575,8 +544,7 @@ public class ShopUI : MonoBehaviour
         contentRT.sizeDelta = Vector2.zero;
 
         var layout = content.AddComponent<VerticalLayoutGroup>();
-        layout.spacing = 7f;
-        layout.padding = new RectOffset(9, 3, 9, 9);
+        layout.padding = new RectOffset(0, 4, 0, 0);
         layout.childControlHeight = true;
         layout.childControlWidth = true;
         layout.childForceExpandHeight = false;
@@ -587,10 +555,10 @@ public class ShopUI : MonoBehaviour
         var barRT = barGo.GetComponent<RectTransform>();
         barRT.offsetMin = new Vector2(-14f, 7f);
         barRT.offsetMax = new Vector2(-6f, -7f);
-        barGo.AddComponent<Image>().color = PanelBg;
+        barGo.AddComponent<Image>().color = TrattoriaUI.Rule;
         var slidingArea = CreateRect("SlidingArea", barGo.transform, 0f, 0f, 1f, 1f);
         var handle = CreateRect("Handle", slidingArea.transform, 0f, 0f, 1f, 1f).AddComponent<Image>();
-        handle.color = TextMuted;
+        handle.color = TrattoriaUI.Gold;
         var scrollbar = barGo.AddComponent<Scrollbar>();
         scrollbar.direction = Scrollbar.Direction.BottomToTop;
         scrollbar.handleRect = handle.rectTransform;
@@ -622,7 +590,6 @@ public class ShopUI : MonoBehaviour
         var image = panel.AddComponent<Image>();
         image.color = color;
         image.raycastTarget = false;
-        panel.AddComponent<Outline>().effectColor = Border;
         return panel;
     }
 
@@ -635,16 +602,17 @@ public class ShopUI : MonoBehaviour
         button.targetGraphic = image;
         button.onClick.AddListener(() => action());
         SetButtonColors(button, fill);
-        label = CreateText("Label", buttonGo.transform, text, size, TextMain, TextAlignmentOptions.Center,
+        label = CreateText("Label", buttonGo.transform, text, size, fill == TrattoriaUI.Gold ? TrattoriaUI.Ink : TrattoriaUI.Cream,
+            TextAlignmentOptions.Center,
             0.06f, 0.05f, 0.94f, 0.95f, true);
         return button;
     }
 
-    private static void SetTab(Button button, TMP_Text label, string text, bool active, Color activeFill, Color accent)
+    private static void SetTab(Button button, TMP_Text label, string text, bool active, Color accent)
     {
-        SetButtonColors(button, active ? activeFill : CardBg);
+        SetButtonColors(button, active ? TrattoriaUI.Raised : TrattoriaUI.Panel);
         label.text = text;
-        label.color = active ? TextMain : accent;
+        label.color = active ? accent : TrattoriaUI.Muted;
     }
 
     private static void SetButtonColors(Button button, Color fill)
@@ -653,9 +621,9 @@ public class ShopUI : MonoBehaviour
         var colors = button.colors;
         colors.normalColor = fill;
         colors.highlightedColor = Color.Lerp(fill, Color.white, hoverAmount);
-        colors.selectedColor = Color.Lerp(fill, Color.white, hoverAmount);
+        colors.selectedColor = Color.Lerp(fill, TrattoriaUI.Gold, 0.3f);
         colors.pressedColor = Color.Lerp(fill, Color.black, 0.22f);
-        colors.disabledColor = Hex("343D43");
+        colors.disabledColor = TrattoriaUI.Panel;
         colors.fadeDuration = 0.08f;
         button.colors = colors;
     }
@@ -664,7 +632,7 @@ public class ShopUI : MonoBehaviour
         TextAlignmentOptions alignment, float x0, float y0, float x1, float y1, bool bold = false)
     {
         var tmp = CreateRect(name, parent, x0, y0, x1, y1).AddComponent<TextMeshProUGUI>();
-        StoryManager.ApplyFont(tmp);
+        tmp.font = TrattoriaUI.Font;
         tmp.text = text;
         tmp.color = color;
         tmp.fontSize = size;
@@ -712,6 +680,10 @@ public class ShopUI : MonoBehaviour
         }
     }
 
-    private static Color Hex(string value) =>
-        ColorUtility.TryParseHtmlString("#" + value, out var color) ? color : Color.magenta;
+    private static void CreateRule(Transform parent, float x0, float y0, float x1, float y1, Color color)
+    {
+        var line = CreateRect("Rule", parent, x0, y0, x1, y1).AddComponent<Image>();
+        line.color = color;
+        line.raycastTarget = false;
+    }
 }

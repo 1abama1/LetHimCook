@@ -11,12 +11,6 @@ public class RecipeBookUI : MonoBehaviour
 
     public TMP_FontAsset customFont;
 
-    private static readonly Color Panel = new Color32(17, 28, 36, 255);
-    private static readonly Color ListBackground = new Color32(25, 39, 49, 255);
-    private static readonly Color Ink = new Color32(245, 238, 219, 255);
-    private static readonly Color Muted = new Color32(181, 198, 205, 255);
-    private static readonly Color Gold = new Color32(242, 192, 106, 255);
-
     private GameObject _root;
     private TMP_Text _title;
     private TMP_Text _summary;
@@ -72,7 +66,7 @@ public class RecipeBookUI : MonoBehaviour
         foreach (var label in _root.GetComponentsInChildren<TMP_Text>(true))
         {
             if (customFont != null) label.font = customFont;
-            else StoryManager.ApplyFont(label);
+            else label.font = TrattoriaUI.Font;
         }
 
         RefreshData();
@@ -95,8 +89,7 @@ public class RecipeBookUI : MonoBehaviour
         var economy = PlayerEconomy.Instance;
         int cash = economy?.Money ?? 0;
         _title.text = _inventory ? "INVENTORY" : "RECIPE BOOK";
-        string debt = story == null ? "" : $"    /    Debt ${story.totalDebt}    /    Day {story.CurrentDay} of {story.totalDays}";
-        _summary.text = $"Cash ${cash}{debt}";
+        _summary.text = story == null ? $"Cash ${cash}" : $"Day {story.CurrentDay}/{story.totalDays}    Cash ${cash}";
         _content.text = _inventory ? InventoryText(economy) : RecipeText();
     }
 
@@ -109,15 +102,14 @@ public class RecipeBookUI : MonoBehaviour
         {
             if (stack?.ingredient == null || stack.amount <= 0) continue;
             var portion = stack.Portion;
-            string tone = portion.IsUnsafe ? "#F4A29B" : "#B5C6CD";
-            string ready = portion.processed == IngredientData.ProcessType.None ? "" : "  /  Ready";
-            list.AppendLine($"<b>{stack.ingredient.ingredientName} ×{stack.amount}</b>")
-                .AppendLine($"<color={tone}>{portion.QualityLabel} {portion.freshness}%{ready}</color>")
-                .AppendLine();
+            string tone = ColorUtility.ToHtmlStringRGB(portion.IsUnsafe ? TrattoriaUI.Tomato : TrattoriaUI.Muted);
+            string ready = portion.processed == IngredientData.ProcessType.None ? "" : " · Ready";
+            list.AppendLine($"<b>{stack.ingredient.ingredientName} ×{stack.amount}</b>"
+                + $"<pos=49%><color=#{tone}>{portion.QualityLabel} {portion.freshness}%{ready}</color>");
         }
 
         if (list.Length == 0) list.AppendLine("No ingredients in stock.").AppendLine();
-        return list.Append($"<color=#F2C06A>Salvage ×{economy.JunkLoot}</color>").ToString();
+        return list.AppendLine().Append($"<color=#{ColorUtility.ToHtmlStringRGB(TrattoriaUI.Gold)}>Salvage ×{economy.JunkLoot}</color>").ToString();
     }
 
     private static string RecipeText()
@@ -127,6 +119,8 @@ public class RecipeBookUI : MonoBehaviour
 
         var definitions = Resources.LoadAll<IngredientData>("Ingredients");
         var list = new StringBuilder();
+        string gold = ColorUtility.ToHtmlStringRGB(TrattoriaUI.Gold);
+        string muted = ColorUtility.ToHtmlStringRGB(TrattoriaUI.Muted);
         foreach (var recipe in manager.allRecipes)
         {
             if (recipe?.requiredIngredientNames == null) continue;
@@ -141,8 +135,9 @@ public class RecipeBookUI : MonoBehaviour
             }
 
             if (list.Length > 0) list.AppendLine().AppendLine();
-            list.AppendLine($"<b>{recipe.recipeName}</b>    <color=#F2C06A>${recipe.basePayment}</color>    <color=#B5C6CD>Day {recipe.firstDay}+</color>")
-                .Append($"<color=#B5C6CD>{string.Join(" + ", requirements)}</color>");
+            list.AppendLine($"<b>{recipe.recipeName}</b><pos=66%><color=#{gold}>${recipe.basePayment}</color>"
+                + $"<pos=83%><color=#{muted}>Day {recipe.firstDay}+</color>")
+                .Append($"<color=#{muted}>{string.Join(" + ", requirements)}</color>");
         }
 
         return list.Length == 0 ? "No recipes available." : list.ToString();
@@ -161,50 +156,51 @@ public class RecipeBookUI : MonoBehaviour
         canvasRect.gameObject.AddComponent<GraphicRaycaster>();
 
         var shade = CreateRect("Shade", canvasRect, Vector2.zero, Vector2.one, Vector2.zero, Vector2.zero);
-        shade.gameObject.AddComponent<Image>().color = new Color32(0, 0, 0, 155);
+        shade.gameObject.AddComponent<Image>().color = new Color(0.055f, 0.038f, 0.028f, 0.74f);
         _root = shade.gameObject;
 
         var panel = CreateRect("NotebookPanel", shade, Vector2.one * 0.5f, Vector2.one * 0.5f,
             new Vector2(-520, -390), new Vector2(520, 390));
-        panel.gameObject.AddComponent<Image>().color = Panel;
-        var rule = CreateRect("HeaderAccent", panel, new Vector2(0f, 1f), Vector2.one,
-            new Vector2(0, -4), Vector2.zero);
-        rule.gameObject.AddComponent<Image>().color = Gold;
+        panel.gameObject.AddComponent<Image>().color = TrattoriaUI.Panel;
+        AddRule("HeaderRule", panel, 1f, new Vector2(36, -109), new Vector2(-36, -107));
+        AddRule("FooterRule", panel, 0f, new Vector2(36, 63), new Vector2(-36, 65));
 
-        _title = CreateLabel("Title", panel, new Vector2(0, 1), Vector2.one,
-            new Vector2(36, -76), new Vector2(-36, -24), 38, Ink);
-        _summary = CreateLabel("CampaignSummary", panel, new Vector2(0, 1), Vector2.one,
-            new Vector2(36, -124), new Vector2(-36, -80), 24, Gold);
+        _title = CreateLabel("Title", panel, new Vector2(0, 1), new Vector2(0.61f, 1),
+            new Vector2(36, -93), new Vector2(0, -24), 43, TrattoriaUI.Cream);
+        _summary = CreateLabel("CampaignSummary", panel, new Vector2(0.61f, 1), Vector2.one,
+            new Vector2(0, -93), new Vector2(-36, -24), 20, TrattoriaUI.Muted);
+        _summary.alignment = TextAlignmentOptions.Right;
 
         var scrollArea = CreateRect("NotebookScroll", panel, Vector2.zero, Vector2.one,
-            new Vector2(36, 69), new Vector2(-36, -138));
-        scrollArea.gameObject.AddComponent<Image>().color = ListBackground;
+            new Vector2(36, 69), new Vector2(-36, -125));
+        scrollArea.gameObject.AddComponent<Image>().color = Color.clear;
         _scroll = scrollArea.gameObject.AddComponent<ScrollRect>();
         _scroll.horizontal = false;
         _scroll.movementType = ScrollRect.MovementType.Clamped;
         _scroll.scrollSensitivity = 48f;
 
         var viewport = CreateRect("Viewport", scrollArea, Vector2.zero, Vector2.one,
-            new Vector2(22, 14), new Vector2(-33, -14));
+            new Vector2(0, 12), new Vector2(-25, -8));
         viewport.gameObject.AddComponent<RectMask2D>();
         _scroll.viewport = viewport;
 
         _content = CreateLabel("Entries", viewport, new Vector2(0, 1), Vector2.one,
-            new Vector2(0, -24), Vector2.zero, 25, Ink);
+            new Vector2(0, -25), Vector2.zero, 25, TrattoriaUI.Cream);
         _content.rectTransform.pivot = new Vector2(0.5f, 1f);
         _content.rectTransform.anchoredPosition = Vector2.zero;
         _content.alignment = TextAlignmentOptions.TopLeft;
+        _content.lineSpacing = 12f;
         var fit = _content.gameObject.AddComponent<ContentSizeFitter>();
         fit.verticalFit = ContentSizeFitter.FitMode.PreferredSize;
         _scroll.content = _content.rectTransform;
 
         var track = CreateRect("Scrollbar", scrollArea, Vector2.right, Vector2.one,
             new Vector2(-18, 14), new Vector2(-8, -14));
-        track.gameObject.AddComponent<Image>().color = Panel;
+        track.gameObject.AddComponent<Image>().color = TrattoriaUI.Rule;
         var handleSpace = CreateRect("HandleSpace", track, Vector2.zero, Vector2.one, Vector2.zero, Vector2.zero);
         var handle = CreateRect("Handle", handleSpace, Vector2.zero, Vector2.one, Vector2.zero, Vector2.zero);
         var handleImage = handle.gameObject.AddComponent<Image>();
-        handleImage.color = Gold;
+        handleImage.color = TrattoriaUI.Gold;
         var scrollbar = track.gameObject.AddComponent<Scrollbar>();
         scrollbar.direction = Scrollbar.Direction.BottomToTop;
         scrollbar.targetGraphic = handleImage;
@@ -213,8 +209,16 @@ public class RecipeBookUI : MonoBehaviour
         _scroll.verticalScrollbarVisibility = ScrollRect.ScrollbarVisibility.AutoHide;
 
         var hints = CreateLabel("Controls", panel, Vector2.zero, Vector2.right,
-            new Vector2(36, 14), new Vector2(-36, 56), 22, Muted);
+            new Vector2(36, 14), new Vector2(-36, 56), 22, TrattoriaUI.Muted);
         hints.text = "TAB  Inventory     R  Recipes     ESC  Close";
+    }
+
+    private static void AddRule(string name, Transform parent, float anchorY, Vector2 insetMin, Vector2 insetMax)
+    {
+        var rule = CreateRect(name, parent, new Vector2(0f, anchorY), new Vector2(1f, anchorY), insetMin, insetMax);
+        var image = rule.gameObject.AddComponent<Image>();
+        image.color = TrattoriaUI.Rule;
+        image.raycastTarget = false;
     }
 
     private static TMP_Text CreateLabel(string name, Transform parent, Vector2 min, Vector2 max,

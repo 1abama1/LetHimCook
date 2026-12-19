@@ -44,7 +44,6 @@ public class IngredientSelectUI : MonoBehaviour
 
     public void Open(PlayerController player)
     {
-        Debug.Log($"[IngredientSelectUI] Open requested for player: {player.name}");
         if (player.HeldIngredient != null || player.HeldPlate != null) {
             Debug.LogWarning("[IngredientSelectUI] Open denied: Player hands are full.");
             return;
@@ -54,7 +53,6 @@ public class IngredientSelectUI : MonoBehaviour
         _root.SetActive(true);
         IsOpen = true;
         ModalPause.Acquire(this);
-        Debug.Log("[IngredientSelectUI] UI is now OPEN.");
     }
 
     public void Close()
@@ -75,35 +73,24 @@ public class IngredientSelectUI : MonoBehaviour
 
     private void RefreshGrid()
     {
-        Debug.Log("[IngredientSelectUI] Refreshing Grid...");
         if (_grid == null) { Debug.LogError("[IngredientSelectUI] Grid Transform is NULL!"); return; }
 
-        int childCount = _grid.childCount;
         foreach (Transform child in _grid)
             if (child != null) Destroy(child.gameObject);
-        Debug.Log($"[IngredientSelectUI] Cleared {childCount} existing items.");
 
         if (PlayerEconomy.Instance == null) { Debug.LogError("[IngredientSelectUI] PlayerEconomy.Instance is NULL!"); return; }
         if (PlayerEconomy.Instance.inventory == null) { Debug.LogError("[IngredientSelectUI] Inventory list is NULL!"); return; }
 
-        int totalStacks = PlayerEconomy.Instance.inventory.Count;
-        Debug.Log($"[IngredientSelectUI] Scanning inventory ({totalStacks} stacks)...");
-
         bool any = false;
-        int buttonsCreated = 0;
         foreach (var stack in PlayerEconomy.Instance.inventory)
         {
             if (stack == null || stack.ingredient == null || stack.amount <= 0) continue;
             CreateButton(stack);
             any = true;
-            buttonsCreated++;
         }
-
-        Debug.Log($"[IngredientSelectUI] Grid refreshed. Buttons created: {buttonsCreated}");
 
         if (!any)
         {
-            Debug.Log("[IngredientSelectUI] Inventory is empty, showing 'Empty' label.");
             var go  = new GameObject("Empty", typeof(RectTransform));
             go.transform.SetParent(_grid, false);
             var tmp = go.AddComponent<TextMeshProUGUI>();
@@ -111,7 +98,7 @@ public class IngredientSelectUI : MonoBehaviour
             tmp.text          = "Inventory is empty";
             tmp.fontSize      = 18f;
             tmp.alignment     = TextAlignmentOptions.Center;
-            tmp.color         = new Color(0.6f, 0.6f, 0.6f);
+            tmp.color         = TrattoriaUI.Muted;
             tmp.raycastTarget = false;
         }
     }
@@ -126,21 +113,11 @@ public class IngredientSelectUI : MonoBehaviour
         card.transform.SetParent(_grid, false);
 
         var cardImg = card.AddComponent<Image>();
-        cardImg.color = !portion.IsUnsafe ? new Color(0.15f, 0.25f, 0.18f, 1f) : new Color(0.28f, 0.15f, 0.15f, 1f);
-
-        var le = card.AddComponent<LayoutElement>();
-        le.preferredWidth  = 120f;
-        le.preferredHeight = 140f;
+        cardImg.color = Color.white;
 
         var btn = card.AddComponent<Button>();
         btn.targetGraphic = cardImg;
-
-        var cols = btn.colors;
-        cols.normalColor      = Color.white;
-        cols.highlightedColor = new Color(1.2f, 1.2f, 1.2f);
-        cols.pressedColor     = new Color(0.75f, 0.75f, 0.75f);
-        btn.colors = cols;
-
+        btn.colors = TrattoriaUI.ButtonColors(false);
         btn.onClick.AddListener(() => OnSelect(stack));
 
         // ── Icon ──────────────────────────────────────────────────────────────
@@ -150,7 +127,7 @@ public class IngredientSelectUI : MonoBehaviour
         iconImg.preserveAspect = true;
         iconImg.raycastTarget  = false;
         if (ingredient.sprite != null) iconImg.sprite = ingredient.sprite;
-        else                           iconImg.color  = new Color(0.4f, 0.4f, 0.5f);
+        else                           iconImg.color  = Color.clear;
 
         var ir = iconImg.rectTransform;
         ir.anchorMin = new Vector2(0.1f, 0.32f);
@@ -163,9 +140,13 @@ public class IngredientSelectUI : MonoBehaviour
         var nameTmp = nameGo.AddComponent<TextMeshProUGUI>();
         StoryManager.ApplyFont(nameTmp);
         nameTmp.text = portion.source == IngredientSource.Story ? "Unmarked patty" : ingredient.ingredientName;
-        nameTmp.fontSize      = 11f;
+        nameTmp.fontSize      = 23f;
         nameTmp.alignment     = TextAlignmentOptions.Center;
-        nameTmp.color         = Color.white;
+        nameTmp.color         = TrattoriaUI.Cream;
+        nameTmp.enableAutoSizing = true;
+        nameTmp.fontSizeMin = 16f;
+        nameTmp.fontSizeMax = 23f;
+        nameTmp.textWrappingMode = TextWrappingModes.NoWrap;
         nameTmp.overflowMode  = TextOverflowModes.Ellipsis;
         nameTmp.raycastTarget = false;
 
@@ -182,10 +163,11 @@ public class IngredientSelectUI : MonoBehaviour
         StoryManager.ApplyFont(typeTmp);
         string ready = portion.processed == IngredientData.ProcessType.None ? "" : "Ready / ";
         typeTmp.text = $"{ready}{portion.QualityLabel} {portion.freshness}%";
-        typeTmp.fontSize      = 11f;
+        typeTmp.color = portion.IsUnsafe ? TrattoriaUI.Tomato : TrattoriaUI.Sage;
+        typeTmp.fontSize = 19f;
         typeTmp.enableAutoSizing = true;
-        typeTmp.fontSizeMin = 8f;
-        typeTmp.fontSizeMax = 11f;
+        typeTmp.fontSizeMin = 14f;
+        typeTmp.fontSizeMax = 19f;
         typeTmp.textWrappingMode = TextWrappingModes.NoWrap;
         typeTmp.alignment     = TextAlignmentOptions.Center;
         typeTmp.raycastTarget = false;
@@ -200,7 +182,7 @@ public class IngredientSelectUI : MonoBehaviour
         var badgeGo  = new GameObject("Badge", typeof(RectTransform));
         badgeGo.transform.SetParent(card.transform, false);
         var badgeImg = badgeGo.AddComponent<Image>();
-        badgeImg.color        = new Color(0.15f, 0.65f, 0.35f, 1f);
+        badgeImg.color        = TrattoriaUI.Ink;
         badgeImg.raycastTarget = false;
 
         var br = badgeImg.rectTransform;
@@ -213,10 +195,10 @@ public class IngredientSelectUI : MonoBehaviour
         var cntTmp = cntGo.AddComponent<TextMeshProUGUI>();
         StoryManager.ApplyFont(cntTmp);
         cntTmp.text           = count.ToString();
-        cntTmp.fontSize       = 14f;
+        cntTmp.fontSize       = 22f;
         cntTmp.fontStyle      = FontStyles.Bold;
         cntTmp.alignment      = TextAlignmentOptions.Center;
-        cntTmp.color          = Color.white;
+        cntTmp.color          = TrattoriaUI.Gold;
         cntTmp.raycastTarget  = false;
 
         var cr = cntTmp.rectTransform;
@@ -241,7 +223,6 @@ public class IngredientSelectUI : MonoBehaviour
     private void BuildUI()
     {
         var cvGo = new GameObject("IngSelectCanvas");
-
 
         _canvas = cvGo.AddComponent<Canvas>();
         _canvas.renderMode   = RenderMode.ScreenSpaceOverlay;
@@ -275,7 +256,7 @@ public class IngredientSelectUI : MonoBehaviour
         _panel.transform.SetParent(_root.transform, false);
 
         var panelImg = _panel.AddComponent<Image>();
-        panelImg.color        = new Color(0.10f, 0.10f, 0.14f, 0.97f);
+        panelImg.color        = TrattoriaUI.Panel;
         panelImg.raycastTarget = false;
 
         var pr = panelImg.rectTransform;
@@ -289,10 +270,10 @@ public class IngredientSelectUI : MonoBehaviour
         var titleTmp = titleGo.AddComponent<TextMeshProUGUI>();
         StoryManager.ApplyFont(titleTmp);
         titleTmp.text          = "SELECT INGREDIENT";
-        titleTmp.fontSize      = 24f;
+        titleTmp.fontSize      = 34f;
         titleTmp.fontStyle     = FontStyles.Bold;
         titleTmp.alignment     = TextAlignmentOptions.Center;
-        titleTmp.color         = Color.white;
+        titleTmp.color         = TrattoriaUI.Cream;
         titleTmp.raycastTarget = false;
         var tr = titleTmp.rectTransform;
         tr.anchorMin = new Vector2(0f, 0.88f);
@@ -305,9 +286,9 @@ public class IngredientSelectUI : MonoBehaviour
         var hintTmp = hintGo.AddComponent<TextMeshProUGUI>();
         StoryManager.ApplyFont(hintTmp);
         hintTmp.text          = "[Esc] or click outside";
-        hintTmp.fontSize      = 13f;
+        hintTmp.fontSize      = 22f;
         hintTmp.alignment     = TextAlignmentOptions.Center;
-        hintTmp.color         = new Color(0.55f, 0.55f, 0.6f);
+        hintTmp.color         = TrattoriaUI.Muted;
         hintTmp.raycastTarget = false;
         var hr = hintTmp.rectTransform;
         hr.anchorMin = new Vector2(0f, 0f);
@@ -324,7 +305,7 @@ public class IngredientSelectUI : MonoBehaviour
         scrollR.offsetMin = scrollR.offsetMax = Vector2.zero;
 
         var scrollBg = scrollGo.AddComponent<Image>();
-        scrollBg.color        = new Color(0.06f, 0.06f, 0.09f, 0.4f);
+        scrollBg.color        = TrattoriaUI.Panel;
         scrollBg.raycastTarget = false;
 
         // Content (grid)
@@ -337,7 +318,7 @@ public class IngredientSelectUI : MonoBehaviour
         contentRect.offsetMin = contentRect.offsetMax = Vector2.zero;
 
         var glg = contentGo.AddComponent<GridLayoutGroup>();
-        glg.cellSize       = new Vector2(120f, 140f);
+        glg.cellSize       = new Vector2(201f, 179f);
         glg.spacing        = new Vector2(12f, 12f);
         glg.padding        = new RectOffset(16, 16, 16, 16);
         glg.childAlignment = TextAnchor.UpperCenter;
@@ -362,7 +343,6 @@ public class IngredientSelectUI : MonoBehaviour
 
             es = esGo.AddComponent<EventSystem>();
             esGo.AddComponent<InputSystemUIInputModule>();
-            Debug.Log("[IngredientSelectUI] EventSystem создан (InputSystem)");
         }
         else
         {
