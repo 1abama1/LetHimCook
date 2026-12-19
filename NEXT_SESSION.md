@@ -1,20 +1,20 @@
 # NEXT SESSION HANDOFF — Let Him Cook!
 
-- **Current phase**: Automated QA **COMPLETE** (`DemoBuild.ValidateDemo()` + **57/57 EditMode** + **33/33 unique PlayMode**, 0 failed, 0 skipped). Ready for **Phase 17 (Windows x64 Release Candidate build)** and human acceptance gates.
-- **Branch**: `feature/full-playable-demo` (committed on top of `2f1ddc5` / `7fba4ed` / `d6a4995` / `3693e01` / `403e08e`).
+- **Current phase**: Phases 0–2, 3–8 (automated), 14–15 (pass 1), **16 (full 57/57 EditMode + 33/33 PlayMode)**, **17 (fresh Windows x64 RC built, packaged, smoke-launched)**, and **18 (core doc reconciliation)** complete.
+- **Branch**: `feature/full-playable-demo` (HEAD includes `1e8333b` + Phase 17 evidence doc commit).
 - **Pre-existing dirty files (DO NOT commit or revert)**:
   - `Assets/TextMesh Pro/Examples & Extras/Resources/Fonts & Materials/Electronic Highway Sign SDF.asset`
   - `Assets/TextMesh Pro/Resources/Fonts & Materials/LiberationSans SDF - Fallback.asset`
 
-## Verified Post-Fix Test Evidence
-- `DemoBuild.ValidateDemo()`: **Passed** (0 errors, 0 warnings).
-- EditMode (`Logs/demo-smoke-EditMode.xml`): **57/57 passed** in 2.55s.
-- PlayMode batch 1 (6 tests): **6/6 passed** in 229.36s.
-- PlayMode batch 2 (12 tests, `Logs/phase2-batch2-PlayMode.xml`): **12/12 passed** in 115.02s.
-- PlayMode batch 3 (14 tests, `Logs/phase2-batch3-PlayMode.xml`): **14/14 passed** in 431.74s.
-- PlayMode batch 4 (1 test, `Logs/phase2-batch4-PlayMode.xml`): **1/1 passed** in 433.41s (`AssistedSevenDaysEarnAndPayTheDebt`).
+## Latest Windows x64 RC (Built from `1e8333b`)
+- Build: `Builds/Windows/LetHimCook-Demo/LetHimCook.exe` (`0` errors, `0` warnings, `55.31s`, `129,473,221` bytes; `Logs/windows-demo-build-report.txt`).
+- Package: `Builds/Windows/LetHimCook-Win64-Candidate.zip` (**53,763,715 bytes**, **184 player files verified**).
+- SHA-256: `ad03e27708aaccd37480361f70586a6be0645298194ba8da3de97a8761b1cd95`.
+- Smoke extract: `Builds/Windows/Smoke-q718_po7/LetHimCook/LetHimCook.exe` (booted D3D12 [12.2], alive 8s, `ExitCode: 0`; minor non-fatal `WindowsVideoTextureOutput: Shared D3D12 resource not ready.`).
 
-## Next Action
-1. Build Windows x64 RC (via Unity **Tools → Let Him Cook → Build Windows Demo**, or close Unity Editor and run `./Tools/verify_demo.ps1 -Lane Build`).
-2. Run `python Tools/package_windows.py` to generate the ZIP, SHA-256 checksum, and fresh extraction smoke test.
-3. Complete external human QA gates: human playtests, audio listening pass, D3D11/D3D12 reference-GPU profiling, trailer capture, asset rights sign-off, and GitHub Issues #1–#19 check.
+## Remaining Human / External Gates
+1. Full manual playthrough of both endings and all 10 cutscenes on the extracted Windows RC (`Smoke-q718_po7`).
+2. External human playtests (`PLAYTEST_REPORT.md`), audio listening pass (`AUDIO_CUE_SHEET.md`), reference-GPU D3D11/D3D12 profiling (`PERFORMANCE_REPORT.md`).
+3. Resolution matrix (1024×768–3440×1440) and full gamepad menu review.
+4. Trailer capture (`RELEASE_CHECKLIST.md`), itch.io description, asset rights sign-off (`ASSET_CREDITS.md`), and GitHub Issues `#1–#19`.
+5. Optional WebGL build after Windows acceptance (do not merge to `main` or publish without explicit approval).

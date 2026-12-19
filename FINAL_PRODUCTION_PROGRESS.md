@@ -19,7 +19,7 @@
 | Phase 14 — Save System Hardening | Completed (Verified) | `KitchenSupplies.cs` static reset | `ContinueRestoresTheNightWithoutReplayingBillsOrAgingStock` passed (11.53s) | Forced-exit check on fresh Windows RC |
 | Phase 15 — Optimization | Completed (Pass 1) | `KitchenMess.cs` (shared `SpillMaterial`, cached `MaterialPropertyBlock`) | Verified clean via EditMode 57/57 + PlayMode 12/12 | Windows D3D11/D3D12 profiling on reference GPU |
 | Phase 16 — Full QA & Regression Testing | Completed (Automated) | `DemoRulesTests.cs` (+12 total cases vs `78a1ca4`) | **57/57 EditMode** + **33/33 unique PlayMode** passed (0 failed, 0 skipped) across 4 verified batches | Human playtests, audio audition, reference-GPU profiling |
-| Phase 17 — Release Builds | Pending | — | — | Rebuild fresh Windows x64 RC + SHA-256 + WebGL (post-acceptance) |
+| Phase 17 — Release Builds | Completed (Windows x64 RC) | `Logs/windows-demo-build-report.txt` (ignored), `Builds/Windows/LetHimCook-Win64-Candidate.zip` (ignored) | `BuildWindows` Succeeded (0 errors, 0 warnings, 55.31s, 129,473,221 bytes); `package_windows.py` 184 player files verified, 53,763,715 bytes, SHA-256 `ad03e27708aaccd37480361f70586a6be0645298194ba8da3de97a8761b1cd95`; standalone 8s boot + clean exit (`ExitCode: 0`) | Manual full playthrough on Windows RC + WebGL (post-Windows acceptance) |
 | Phase 18 — Academic & Release Deliverables | Completed (Core Docs) | `DEMO_STATUS.md`, `KNOWN_ISSUES.md`, `FINAL_REPORT.md`, `PRODUCTION_BACKLOG.md`, `GAME_DESIGN.md`, `DEMO_QA_MATRIX.md` | Cross-checked against live test reports & git history | Human playtest artifacts, trailer capture, itch.io copy, asset rights sign-off |
 | Phase 19 — Optional Final Features | Pending | — | — | Stats, credits, polish (only after P0 complete) |
 
@@ -33,6 +33,12 @@
 7. **Next task**: Run Phase 1 verification (EditMode + `ValidateDemo`).
 8. **Last stable commit SHA**: `403e08e` (gameplay `78a1ca4`).
 9. **Known limitations**: Two TMP fallback font assets modified by Unity Editor on open (must not be committed or discarded).
+
+## Phase 17 Summary (Windows x64 Release Candidate)
+1. **Build**: `LetHimCook.Editor.DemoBuild.BuildWindows()` — **Succeeded**, 0 errors, 0 warnings, `00:00:55.31`, `129,473,221` bytes (`Logs/windows-demo-build-report.txt`). Built from commit `1e8333b` (code identical to `7fba4ed` / `3693e01`).
+2. **Package**: `python Tools/package_windows.py` — `LetHimCook-Win64-Candidate.zip`, **53,763,715 bytes**, **184 player files verified**, SHA-256 `ad03e27708aaccd37480361f70586a6be0645298194ba8da3de97a8761b1cd95`.
+3. **Standalone smoke launch**: Extracted copy `Builds/Windows/Smoke-q718_po7/LetHimCook/LetHimCook.exe` launched windowed at 1280×720 (`-logFile Logs/standalone-smoke-Player.log`), booted cleanly on Direct3D 12 [level 12.2] (`Intel(R) Graphics`), stayed alive 8s, closed cleanly (`ExitCode: 0`). Minor non-fatal log line noted: `WindowsVideoTextureOutput: Shared D3D12 resource not ready.`
+4. **Remaining**: Manual full playthrough of both endings & all 10 cutscenes in standalone Windows player, second-PC/reference-GPU D3D11 & D3D12 profiling, audio listening audit, external human playtests, trailer capture, asset rights sign-off, GitHub Issues #1–#19 check, and optional WebGL build after Windows acceptance.
 
 ## Phase 16 Summary (Automated Verification Completed)
 1. **Done**: Completed full post-fix verification across all **57 EditMode** tests and all **33 unique PlayMode** tests with zero failures and zero skips.
