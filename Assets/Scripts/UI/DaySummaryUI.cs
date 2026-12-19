@@ -35,13 +35,9 @@ public struct ShiftLedger
 
 public sealed class DaySummaryUI : MonoBehaviour
 {
-    private static readonly Color Paper = new(0.14f, 0.13f, 0.105f);
-    private static readonly Color Ink = new(0.93f, 0.87f, 0.74f);
-    private static readonly Color FadedInk = new(0.72f, 0.67f, 0.57f);
-    private static readonly Color Rule = new(0.38f, 0.33f, 0.26f);
-    private static readonly Color Brass = new(0.83f, 0.66f, 0.41f);
-    private static readonly Color RedInk = new(0.96f, 0.64f, 0.52f);
-
+    private GameObject _overview, _accounts;
+    private Button _details;
+    private TMP_Text _detailsLabel;
     private CanvasGroup _view;
     private Button _continue;
     private TMP_Text _buttonText;
@@ -69,11 +65,12 @@ public sealed class DaySummaryUI : MonoBehaviour
     {
         if (_showing) yield break;
         if (_view == null) Build(font);
+        ShowAccounts(false);
 
         int remaining = Mathf.Max(0, totalDays - day);
         int net = totals.Net;
         float funding = debt > 0 ? Mathf.Clamp01((float)cash / debt) : 1f;
-        _day.text = $"DAY {day:00} / {totalDays:00}  CLOSED";
+        _day.text = $"DAY {day:00}   /   CLOSE OF SHIFT";
         _daysLeft.text = remaining == 0 ? "FINAL SHIFT" : $"{remaining} {(remaining == 1 ? "DAY" : "DAYS")} LEFT";
         _receipts.text = Money(totals.Receipts);
         _expenses.text = Money(totals.Expenses);
@@ -82,7 +79,7 @@ public sealed class DaySummaryUI : MonoBehaviour
         _charges.text = $"Fines {Money(totals.Fines)}     Bribes {Money(totals.Bribes)}";
         _condition.text = $"Lost orders {lost}     Hygiene {hygiene}/100     Dread {paranoia:F0}/100";
         _net.text = $"{(net < 0 ? "−" : net > 0 ? "+" : "")}{Money(System.Math.Abs((long)net))}";
-        _net.color = net < 0 ? RedInk : Ink;
+        _net.color = net < 0 ? TrattoriaUI.Tomato : TrattoriaUI.Sage;
         _orders.text = orders.ToString();
         _cash.text = Money(cash);
         _debt.text = Money(debt);
@@ -101,7 +98,8 @@ public sealed class DaySummaryUI : MonoBehaviour
         while (_showing)
         {
             var keyboard = UnityEngine.InputSystem.Keyboard.current;
-            if (keyboard != null && (keyboard.enterKey.wasPressedThisFrame || keyboard.numpadEnterKey.wasPressedThisFrame))
+            if (keyboard != null && EventSystem.current?.currentSelectedGameObject != _details.gameObject
+                && (keyboard.enterKey.wasPressedThisFrame || keyboard.numpadEnterKey.wasPressedThisFrame))
                 Confirm();
             yield return null;
         }
@@ -135,7 +133,7 @@ public sealed class DaySummaryUI : MonoBehaviour
 
     private void Build(TMP_FontAsset font)
     {
-        _font = font;
+        _font = font != null ? font : TrattoriaUI.Font;
         var root = new GameObject("Day Summary", typeof(RectTransform), typeof(Canvas), typeof(CanvasScaler),
             typeof(GraphicRaycaster), typeof(CanvasGroup));
         if (root.scene != gameObject.scene) SceneManager.MoveGameObjectToScene(root, gameObject.scene);
@@ -151,69 +149,78 @@ public sealed class DaySummaryUI : MonoBehaviour
         var scrim = Block(root.transform, "Backdrop", new Color(0.025f, 0.022f, 0.017f, 0.94f), 0, 0, 0, 0);
         Stretch(scrim.rectTransform);
         scrim.raycastTarget = true;
-        var border = Block(scrim.transform, "Ledger border", Rule, 0, 0, 1000, 988);
-        var panel = Block(border.transform, "Ledger", Paper, 0, 0, 996, 984).transform;
-        Block(panel, "Binding", Brass, -496, 0, 4, 984);
+        var panel = Block(scrim.transform, "Ledger", TrattoriaUI.Panel, 0, 0, 996, 886).transform;
+        Block(panel, "Binding", TrattoriaUI.Gold, 0, 441, 996, 4);
+        _day = Label(panel, "Day", 39, TrattoriaUI.Cream, -116, 359, 652, 66, TextAlignmentOptions.MidlineLeft);
+        _daysLeft = Label(panel, "Days remaining", 24, TrattoriaUI.Gold, 322, 359, 240, 46, TextAlignmentOptions.MidlineRight);
+        Block(panel, "Header rule", TrattoriaUI.Rule, 0, 301, 884, 2);
 
-        Label(panel, "LET HIM COOK!", 23, Brass, -222, 434, 442, 42, TextAlignmentOptions.MidlineLeft);
-        Label(panel, "SHIFT REPORT", 23, FadedInk, 222, 434, 442, 42, TextAlignmentOptions.MidlineRight);
-        Block(panel, "Header rule", Rule, 0, 403, 884, 2);
-        _day = Label(panel, "Day", 54, Ink, -120, 354, 644, 76, TextAlignmentOptions.MidlineLeft);
-        _daysLeft = Label(panel, "Days remaining", 23, Brass, 322, 352, 240, 46, TextAlignmentOptions.MidlineRight);
-
-        _receipts = Metric(panel, "RECEIPTS", -230, 272);
-        _expenses = Metric(panel, "EXPENSES", 230, 272);
-        _net = Metric(panel, "NET RESULT", -230, 168);
-        _orders = Metric(panel, "ORDERS SERVED", 230, 168);
-        _sales = Detail(panel, "Sales breakdown", 69);
-        _supplies = Detail(panel, "Expenses breakdown", 33);
-        _charges = Detail(panel, "Inspection expenses", -3);
-        _condition = Detail(panel, "Kitchen condition", -39);
-        Block(panel, "Totals rule", Rule, 0, -69, 884, 2);
-
-        _cash = LedgerRow(panel, "Cash available", -107);
-        _debt = LedgerRow(panel, "Outstanding debt", -151);
-        _shortfall = LedgerRow(panel, "Funding shortfall", -195);
-        var track = Block(panel, "Funding track", new Color(0.065f, 0.06f, 0.05f), 0, -247, 884, 15);
-        _fundingFill = Block(track.transform, "Funding fill", Brass, 0, 0, 0, 0).rectTransform;
+        var overview = Page(panel, "Shift totals");
+        _overview = overview.gameObject;
+        _net = LedgerRow(overview, "NET RESULT", 225, 48);
+        _orders = LedgerRow(overview, "ORDERS SERVED", 146);
+        _cash = LedgerRow(overview, "Cash available", 82);
+        _debt = LedgerRow(overview, "Outstanding debt", 18);
+        Block(overview, "Totals rule", TrattoriaUI.Rule, 0, -38, 884, 2);
+        _shortfall = LedgerRow(overview, "Funding shortfall", -100, 35);
+        var track = Block(overview, "Funding track", TrattoriaUI.Ink, 0, -160, 884, 12);
+        _fundingFill = Block(track.transform, "Funding fill", TrattoriaUI.Gold, 0, 0, 0, 0).rectTransform;
         Stretch(_fundingFill);
-        _funding = Label(panel, "Funding status", 21, Brass, 0, -284, 884, 39, TextAlignmentOptions.MidlineLeft);
-        _quality = Label(panel, "Service quality", 22, FadedInk, 0, -326, 884, 39, TextAlignmentOptions.MidlineLeft);
-        Block(panel, "Footer rule", Rule, 0, -354, 884, 2);
+        _funding = Label(overview, "Funding status", 26, TrattoriaUI.Gold, 0, -216, 884, 46, TextAlignmentOptions.MidlineLeft);
 
-        var buttonImage = Block(panel, "Summary Continue", Color.white, 0, -411, 884, 66);
-        buttonImage.raycastTarget = true;
-        _continue = buttonImage.gameObject.AddComponent<Button>();
-        _continue.targetGraphic = buttonImage;
-        _continue.colors = new ColorBlock
-        {
-            normalColor = new Color(0.84f, 0.68f, 0.45f),
-            highlightedColor = new Color(0.96f, 0.81f, 0.55f),
-            selectedColor = new Color(0.91f, 0.75f, 0.48f),
-            pressedColor = new Color(0.70f, 0.54f, 0.33f),
-            disabledColor = FadedInk,
-            colorMultiplier = 1f,
-            fadeDuration = 0.10f
-        };
+        var accounts = Page(panel, "Shift accounts");
+        _accounts = accounts.gameObject;
+        _receipts = LedgerRow(accounts, "RECEIPTS", 247);
+        _sales = Detail(accounts, "Sales breakdown", 193);
+        _expenses = LedgerRow(accounts, "EXPENSES", 106);
+        _supplies = Detail(accounts, "Expenses breakdown", 52);
+        _charges = Detail(accounts, "Inspection expenses", 6);
+        Block(accounts, "Service rule", TrattoriaUI.Rule, 0, -55, 884, 2);
+        _condition = Detail(accounts, "Kitchen condition", -124);
+        _quality = Detail(accounts, "Service quality", -184);
+
+        Block(panel, "Footer rule", TrattoriaUI.Rule, 0, -275, 884, 2);
+        _details = Action(panel, "Summary Details", -266, 352, false, out _detailsLabel);
+        _details.onClick.AddListener(() => ShowAccounts(!_accounts.activeSelf));
+        _continue = Action(panel, "Summary Continue", 192, 500, true, out _buttonText);
         _continue.onClick.AddListener(Confirm);
-        _buttonText = Label(buttonImage.transform, "Continue label", 32, new Color(0.12f, 0.09f, 0.06f),
-            0, 0, 824, 60, TextAlignmentOptions.Center);
         root.SetActive(false);
     }
 
-    private TMP_Text Detail(Transform parent, string title, float y) =>
-        Label(parent, title, 24, Ink, 0, y, 884, 34, TextAlignmentOptions.MidlineLeft);
-
-    private TMP_Text Metric(Transform parent, string title, float x, float y)
+    void ShowAccounts(bool details)
     {
-        Label(parent, title, 23, FadedInk, x, y, 424, 34, TextAlignmentOptions.MidlineLeft);
-        return Label(parent, title + " value", 44, Ink, x, y - 41, 424, 58, TextAlignmentOptions.MidlineLeft);
+        _overview.SetActive(!details);
+        _accounts.SetActive(details);
+        _detailsLabel.text = details ? "Back to totals" : "View ledger";
     }
 
-    private TMP_Text LedgerRow(Transform parent, string title, float y)
+    static RectTransform Page(Transform parent, string name)
     {
-        Label(parent, title, 28, FadedInk, -165, y, 554, 38, TextAlignmentOptions.MidlineLeft);
-        return Label(parent, title + " value", 30, Ink, 274, y, 336, 38, TextAlignmentOptions.MidlineRight);
+        var page = new GameObject(name, typeof(RectTransform)).GetComponent<RectTransform>();
+        page.SetParent(parent, false);
+        Stretch(page);
+        return page;
+    }
+
+    Button Action(Transform parent, string name, float x, float width, bool primary, out TMP_Text label)
+    {
+        var image = Block(parent, name, Color.white, x, -354, width, 76);
+        image.raycastTarget = true;
+        var button = image.gameObject.AddComponent<Button>();
+        button.targetGraphic = image;
+        button.colors = TrattoriaUI.ButtonColors(primary);
+        label = Label(image.transform, primary ? "Continue label" : "Details label", 28,
+            primary ? TrattoriaUI.Ink : TrattoriaUI.Cream, 0, 0, width - 30, 60, TextAlignmentOptions.Center);
+        return button;
+    }
+
+    private TMP_Text Detail(Transform parent, string title, float y) =>
+        Label(parent, title, 25, TrattoriaUI.Muted, 0, y, 884, 42, TextAlignmentOptions.MidlineLeft);
+
+    private TMP_Text LedgerRow(Transform parent, string title, float y, int size = 31)
+    {
+        Label(parent, title, 27, TrattoriaUI.Muted, -165, y, 554, 46, TextAlignmentOptions.MidlineLeft);
+        return Label(parent, title + " value", size, TrattoriaUI.Cream, 274, y, 336, 64, TextAlignmentOptions.MidlineRight);
     }
 
     private TMP_Text Label(Transform parent, string name, float size, Color color, float x, float y,

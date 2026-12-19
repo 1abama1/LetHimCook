@@ -18,12 +18,9 @@ public class EndingScreen : MonoBehaviour
     private const string UnpaidMessage =
         "Angelo returned home and found Felicia and Beatrice dead.";
 
-    // ── Настройки внешнего вида ───────────────────────────────────────────────
     [Header("Внешний вид")]
     public float titleFontSize   = 72f;
     public float messageFontSize = 28f;
-    public Color victoryColor    = new Color(1f, 0.85f, 0.25f);   // золото
-    public Color defeatColor     = new Color(0.9f, 0.25f, 0.2f);  // красный
     public TMP_FontAsset customFont;                              // опциональный переопределитель шрифта
 
     [Header("Кнопки")]
@@ -34,15 +31,13 @@ public class EndingScreen : MonoBehaviour
     public float fadeInDelay    = 0.5f;   // задержка перед появлением текста
     public float fadeInDuration = 1.2f;
 
-    // ── Runtime ───────────────────────────────────────────────────────────────
     private Canvas      _canvas;
     private CanvasGroup _group;
     private TMP_Text    _titleLabel;
-    private TMP_Text    _messageLabel;
+    private TMP_Text    _messageLabel, _accountLabel;
     private bool        _built;
     private Button _playAgain;
 
-    // ── Unity ─────────────────────────────────────────────────────────────────
     void Awake()
     {
         if (Instance != null && Instance != this) { Destroy(gameObject); return; }
@@ -58,7 +53,6 @@ public class EndingScreen : MonoBehaviour
         RefreshFonts();
     }
 
-    // ── Public API ────────────────────────────────────────────────────────────
 
     public void ShowOutcome(bool paid, string summary)
     {
@@ -72,8 +66,9 @@ public class EndingScreen : MonoBehaviour
         _messageLabel.fontSizeMin = 19;
         _messageLabel.fontSizeMax = messageFontSize;
         AudioManager.Instance?.Play(paid ? "till" : "freezer");
-        _messageLabel.text = ending + "\n\n" + summary;
-        _titleLabel.color = paid ? victoryColor : defeatColor;
+        _messageLabel.text = ending;
+        _accountLabel.text = summary;
+        _titleLabel.color = paid ? TrattoriaUI.Gold : TrattoriaUI.Tomato;
         ModalPause.Acquire(this);
         StartCoroutine(ShowRoutine());
     }
@@ -86,7 +81,6 @@ public class EndingScreen : MonoBehaviour
         if (Instance == this) Instance = null;
     }
 
-    // ── Внутренняя логика ────────────────────────────────────────────────────
 
     IEnumerator ShowRoutine()
     {
@@ -114,7 +108,6 @@ public class EndingScreen : MonoBehaviour
         if (_playAgain != null) EventSystem.current?.SetSelectedGameObject(_playAgain.gameObject);
     }
 
-    // ── Кнопки ───────────────────────────────────────────────────────────────
 
     public void OnRestart()
     {
@@ -140,7 +133,6 @@ public class EndingScreen : MonoBehaviour
 #endif
     }
 
-    // ── Построение UI ────────────────────────────────────────────────────────
 
     void Build()
     {
@@ -165,7 +157,6 @@ public class EndingScreen : MonoBehaviour
         _group.alpha         = 0f;
         _group.blocksRaycasts = true;
 
-        // Чёрный фон поверх игры
         var bgGO = new GameObject("BlackBackground", typeof(RectTransform));
         bgGO.transform.SetParent(canvasGO.transform, false);
         var bgRt = bgGO.GetComponent<RectTransform>();
@@ -174,7 +165,7 @@ public class EndingScreen : MonoBehaviour
         bgRt.offsetMin = Vector2.zero;
         bgRt.offsetMax = Vector2.zero;
         var bgImg = bgGO.AddComponent<Image>();
-        bgImg.color = new Color(0f, 0f, 0f, 1f); // Полностью чёрный фон
+        bgImg.color = TrattoriaUI.Ink;
 
         // Центральная колонка
         var column = MakeRect(canvasGO.transform, "Column");
@@ -192,24 +183,29 @@ public class EndingScreen : MonoBehaviour
         vlg.childForceExpandWidth  = false;
 
         // Заголовок
-        _titleLabel = MakeText(column, "Title", titleFontSize, FontStyles.Bold, victoryColor);
+        _titleLabel = MakeText(column, "Title", titleFontSize, FontStyles.Bold, TrattoriaUI.Gold);
         _titleLabel.GetComponent<RectTransform>().sizeDelta = new Vector2(1300f, 120f);
 
         // Сообщение
-        _messageLabel = MakeText(column, "Message", messageFontSize, FontStyles.Normal, new Color(0.85f, 0.85f, 0.85f));
-        _messageLabel.GetComponent<RectTransform>().sizeDelta = new Vector2(1200f, 360f);
+        _messageLabel = MakeText(column, "Message", messageFontSize, FontStyles.Normal, TrattoriaUI.Cream);
+        _messageLabel.GetComponent<RectTransform>().sizeDelta = new Vector2(1130f, 204f);
+        _messageLabel.lineSpacing = 9f;
 
         // Разделитель
         var divider = MakeRect(column, "Divider");
         divider.sizeDelta = new Vector2(500f, 2f);
-        divider.gameObject.AddComponent<Image>().color = new Color(1f, 1f, 1f, 0.2f);
+        divider.gameObject.AddComponent<Image>().color = TrattoriaUI.Rule;
         var divLE = divider.gameObject.AddComponent<LayoutElement>();
         divLE.preferredHeight = 2f;
         divLE.preferredWidth  = 500f;
 
+        _accountLabel = MakeText(column, "Accounts", 25f, FontStyles.Normal, TrattoriaUI.Muted);
+        _accountLabel.rectTransform.sizeDelta = new Vector2(940, 162);
+        _accountLabel.lineSpacing = 12f;
+
         // Строка кнопок
         var btnRow = MakeRect(column, "BtnRow");
-        btnRow.sizeDelta = new Vector2(700f, 60f);
+        btnRow.sizeDelta = new Vector2(888f, 74f);
         var hlg = btnRow.gameObject.AddComponent<HorizontalLayoutGroup>();
         hlg.childAlignment       = TextAnchor.MiddleCenter;
         hlg.spacing              = 24f;
@@ -218,9 +214,9 @@ public class EndingScreen : MonoBehaviour
         hlg.childForceExpandHeight = false;
         hlg.childForceExpandWidth  = false;
 
-        _playAgain = MakeButton(btnRow, "PLAY AGAIN",   OnRestart,  new Color(0.9f, 0.75f, 0.2f), new Color(0.06f, 0.06f, 0.06f));
-        MakeButton(btnRow, "MAIN MENU",OnMainMenu, new Color(0.2f, 0.2f, 0.25f), new Color(0.85f, 0.85f, 0.85f));
-        MakeButton(btnRow, "QUIT",       OnQuit,     new Color(0.15f, 0.15f, 0.18f), new Color(0.6f, 0.6f, 0.6f));
+        _playAgain = MakeButton(btnRow, "PLAY AGAIN", OnRestart, true);
+        MakeButton(btnRow, "MAIN MENU", OnMainMenu);
+        MakeButton(btnRow, "QUIT", OnQuit);
     }
 
     private void RefreshFonts()
@@ -238,7 +234,6 @@ public class EndingScreen : MonoBehaviour
         }
     }
 
-    // ── Helpers ──────────────────────────────────────────────────────────────
 
     static RectTransform MakeRect(Transform parent, string name)
     {
@@ -252,7 +247,7 @@ public class EndingScreen : MonoBehaviour
         var go = new GameObject(name, typeof(RectTransform));
         go.transform.SetParent(parent, false);
         var tmp = go.AddComponent<TextMeshProUGUI>();
-        StoryManager.ApplyFont(tmp);
+        tmp.font = TrattoriaUI.Font;
         tmp.fontSize             = size;
         tmp.fontStyle            = style;
         tmp.color                = color;
@@ -262,26 +257,21 @@ public class EndingScreen : MonoBehaviour
         return tmp;
     }
 
-    Button MakeButton(Transform parent, string label, UnityEngine.Events.UnityAction onClick, Color bg, Color textColor)
+    Button MakeButton(Transform parent, string label, UnityEngine.Events.UnityAction onClick, bool primary = false)
     {
         var go = new GameObject("Btn_" + label, typeof(RectTransform));
         go.transform.SetParent(parent, false);
         var rt = go.GetComponent<RectTransform>();
-        rt.sizeDelta = new Vector2(200f, 54f);
+        rt.sizeDelta = new Vector2(264f, 70f);
 
         var img = go.AddComponent<Image>();
-        img.color = bg;
+        img.color = Color.white;
 
         var btn = go.AddComponent<Button>();
         btn.targetGraphic = img;
         btn.onClick.AddListener(onClick);
 
-        var cb = btn.colors;
-        cb.normalColor      = bg;
-        cb.highlightedColor = Color.Lerp(bg, Color.white, 0.2f);
-        cb.pressedColor     = Color.Lerp(bg, Color.black, 0.2f);
-        cb.fadeDuration     = 0.1f;
-        btn.colors          = cb;
+        btn.colors = TrattoriaUI.ButtonColors(primary);
 
         var textGo = new GameObject("Label", typeof(RectTransform));
         textGo.transform.SetParent(go.transform, false);
@@ -291,12 +281,12 @@ public class EndingScreen : MonoBehaviour
         txtRt.offsetMin = txtRt.offsetMax = Vector2.zero;
 
         var tmp = textGo.AddComponent<TextMeshProUGUI>();
-        StoryManager.ApplyFont(tmp);
+        tmp.font = TrattoriaUI.Font;
         tmp.text            = label;
-        tmp.fontSize        = 15f;
+        tmp.fontSize        = 25f;
         tmp.fontStyle       = FontStyles.Bold;
         tmp.alignment       = TextAlignmentOptions.Center;
-        tmp.color           = textColor;
+        tmp.color           = primary ? TrattoriaUI.Ink : TrattoriaUI.Cream;
         tmp.characterSpacing = 3f;
         return btn;
     }
