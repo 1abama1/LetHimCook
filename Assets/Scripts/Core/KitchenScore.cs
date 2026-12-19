@@ -38,9 +38,10 @@ public sealed class KitchenScore : MonoBehaviour
     {
         var game = GameManager.Instance;
         if (game == null) return;
-        if (paused != ModalPause.IsPaused)
+        bool suspended = ModalPause.IsPaused || CutsceneManager.Instance?.IsPlaying == true;
+        if (paused != suspended)
         {
-            paused = ModalPause.IsPaused;
+            paused = suspended;
             Pause(strings); Pause(pulse); Pause(room);
         }
         if (paused) return;
@@ -59,7 +60,8 @@ public sealed class KitchenScore : MonoBehaviour
         strings.volume = volume * duck * 0.48f * Mathf.InverseLerp(0.16f, 0.64f, blend);
         pulse.volume = volume * 0.54f * Mathf.InverseLerp(0.63f, 1f, blend);
         pulse.pitch = 1 + blend * 0.23f;
-        room.volume = Mathf.MoveTowards(room.volume, game.currentPhase == GamePhase.Day ? owner.AmbienceVolume * intensity * 0.31f : 0, Time.deltaTime);
+        float roomTarget = game.currentPhase == GamePhase.Day ? owner.AmbienceVolume * intensity * 0.31f : 0f;
+        room.volume = intensity == 0f ? 0f : Mathf.MoveTowards(room.volume, roomTarget, Time.deltaTime);
     }
 
     void Pause(AudioSource source)
