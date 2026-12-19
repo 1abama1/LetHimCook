@@ -18,7 +18,7 @@
 | Phase 13 — Visual Polish & Environment | Testing | — | `DaylightMovesAcrossTheKitchenAndKeepsThePassInView` passed (5.66s) | Visual review on Windows player |
 | Phase 14 — Save System Hardening | Completed (Verified) | `KitchenSupplies.cs` static reset | `ContinueRestoresTheNightWithoutReplayingBillsOrAgingStock` passed (11.53s) | Forced-exit check on fresh Windows RC |
 | Phase 15 — Optimization | Completed (Pass 1) | `KitchenMess.cs` (shared `SpillMaterial`, cached `MaterialPropertyBlock`) | Verified clean via EditMode 57/57 + PlayMode 12/12 | Windows D3D11/D3D12 profiling on reference GPU |
-| Phase 16 — Full QA & Regression Testing | In Progress | `DemoRulesTests.cs` (+1 case) | 57/57 EditMode; 18/33 PlayMode re-verified post-fix | Remaining 15 PlayMode tests (incl. 7-day campaign run) |
+| Phase 16 — Full QA & Regression Testing | Completed (Automated) | `DemoRulesTests.cs` (+12 total cases vs `78a1ca4`) | **57/57 EditMode** + **33/33 unique PlayMode** passed (0 failed, 0 skipped) across 4 verified batches | Human playtests, audio audition, reference-GPU profiling |
 | Phase 17 — Release Builds | Pending | — | — | Rebuild fresh Windows x64 RC + SHA-256 + WebGL (post-acceptance) |
 | Phase 18 — Academic & Release Deliverables | Completed (Core Docs) | `DEMO_STATUS.md`, `KNOWN_ISSUES.md`, `FINAL_REPORT.md`, `PRODUCTION_BACKLOG.md`, `GAME_DESIGN.md`, `DEMO_QA_MATRIX.md` | Cross-checked against live test reports & git history | Human playtest artifacts, trailer capture, itch.io copy, asset rights sign-off |
 | Phase 19 — Optional Final Features | Pending | — | — | Stats, credits, polish (only after P0 complete) |
@@ -33,6 +33,18 @@
 7. **Next task**: Run Phase 1 verification (EditMode + `ValidateDemo`).
 8. **Last stable commit SHA**: `403e08e` (gameplay `78a1ca4`).
 9. **Known limitations**: Two TMP fallback font assets modified by Unity Editor on open (must not be committed or discarded).
+
+## Phase 16 Summary (Automated Verification Completed)
+1. **Done**: Completed full post-fix verification across all **57 EditMode** tests and all **33 unique PlayMode** tests with zero failures and zero skips.
+2. **Test batches executed**:
+   - `DemoBuild.ValidateDemo()` — PASSED (0 errors, 0 warnings).
+   - EditMode (`Logs/demo-smoke-EditMode.xml`) — **57/57 passed** in 2.55s.
+   - PlayMode batch 1 (Phase 1, 6 tests) — **6/6 passed** in 229.36s.
+   - PlayMode batch 2 (Phase 2/15, 12 tests, saved at `Logs/phase2-batch2-PlayMode.xml`) — **12/12 passed** in 115.02s.
+   - PlayMode batch 3 (14 tests, saved at `Logs/phase2-batch3-PlayMode.xml`) — **14/14 passed** in 431.74s (`AllSixDishesStayAboveThePlateOnTheCounterAndInHand`, `CuttingBoardUsesSpaceAndRetainsProgressWhenReleasedOrOutOfReach`, `DaySevenUnpaidCannotStartAnotherNight`, `GameKeyboardMovesPlayerAndControlsPauseCrouchAndLight`, `GamepadMovementNormalizesDiagonalsAndClearsHeldInputOnPause`, `MarketCratesAndDeliveriesCanBeSearchedFromTheStreet`, `NewGameSpawnsPlayerAndResetsOnReturningToMenu`, `NightLootIsAwardedOnceAndArrestIsChargedOnce`, `NotebookPagesStayReadableAndLongStockListsScroll`, `PassiveStovesFinishWithoutThePlayerAndRejectRuinedFoodOnAPlate`, `PastaPassataAndVodkaKeepTheirSizeAndOrientation`, `RawPattyCannotCombineWithBunUntilFried`, `ReserveMakesOneRiskyRaguAndTriggersConsequences`, `TenOrdersDuringOneShiftDoNotAccumulatePlatesOrDuplicatePayments`).
+   - PlayMode batch 4 (1 test, saved at `Logs/phase2-batch4-PlayMode.xml`) — **1/1 passed** in 433.41s (`AssistedSevenDaysEarnAndPayTheDebt`: Day 1 `$651` → Day 7 `$3,983`, 35 served, Rep 100, Paranoia 70).
+3. **Remaining**: Close Unity Editor to build & package a fresh Windows x64 RC (`./Tools/verify_demo.ps1 -Lane Build` + `python Tools/package_windows.py`), smoke-test from fresh extraction, and complete external human acceptance gates (human playtests, audio listening review, D3D11/D3D12 reference-GPU profiling, trailer capture, asset rights sign-off, GitHub Issues #1–#19).
+4. **Next task**: Phase 17 Windows x64 Release Candidate build (requires closing Unity Editor or running via Unity Tools → Let Him Cook → Build Windows Demo).
 
 ## Phase 2 / 15 / 18 Summary (Completed)
 1. **Done**: Hardened `ModalPause`, `KitchenMess`/`KitchenWaste`, `TrashCan`, and `KitchenSupplies`; added a `ModalPause` destroyed-owner recovery EditMode test; updated 6 stale root docs to reflect post-`78a1ca4` and Phase 1–2 reality (preserving historical notes); verified `DemoBuild.ValidateDemo()`, EditMode 57/57, and 12 additional PlayMode tests.
