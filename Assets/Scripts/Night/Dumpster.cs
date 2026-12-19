@@ -2,6 +2,8 @@ using UnityEngine;
 using System.Collections;
 using System.Collections.Generic;
 
+public enum StreetLootSource { Dumpster, ProduceCrate, DeliveryBoxes }
+
 public class Dumpster : MonoBehaviour, IInteractable
 {
     [Header("Loot Settings")]
@@ -24,12 +26,26 @@ public class Dumpster : MonoBehaviour, IInteractable
     public GameObject searchParticlePrefab;
     public float searchDuration = 1.8f;
     [Range(0f, 1f)] public float batteryChance = 0.18f;
+    [SerializeField] private StreetLootSource source;
+    [SerializeField] private StreetStockProps props;
     private WorldSpaceBar _progressBar;
     private bool _searching;
 
     public bool CanInteract(PlayerController player) => !alreadySearched && !_searching
         && GameManager.Instance?.State == CampaignState.NightScavenging;
-    public string Prompt(PlayerController player) => "E  Search dumpster";
+    public StreetLootSource Source => source;
+    public string Prompt(PlayerController player) => source switch
+    {
+        StreetLootSource.ProduceCrate => "E  Check produce crate",
+        StreetLootSource.DeliveryBoxes => "E  Check delivery boxes",
+        _ => "E  Search dumpster"
+    };
+
+    void Awake()
+    {
+        if (source != StreetLootSource.Dumpster)
+            props?.Place(transform, source == StreetLootSource.ProduceCrate);
+    }
 
     void OnDisable()
     {
@@ -56,8 +72,8 @@ public class Dumpster : MonoBehaviour, IInteractable
         if (_progressBar == null)
         {
             var go = new GameObject("Search progress");
-            go.transform.SetParent(transform, false);
-            go.transform.localPosition = new Vector3(0f, 1.5f, 0f);
+            go.transform.SetParent(transform, true);
+            go.transform.position = transform.position + Vector3.up * 1.45f;
             _progressBar = go.AddComponent<WorldSpaceBar>();
         }
         float elapsed = 0f;
@@ -78,7 +94,8 @@ public class Dumpster : MonoBehaviour, IInteractable
         _progressBar.UpdateProgress(0f);
         alreadySearched = true;
         StoryManager.Instance?.RecordScavenging();
-        AudioManager.Instance?.PlayAt("dumpster_open", transform.position);
+        if (source == StreetLootSource.Dumpster)
+            AudioManager.Instance?.PlayAt("dumpster_open", transform.position);
 
         int low = Mathf.Max(1, minSpoiled);
         int high = Mathf.Max(low, maxSpoiled);
@@ -139,7 +156,7 @@ public class Dumpster : MonoBehaviour, IInteractable
         var loot = new List<string>();
         foreach (var pair in foundItems) loot.Add($"{pair.Key} ×{pair.Value}");
         NotificationManager.Instance?.ShowCustom(loot.Count > 0
-            ? $"Found {string.Join(" · ", loot)}" : "The dumpster is empty.", Color.white);
+            ? $"Found {string.Join(" · ", loot)}" : "Nothing usable here.", Color.white);
 
         if (searchParticlePrefab != null)
             Destroy(Instantiate(searchParticlePrefab, transform.position, Quaternion.identity), 3f);

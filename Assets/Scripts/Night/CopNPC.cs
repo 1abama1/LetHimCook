@@ -11,6 +11,7 @@ public class CopNPC : MonoBehaviour
     public Transform[] patrolPoints;
     public float patrolSpeed = 2f;
     public float waitAtPointSeconds = 1.5f;
+    [SerializeField, Range(0f, 55f)] private float patrolScanDegrees;
 
     [Header("Detection")]
     public float visionRange = 6f;
@@ -46,6 +47,9 @@ public class CopNPC : MonoBehaviour
     private float _nextPath;
     private float _deadline;
     private float _waitUntil;
+    private float _waitDuration;
+    private Quaternion _arrivalHeading;
+    private bool _leavingSpawn;
     private float _difficulty;
     private float _lastProgressAt;
     private float _lastRemaining;
@@ -126,6 +130,7 @@ public class CopNPC : MonoBehaviour
         _flashlight = player != null ? player.GetComponent<FlashlightController>() : null;
         _difficulty = CampaignConfig.Active.Difficulty(GameManager.Instance?.Day ?? 1);
         _point = 0;
+        _leavingSpawn = true;
         _lastKnownPosition = _lastHeardPosition = _evidence = Vector3.zero;
         _lastHeardAt = _lastAlertAt = float.NegativeInfinity;
         _reportedPursuit = _issuedAlert = _seen = _hasVisualEvidence = false;
@@ -333,12 +338,26 @@ public class CopNPC : MonoBehaviour
 
     private void UpdatePatrol()
     {
-        if (patrolPoints == null || patrolPoints.Length == 0 || Time.time < _waitUntil) return;
+        if (patrolPoints == null || patrolPoints.Length == 0) return;
+        if (Time.time < _waitUntil)
+        {
+            if (patrolScanDegrees > 0f)
+            {
+                float progress = 1f - (_waitUntil - Time.time) / _waitDuration;
+                float sweep = Mathf.Sin(progress * 2f * Mathf.PI) * patrolScanDegrees;
+                transform.rotation = _arrivalHeading * Quaternion.Euler(0f, sweep, 0f);
+            }
+            return;
+        }
         var point = patrolPoints[_point];
         if (point != null && !Move(point.position, patrolSpeed * (1f + 0.06f * (WantedLevel - 1)), 0.35f)) return;
         _point = (_point + 1) % patrolPoints.Length;
         if (_state == CopState.ReturnToPatrol) Transition(CopState.Patrol);
-        _waitUntil = Time.time + waitAtPointSeconds / (1f + 0.15f * (WantedLevel - 1));
+        _arrivalHeading = transform.rotation;
+        _waitDuration = waitAtPointSeconds / (1f + 0.15f * (WantedLevel - 1));
+        // The first waypoint is the spawn marker. Begin walking on the reveal.
+        _waitUntil = Time.time + (_leavingSpawn ? 0f : _waitDuration);
+        _leavingSpawn = false;
     }
 
     private bool Move(Vector3 target, float speed, float stop)

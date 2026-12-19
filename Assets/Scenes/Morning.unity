@@ -3330,14 +3330,14 @@ GameObject:
   - component: {fileID: 355025762}
   - component: {fileID: 355025761}
   m_Layer: 6
-  m_Name: Container_BIG
+  m_Name: Produce crates - Market
   m_TagString: Untagged
   m_Icon: {fileID: 0}
   m_NavMeshLayer: 0
   m_StaticEditorFlags: 0
   m_IsActive: 1
---- !u!64 &355025761
-MeshCollider:
+--- !u!65 &355025761
+BoxCollider:
   m_ObjectHideFlags: 0
   m_CorrespondingSourceObject: {fileID: 0}
   m_PrefabInstance: {fileID: 0}
@@ -3354,10 +3354,9 @@ MeshCollider:
   m_IsTrigger: 0
   m_ProvidesContacts: 0
   m_Enabled: 1
-  serializedVersion: 5
-  m_Convex: 0
-  m_CookingOptions: 30
-  m_Mesh: {fileID: -3593396552694182723, guid: 9bcd049f3d38ed64093bf65bca7b6cb1, type: 3}
+  serializedVersion: 3
+  m_Size: {x: 1.34, y: 0.55, z: 0.9}
+  m_Center: {x: 0, y: 0.27, z: 0}
 --- !u!114 &355025762
 MonoBehaviour:
   m_ObjectHideFlags: 0
@@ -3392,6 +3391,14 @@ MonoBehaviour:
   searchParticlePrefab: {fileID: 0}
   searchDuration: 1.8
   batteryChance: 0.18
+  source: 1
+  props:
+    box: {fileID: 10202, guid: 0000000000000000e000000000000000, type: 0}
+    produce: {fileID: 10207, guid: 0000000000000000e000000000000000, type: 0}
+    boards: {fileID: 2100000, guid: 7e2160ebb2680584bb3e21e5e93bd95b, type: 2}
+    paper: {fileID: 2100000, guid: 9b797dfb2610f5e49b8a85462c2fc70a, type: 2}
+    binding: {fileID: 2100000, guid: dac755ca090acfb4baea60bd340b825d, type: 2}
+    tomatoes: {fileID: 2100000, guid: 1bbe67b8280adb748942efe3d39e0f94, type: 2}
 --- !u!23 &355025763
 MeshRenderer:
   m_ObjectHideFlags: 0
@@ -3399,7 +3406,7 @@ MeshRenderer:
   m_PrefabInstance: {fileID: 0}
   m_PrefabAsset: {fileID: 0}
   m_GameObject: {fileID: 355025760}
-  m_Enabled: 1
+  m_Enabled: 0
   m_CastShadows: 1
   m_ReceiveShadows: 1
   m_DynamicOccludee: 1
@@ -3457,13 +3464,13 @@ Transform:
   m_PrefabAsset: {fileID: 0}
   m_GameObject: {fileID: 355025760}
   serializedVersion: 2
-  m_LocalRotation: {x: -0.00000032401442, y: -0.7071068, z: -0.70710677, w: 0.00000035017726}
-  m_LocalPosition: {x: 23.31, y: 0.7, z: -37.03}
-  m_LocalScale: {x: 130.58, y: 99.999985, z: 99.999985}
+  m_LocalRotation: {x: 0, y: 0, z: 0, w: 1}
+  m_LocalPosition: {x: 23.31, y: 0.02, z: -37.03}
+  m_LocalScale: {x: 1, y: 1, z: 1}
   m_ConstrainProportionsScale: 0
   m_Children: []
   m_Father: {fileID: 0}
-  m_LocalEulerAnglesHint: {x: -90, y: 0, z: -180}
+  m_LocalEulerAnglesHint: {x: 0, y: 0, z: 0}
 --- !u!1 &373123312
 GameObject:
   m_ObjectHideFlags: 0
@@ -4689,6 +4696,7 @@ Transform:
   m_Children:
   - {fileID: 825946343}
   - {fileID: 1321246958}
+  - {fileID: 2026121901}
   - {fileID: 799215992}
   m_Father: {fileID: 0}
   m_LocalEulerAnglesHint: {x: 0, y: 0, z: 0}
@@ -6419,14 +6427,14 @@ GameObject:
   - component: {fileID: 567745372}
   - component: {fileID: 567745371}
   m_Layer: 6
-  m_Name: Container_BIG (2)
+  m_Name: Delivery boxes - Bakery
   m_TagString: Untagged
   m_Icon: {fileID: 0}
   m_NavMeshLayer: 0
   m_StaticEditorFlags: 0
   m_IsActive: 1
---- !u!64 &567745371
-MeshCollider:
+--- !u!65 &567745371
+BoxCollider:
   m_ObjectHideFlags: 0
   m_CorrespondingSourceObject: {fileID: 0}
   m_PrefabInstance: {fileID: 0}
@@ -6443,10 +6451,9 @@ MeshCollider:
   m_IsTrigger: 0
   m_ProvidesContacts: 0
   m_Enabled: 1
-  serializedVersion: 5
-  m_Convex: 0
-  m_CookingOptions: 30
-  m_Mesh: {fileID: -3593396552694182723, guid: 9bcd049f3d38ed64093bf65bca7b6cb1, type: 3}
+  serializedVersion: 3
+  m_Size: {x: 1.35, y: 0.78, z: 0.89}
+  m_Center: {x: 0, y: 0.39, z: 0}
 --- !u!114 &567745372
 MonoBehaviour:
   m_ObjectHideFlags: 0
@@ -6481,6 +6488,14 @@ MonoBehaviour:
   searchParticlePrefab: {fileID: 0}
   searchDuration: 1.8
   batteryChance: 0.18
+  source: 2
+  props:
+    box: {fileID: 10202, guid: 0000000000000000e000000000000000, type: 0}
+    produce: {fileID: 10207, guid: 0000000000000000e000000000000000, type: 0}
+    boards: {fileID: 2100000, guid: 7e2160ebb2680584bb3e21e5e93bd95b, type: 2}
+    paper: {fileID: 2100000, guid: 9b797dfb2610f5e49b8a85462c2fc70a, type: 2}
+    binding: {fileID: 2100000, guid: dac755ca090acfb4baea60bd340b825d, type: 2}
+    tomatoes: {fileID: 2100000, guid: 1bbe67b8280adb748942efe3d39e0f94, type: 2}
 --- !u!23 &567745373
 MeshRenderer:
   m_ObjectHideFlags: 0
@@ -6488,7 +6503,7 @@ MeshRenderer:
   m_PrefabInstance: {fileID: 0}
   m_PrefabAsset: {fileID: 0}
   m_GameObject: {fileID: 567745370}
-  m_Enabled: 1
+  m_Enabled: 0
   m_CastShadows: 1
   m_ReceiveShadows: 1
   m_DynamicOccludee: 1
@@ -6546,13 +6561,13 @@ Transform:
   m_PrefabAsset: {fileID: 0}
   m_GameObject: {fileID: 567745370}
   serializedVersion: 2
-  m_LocalRotation: {x: -0.00000032401442, y: -0.7071068, z: -0.70710677, w: 0.00000035017726}
-  m_LocalPosition: {x: 7.238, y: 0.7, z: -36.58}
-  m_LocalScale: {x: 130.58, y: 99.999985, z: 99.999985}
+  m_LocalRotation: {x: 0, y: 0, z: 0, w: 1}
+  m_LocalPosition: {x: 7.238, y: 0.02, z: -36.58}
+  m_LocalScale: {x: 1, y: 1, z: 1}
   m_ConstrainProportionsScale: 0
   m_Children: []
   m_Father: {fileID: 0}
-  m_LocalEulerAnglesHint: {x: -90, y: 0, z: -180}
+  m_LocalEulerAnglesHint: {x: 0, y: 0, z: 0}
 --- !u!1 &589709544
 GameObject:
   m_ObjectHideFlags: 0
@@ -6681,7 +6696,7 @@ GameObject:
   m_Icon: {fileID: 0}
   m_NavMeshLayer: 0
   m_StaticEditorFlags: 0
-  m_IsActive: 1
+  m_IsActive: 0
 --- !u!4 &645504680
 Transform:
   m_ObjectHideFlags: 0
@@ -6983,14 +6998,14 @@ GameObject:
   - component: {fileID: 671570649}
   - component: {fileID: 671570648}
   m_Layer: 6
-  m_Name: Container_BIG (1)
+  m_Name: Produce crates - Yard
   m_TagString: Untagged
   m_Icon: {fileID: 0}
   m_NavMeshLayer: 0
   m_StaticEditorFlags: 0
   m_IsActive: 1
---- !u!64 &671570648
-MeshCollider:
+--- !u!65 &671570648
+BoxCollider:
   m_ObjectHideFlags: 0
   m_CorrespondingSourceObject: {fileID: 0}
   m_PrefabInstance: {fileID: 0}
@@ -7007,10 +7022,9 @@ MeshCollider:
   m_IsTrigger: 0
   m_ProvidesContacts: 0
   m_Enabled: 1
-  serializedVersion: 5
-  m_Convex: 0
-  m_CookingOptions: 30
-  m_Mesh: {fileID: -3593396552694182723, guid: 9bcd049f3d38ed64093bf65bca7b6cb1, type: 3}
+  serializedVersion: 3
+  m_Size: {x: 1.34, y: 0.55, z: 0.9}
+  m_Center: {x: 0, y: 0.27, z: 0}
 --- !u!114 &671570649
 MonoBehaviour:
   m_ObjectHideFlags: 0
@@ -7045,6 +7059,14 @@ MonoBehaviour:
   searchParticlePrefab: {fileID: 0}
   searchDuration: 1.8
   batteryChance: 0.18
+  source: 1
+  props:
+    box: {fileID: 10202, guid: 0000000000000000e000000000000000, type: 0}
+    produce: {fileID: 10207, guid: 0000000000000000e000000000000000, type: 0}
+    boards: {fileID: 2100000, guid: 7e2160ebb2680584bb3e21e5e93bd95b, type: 2}
+    paper: {fileID: 2100000, guid: 9b797dfb2610f5e49b8a85462c2fc70a, type: 2}
+    binding: {fileID: 2100000, guid: dac755ca090acfb4baea60bd340b825d, type: 2}
+    tomatoes: {fileID: 2100000, guid: 1bbe67b8280adb748942efe3d39e0f94, type: 2}
 --- !u!23 &671570650
 MeshRenderer:
   m_ObjectHideFlags: 0
@@ -7052,7 +7074,7 @@ MeshRenderer:
   m_PrefabInstance: {fileID: 0}
   m_PrefabAsset: {fileID: 0}
   m_GameObject: {fileID: 671570647}
-  m_Enabled: 1
+  m_Enabled: 0
   m_CastShadows: 1
   m_ReceiveShadows: 1
   m_DynamicOccludee: 1
@@ -7110,13 +7132,13 @@ Transform:
   m_PrefabAsset: {fileID: 0}
   m_GameObject: {fileID: 671570647}
   serializedVersion: 2
-  m_LocalRotation: {x: -0.00000032401442, y: -0.7071068, z: -0.70710677, w: 0.00000035017726}
-  m_LocalPosition: {x: 26.38, y: 0.7, z: -51.79}
-  m_LocalScale: {x: 130.58, y: 99.999985, z: 99.999985}
+  m_LocalRotation: {x: 0, y: 0, z: 0, w: 1}
+  m_LocalPosition: {x: 26.38, y: 0.02, z: -51.79}
+  m_LocalScale: {x: 1, y: 1, z: 1}
   m_ConstrainProportionsScale: 0
   m_Children: []
   m_Father: {fileID: 0}
-  m_LocalEulerAnglesHint: {x: -90, y: 0, z: -180}
+  m_LocalEulerAnglesHint: {x: 0, y: 0, z: 0}
 --- !u!1 &685746780
 GameObject:
   m_ObjectHideFlags: 0
@@ -8601,9 +8623,11 @@ MonoBehaviour:
   m_EditorClassIdentifier: Assembly-CSharp::CopNPC
   patrolPoints:
   - {fileID: 1321246958}
+  - {fileID: 2026121901}
   - {fileID: 799215992}
   patrolSpeed: 2
-  waitAtPointSeconds: 1.5
+  waitAtPointSeconds: 2.4
+  patrolScanDegrees: 30
   visionRange: 6
   visionAngle: 25
   playerLayer:
@@ -9535,7 +9559,6 @@ MonoBehaviour:
   m_EditorClassIdentifier: Assembly-CSharp::NightManager
   nightObjects:
   - {fileID: 489122972}
-  - {fileID: 645504679}
   - {fileID: 1985099374}
   alleyForager: {fileID: 1985099376}
   reservePatrol: {fileID: 1341675172}
@@ -11715,14 +11738,14 @@ GameObject:
   - component: {fileID: 1191998024}
   - component: {fileID: 1191998023}
   m_Layer: 6
-  m_Name: Container_BIG (3)
+  m_Name: Delivery boxes - Rear door
   m_TagString: Untagged
   m_Icon: {fileID: 0}
   m_NavMeshLayer: 0
   m_StaticEditorFlags: 0
   m_IsActive: 1
---- !u!64 &1191998023
-MeshCollider:
+--- !u!65 &1191998023
+BoxCollider:
   m_ObjectHideFlags: 0
   m_CorrespondingSourceObject: {fileID: 0}
   m_PrefabInstance: {fileID: 0}
@@ -11739,10 +11762,9 @@ MeshCollider:
   m_IsTrigger: 0
   m_ProvidesContacts: 0
   m_Enabled: 1
-  serializedVersion: 5
-  m_Convex: 0
-  m_CookingOptions: 30
-  m_Mesh: {fileID: -3593396552694182723, guid: 9bcd049f3d38ed64093bf65bca7b6cb1, type: 3}
+  serializedVersion: 3
+  m_Size: {x: 1.35, y: 0.78, z: 0.89}
+  m_Center: {x: 0, y: 0.39, z: 0}
 --- !u!114 &1191998024
 MonoBehaviour:
   m_ObjectHideFlags: 0
@@ -11777,6 +11799,14 @@ MonoBehaviour:
   searchParticlePrefab: {fileID: 0}
   searchDuration: 1.8
   batteryChance: 0.18
+  source: 2
+  props:
+    box: {fileID: 10202, guid: 0000000000000000e000000000000000, type: 0}
+    produce: {fileID: 10207, guid: 0000000000000000e000000000000000, type: 0}
+    boards: {fileID: 2100000, guid: 7e2160ebb2680584bb3e21e5e93bd95b, type: 2}
+    paper: {fileID: 2100000, guid: 9b797dfb2610f5e49b8a85462c2fc70a, type: 2}
+    binding: {fileID: 2100000, guid: dac755ca090acfb4baea60bd340b825d, type: 2}
+    tomatoes: {fileID: 2100000, guid: 1bbe67b8280adb748942efe3d39e0f94, type: 2}
 --- !u!23 &1191998025
 MeshRenderer:
   m_ObjectHideFlags: 0
@@ -11784,7 +11814,7 @@ MeshRenderer:
   m_PrefabInstance: {fileID: 0}
   m_PrefabAsset: {fileID: 0}
   m_GameObject: {fileID: 1191998022}
-  m_Enabled: 1
+  m_Enabled: 0
   m_CastShadows: 1
   m_ReceiveShadows: 1
   m_DynamicOccludee: 1
@@ -11842,13 +11872,13 @@ Transform:
   m_PrefabAsset: {fileID: 0}
   m_GameObject: {fileID: 1191998022}
   serializedVersion: 2
-  m_LocalRotation: {x: -0.35355392, y: -0.6123722, z: -0.6123721, w: 0.3535539}
-  m_LocalPosition: {x: 13.344595, y: 0.7, z: -47.268013}
-  m_LocalScale: {x: 130.58, y: 99.999985, z: 99.999985}
+  m_LocalRotation: {x: 0, y: 0, z: 0, w: 1}
+  m_LocalPosition: {x: 13.344595, y: 0.02, z: -47.268013}
+  m_LocalScale: {x: 1, y: 1, z: 1}
   m_ConstrainProportionsScale: 0
   m_Children: []
   m_Father: {fileID: 0}
-  m_LocalEulerAnglesHint: {x: -90, y: 0, z: -120}
+  m_LocalEulerAnglesHint: {x: 0, y: 0, z: 0}
 --- !u!1 &1193726380
 GameObject:
   m_ObjectHideFlags: 0
@@ -17745,6 +17775,13 @@ MonoBehaviour:
   lootPortrait: {fileID: 21300000, guid: 3f401f48da747e34fb8834140dc942d6, type: 3}
   negotiateDialogueId: homeless_negotiate
   aggressiveDialogueId: homeless_hostile
+  stockCrate:
+    box: {fileID: 10202, guid: 0000000000000000e000000000000000, type: 0}
+    produce: {fileID: 10207, guid: 0000000000000000e000000000000000, type: 0}
+    boards: {fileID: 2100000, guid: 7e2160ebb2680584bb3e21e5e93bd95b, type: 2}
+    paper: {fileID: 2100000, guid: 9b797dfb2610f5e49b8a85462c2fc70a, type: 2}
+    binding: {fileID: 2100000, guid: dac755ca090acfb4baea60bd340b825d, type: 2}
+    tomatoes: {fileID: 2100000, guid: 1bbe67b8280adb748942efe3d39e0f94, type: 2}
   merchantStock: {fileID: 11400000, guid: bd167cb8558917c4e9c393a13fcf45eb, type: 2}
   merchantName: Vincenzo
   stealDetectionChance: 0.4
@@ -20126,6 +20163,37 @@ PrefabInstance:
       addedObject: {fileID: 860051808}
     m_AddedComponents: []
   m_SourcePrefab: {fileID: 100100000, guid: 523dadb5454150547b87485435f03206, type: 3}
+--- !u!1 &2026121900
+GameObject:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  serializedVersion: 6
+  m_Component:
+  - component: {fileID: 2026121901}
+  m_Layer: 0
+  m_Name: Market crossing
+  m_TagString: Untagged
+  m_Icon: {fileID: 0}
+  m_NavMeshLayer: 0
+  m_StaticEditorFlags: 0
+  m_IsActive: 1
+--- !u!4 &2026121901
+Transform:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 2026121900}
+  serializedVersion: 2
+  m_LocalRotation: {x: 0, y: 0, z: 0, w: 1}
+  m_LocalPosition: {x: -19.85, y: 0.029, z: -9.48653}
+  m_LocalScale: {x: 1, y: 1, z: 1}
+  m_ConstrainProportionsScale: 0
+  m_Children: []
+  m_Father: {fileID: 489122973}
+  m_LocalEulerAnglesHint: {x: 0, y: 0, z: 0}
 --- !u!1660057539 &9223372036854775807
 SceneRoots:
   m_ObjectHideFlags: 0

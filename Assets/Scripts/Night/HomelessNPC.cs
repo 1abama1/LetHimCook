@@ -21,6 +21,9 @@ public class HomelessNPC : MonoBehaviour, IInteractable
     public string negotiateDialogueId = "homeless_negotiate";
     public string aggressiveDialogueId = "homeless_hostile";
 
+    [Header("Street activity")]
+    [SerializeField] private StreetStockProps stockCrate;
+
     [Header("Trading")]
     [SerializeField] private NightMerchantStock merchantStock;
     [SerializeField] private string merchantName = "Vincenzo";
@@ -41,6 +44,89 @@ public class HomelessNPC : MonoBehaviour, IInteractable
     private int _trust = -1;
     private readonly List<Offer> _offers = new();
     private NightMerchantUI _tradeUI;
+    private Quaternion _stockHeading;
+    private Transform _stockDisplay;
+    private Transform _sortingPiece;
+    private Vector3 _produceRest;
+    private Transform _hand;
+    private Transform _head;
+    private Quaternion _headRest;
+    private Vector3 _handRest;
+    private float _reach;
+    private float _sortingTime;
+
+    void Awake()
+    {
+        _stockHeading = Quaternion.Euler(0f, transform.eulerAngles.y, 0f);
+        var crate = stockCrate?.Place(transform, true, new Vector3(0f, 0.04f, .82f));
+        if (crate == null) return;
+
+        crate.SetParent(transform.parent, true);
+        crate.localScale = new Vector3(0.86f, 0.88f, 0.78f);
+        _stockDisplay = crate;
+        foreach (var bone in GetComponentsInChildren<Transform>())
+        {
+            if (bone.name == "hand.r") _hand = bone;
+            if (bone.name == "head.x") _head = bone;
+        }
+        if (_head != null) _headRest = _head.localRotation;
+        if (_hand != null) _handRest = _hand.localPosition;
+        _sortingPiece = crate.GetChild(crate.childCount - 1);
+        _produceRest = _sortingPiece.localPosition;
+    }
+
+    void OnEnable()
+    {
+        if (_stockDisplay != null) _stockDisplay.gameObject.SetActive(true);
+    }
+
+    void OnDisable()
+    {
+        if (_stockDisplay != null) _stockDisplay.gameObject.SetActive(false);
+    }
+
+    void OnDestroy()
+    {
+        if (_stockDisplay != null) Destroy(_stockDisplay.gameObject);
+    }
+
+    void LateUpdate()
+    {
+        if (_sortingPiece == null || state == HomelessState.Dead) return;
+        var manager = GameManager.Instance;
+        if (manager == null || !manager.IsWorldAvailable || ModalPause.IsPaused || manager.playerTransform == null) return;
+
+        Vector3 toPlayer = manager.playerTransform.position - transform.position;
+        toPlayer.y = 0f;
+        bool withCustomer = toPlayer.sqrMagnitude < 10f;
+        bool tendingStock = !withCustomer && state == HomelessState.Idle;
+        Quaternion target = _stockHeading;
+        if (withCustomer && toPlayer.sqrMagnitude > 0.001f)
+            target = Quaternion.LookRotation(toPlayer);
+        float lean = 0f;
+        float lift = 0f;
+        if (tendingStock)
+        {
+            _sortingTime = Mathf.Repeat(_sortingTime + Time.deltaTime, 7f);
+            lean = Mathf.SmoothStep(0f, 1f, Mathf.InverseLerp(.65f, 1.6f, _sortingTime))
+                * (1f - Mathf.SmoothStep(0f, 1f, Mathf.InverseLerp(3.9f, 4.7f, _sortingTime)));
+            lift = Mathf.SmoothStep(0f, 1f, Mathf.InverseLerp(1.6f, 2.5f, _sortingTime))
+                * (1f - Mathf.SmoothStep(0f, 1f, Mathf.InverseLerp(3.1f, 3.9f, _sortingTime)));
+            target *= Quaternion.Euler(0f, 19f * Mathf.Sin(_sortingTime * 1.7f) * (1f - lean), 0f);
+        }
+        transform.rotation = Quaternion.RotateTowards(transform.rotation, target, Time.deltaTime * 110f);
+        _reach = Mathf.MoveTowards(_reach, lean, 3f * Time.deltaTime);
+        _sortingPiece.localPosition = Vector3.MoveTowards(_sortingPiece.localPosition,
+            _produceRest + new Vector3(-.12f, .44f, -.32f) * lift, 1.6f * Time.deltaTime);
+
+        if (_head != null)
+            _head.rotation = Quaternion.AngleAxis(18f * _reach, transform.right) * _head.parent.rotation * _headRest;
+        if (_hand != null)
+        {
+            var grip = _sortingPiece.position + transform.right * .08f + Vector3.up * .06f;
+            _hand.localPosition = Vector3.Lerp(_handRest, _hand.parent.InverseTransformPoint(grip), _reach);
+        }
+    }
 
     public sealed class Offer
     {
@@ -301,6 +387,7 @@ public class HomelessNPC : MonoBehaviour, IInteractable
         if (state == HomelessState.Dead) return;
         _tradeUI?.Close();
         state = HomelessState.Dead;
+        if (_sortingPiece != null) _sortingPiece.localPosition = _produceRest;
         GiveLoot(true, false);
         onMurdered?.Invoke(this);
         if (isActiveAndEnabled) StartCoroutine(DeathRoutine(isStealth));

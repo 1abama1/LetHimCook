@@ -984,7 +984,8 @@ public partial class DemoSceneTests
             Assert.That(spoiled.Count, Is.GreaterThan(0));
             Assert.That(clean.Cast<object>().Intersect(spoiled.Cast<object>()), Is.Empty);
         }
-        var dumpster = dumpsters.OrderBy(item => (item.transform.position - player.transform.position).sqrMagnitude).First();
+        var dumpster = dumpsters.Where(item => Read(item, "Source").ToString() == "Dumpster")
+            .OrderBy(item => (item.transform.position - player.transform.position).sqrMagnitude).First();
         var body = player.GetComponent<Rigidbody>();
         var bounds = dumpster.GetComponent<Collider>().bounds;
         body.position = new Vector3(bounds.max.x + 0.5f, player.transform.position.y, bounds.center.z);
