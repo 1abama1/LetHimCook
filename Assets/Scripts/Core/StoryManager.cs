@@ -238,7 +238,7 @@ public class StoryManager : MonoBehaviour
         if (_needsPlate) return "Take a clean plate from the stack";
         if (_prepared) return "Finish the recipe, then pick up the plate";
         if (_purchased || _checkedInventory) return "Collect ingredients from the cupboard";
-        return pad ? "Open the cupboard for ingredients" : "R   Recipes     B   Market";
+        return pad ? "View  Inventory     D-Pad Up  Recipes     D-Pad Down  Market" : "R   Recipes     B   Market";
     }
 
     private static void SetHudText(TMP_Text label, string message)
@@ -402,7 +402,7 @@ public class StoryManager : MonoBehaviour
         }
 
         string tutorial = day == 1
-            ? "\n\nWASD move / Shift sprint / Ctrl crouch / E interact\nF hide / G light / Tab inventory / R recipes / B market / Esc pause"
+            ? "\n\nWASD move / Shift sprint / Ctrl crouch / E interact / F hide / G light / Tab bag / R recipes / B market / Esc pause\nGamepad: L-Stick move / RB sprint / B crouch / A interact / X chop & clean / Y light / L3 hide / View bag / D-Up recipes / D-Down market / Start pause"
             : "";
         yield return ShowNotice(story.title, body + tutorial, "Continue",
             day == 1 ? "Skip tutorial" : null, () => _tutorialSkipped = true);
@@ -492,6 +492,8 @@ public class StoryManager : MonoBehaviour
         int clicks = 0;
         while (!_confirmed)
         {
+            if (EventSystem.current != null && EventSystem.current.currentSelectedGameObject == null)
+                EventSystem.current.SetSelectedGameObject(_continue.gameObject);
             elapsed += Time.unscaledDeltaTime;
             _body.maxVisibleCharacters = Mathf.CeilToInt(elapsed * 95);
             if (clicks < 6 && elapsed > clicks * 0.14f && _body.maxVisibleCharacters < body.Length)

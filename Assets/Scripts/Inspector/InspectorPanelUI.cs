@@ -35,7 +35,7 @@ public sealed class InspectorPanelUI : MonoBehaviour
 
     private void Update()
     {
-        if (IsOpen && PlayerController.ActionPressed("Pause"))
+        if (IsOpen && PlayerController.CancelPressed())
             HandleClose();
     }
 

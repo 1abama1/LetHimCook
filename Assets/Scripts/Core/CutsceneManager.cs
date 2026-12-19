@@ -433,6 +433,12 @@ public sealed class CutsceneManager : MonoBehaviour
         _speakerLabel.text = "";
         _captionLabel.text = "";
         _skipButton.gameObject.SetActive(def.skippable);
+        if (def.skippable)
+        {
+            var skipText = _skipButton.GetComponentInChildren<TMP_Text>();
+            if (skipText != null)
+                skipText.text = PlayerController.ActiveUsesGamepad() ? "Skip [B]" : "Skip [Esc]";
+        }
         _uiCanvas.gameObject.SetActive(true);
         if (def.skippable && EventSystem.current != null)
         {

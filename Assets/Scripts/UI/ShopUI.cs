@@ -42,6 +42,7 @@ public class ShopUI : MonoBehaviour
     private bool _shopRoutineRunning;
     private bool _showUnsafe;
     private int _quantity = 1;
+    private GameObject _lastSelection;
 
     private readonly List<IngredientData> _purchasableIngredients = new();
     private readonly HashSet<string> _scannedNames = new(StringComparer.Ordinal);
@@ -92,7 +93,7 @@ public class ShopUI : MonoBehaviour
 
     private void Update()
     {
-        if (_isShopping && PlayerController.ActionPressed("Pause"))
+        if (_isShopping && PlayerController.CancelPressed())
         {
             OnContinuePressed();
             return;
@@ -100,6 +101,30 @@ public class ShopUI : MonoBehaviour
         if (!_shopRoutineRunning && PlayerController.ActionPressed("Shop") && !ModalPause.WasBlockedThisFrame
             && GameManager.Instance?.IsWorldAvailable == true && GameManager.Instance.currentPhase == GamePhase.Day)
             StartCoroutine(ShowShopCoroutine());
+    }
+
+    private void LateUpdate()
+    {
+        if (!_isShopping || _root == null || !_root.activeInHierarchy) return;
+        var selected = EventSystem.current?.currentSelectedGameObject;
+        if (selected == _lastSelection) return;
+        _lastSelection = selected;
+        if (selected == null) return;
+        ScrollIntoView(_marketScroll, selected.transform);
+        ScrollIntoView(_stockScroll, selected.transform);
+    }
+
+    private static void ScrollIntoView(ScrollRect scroll, Transform item)
+    {
+        if (scroll == null || scroll.viewport == null || scroll.content == null || !item.IsChildOf(scroll.content)) return;
+        var content = RectTransformUtility.CalculateRelativeRectTransformBounds(scroll.viewport, scroll.content);
+        float scrollableHeight = content.size.y - scroll.viewport.rect.height;
+        if (scrollableHeight <= 0f) return;
+        var bounds = RectTransformUtility.CalculateRelativeRectTransformBounds(scroll.viewport, item);
+        float above = bounds.max.y - scroll.viewport.rect.yMax;
+        float below = bounds.min.y - scroll.viewport.rect.yMin;
+        float offset = above > 0f ? above : Mathf.Min(0f, below);
+        scroll.verticalNormalizedPosition = Mathf.Clamp01(scroll.verticalNormalizedPosition + offset / scrollableHeight);
     }
 
     private void ScanForIngredients()

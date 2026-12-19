@@ -220,7 +220,9 @@ public class GameHUD : MonoBehaviour
             {
                 bool clicked = Mouse.current?.leftButton.wasPressedThisFrame ?? false;
                 bool spaced  = Keyboard.current?.spaceKey.wasPressedThisFrame ?? false;
-                if (clicked || spaced)
+                bool entered = Keyboard.current?.enterKey.wasPressedThisFrame ?? false;
+                bool padNext = Gamepad.current?.buttonSouth.wasPressedThisFrame ?? false;
+                if (clicked || spaced || entered || padNext)
                 {
                     if (_isTyping)
                     {

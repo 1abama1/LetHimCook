@@ -572,6 +572,17 @@
                 },
                 {
                     "name": "",
+                    "id": "9a1f2c3d-4e5b-4a6c-8d7e-0b1c2d3e4f51",
+                    "path": "<Gamepad>/dpad/up",
+                    "interactions": "",
+                    "processors": "",
+                    "groups": "Gamepad",
+                    "action": "RecipeBook",
+                    "isComposite": false,
+                    "isPartOfComposite": false
+                },
+                {
+                    "name": "",
                     "id": "eadff875-cd27-4d04-a284-55738cd8298b",
                     "path": "<Keyboard>/tab",
                     "interactions": "",
@@ -583,11 +594,33 @@
                 },
                 {
                     "name": "",
+                    "id": "7b2e3d4c-5f6a-4b7d-9e8f-1c2d3e4f5a62",
+                    "path": "<Gamepad>/select",
+                    "interactions": "",
+                    "processors": "",
+                    "groups": "Gamepad",
+                    "action": "Inventory",
+                    "isComposite": false,
+                    "isPartOfComposite": false
+                },
+                {
+                    "name": "",
                     "id": "82f90ea4-7359-40b9-8239-5f53618095db",
                     "path": "<Keyboard>/b",
                     "interactions": "",
                     "processors": "",
                     "groups": "Keyboard&Mouse",
+                    "action": "Shop",
+                    "isComposite": false,
+                    "isPartOfComposite": false
+                },
+                {
+                    "name": "",
+                    "id": "5c3f4e5d-6a7b-4c8e-af90-2d3e4f5a6b73",
+                    "path": "<Gamepad>/dpad/down",
+                    "interactions": "",
+                    "processors": "",
+                    "groups": "Gamepad",
                     "action": "Shop",
                     "isComposite": false,
                     "isPartOfComposite": false

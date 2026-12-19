@@ -1092,6 +1092,104 @@ public partial class DemoSceneTests
     }
 
     [UnityTest]
+    public IEnumerator GamepadControlsOpenSwitchAndCancelMenus()
+    {
+        var previous = InputSystem.settings;
+        var settings = Object.Instantiate(previous);
+        settings.backgroundBehavior = InputSettings.BackgroundBehavior.IgnoreFocus;
+#if UNITY_EDITOR
+        settings.editorInputBehaviorInPlayMode = InputSettings.EditorInputBehaviorInPlayMode.AllDeviceInputAlwaysGoesToGameView;
+#endif
+        InputSystem.settings = settings;
+        var pad = InputSystem.AddDevice<Gamepad>();
+        try
+        {
+            yield return EnterCampaign();
+            yield return ReachService();
+
+            var player = (Component)Find("PlayerController");
+            var input = player.GetComponent<PlayerInput>();
+            input.neverAutoSwitchControlSchemes = true;
+            input.SwitchCurrentControlScheme("Gamepad", pad);
+
+            var notebook = (Component)Find("RecipeBookUI");
+            var shop = (Component)Find("ShopUI");
+            Assert.That(notebook, Is.Not.Null);
+            Assert.That(shop, Is.Not.Null);
+
+            // View / Select opens Inventory
+            InputSystem.QueueStateEvent(pad, new GamepadState().WithButton(GamepadButton.Select));
+            yield return WaitUntil(() => Time.timeScale == 0f
+                && notebook.GetComponentsInChildren<TMP_Text>(false).Any(t => t.text == "INVENTORY"),
+                "Select opens Inventory");
+            InputSystem.QueueStateEvent(pad, new GamepadState());
+            yield return null;
+
+            // D-Pad Up switches to Recipe Book
+            InputSystem.QueueStateEvent(pad, new GamepadState().WithButton(GamepadButton.DpadUp));
+            yield return WaitUntil(() => notebook.GetComponentsInChildren<TMP_Text>(false).Any(t => t.text == "RECIPE BOOK"),
+                "D-Pad Up switches to Recipe Book");
+            InputSystem.QueueStateEvent(pad, new GamepadState());
+            yield return null;
+
+            // B closes Recipe Book without crouching
+            InputSystem.QueueStateEvent(pad, new GamepadState().WithButton(GamepadButton.East));
+            yield return WaitUntil(() => Time.timeScale == 1f, "B closes Recipe Book");
+            InputSystem.QueueStateEvent(pad, new GamepadState());
+            yield return null;
+            Assert.That((bool)Read(player, "IsSneaking"), Is.False, "Closing notebook with B does not crouch");
+
+            // D-Pad Down opens Market, B closes it
+            InputSystem.QueueStateEvent(pad, new GamepadState().WithButton(GamepadButton.DpadDown));
+            yield return WaitUntil(() => (bool)Read(shop, "IsShopping"), "D-Pad Down opens Market");
+            InputSystem.QueueStateEvent(pad, new GamepadState());
+            yield return null;
+            InputSystem.QueueStateEvent(pad, new GamepadState().WithButton(GamepadButton.East));
+            yield return WaitUntil(() => !(bool)Read(shop, "IsShopping") && Time.timeScale == 1f, "B closes Market");
+            InputSystem.QueueStateEvent(pad, new GamepadState());
+            yield return null;
+
+            // Start pauses, B resumes without crouching
+            InputSystem.QueueStateEvent(pad, new GamepadState().WithButton(GamepadButton.Start));
+            yield return WaitUntil(() => Time.timeScale == 0f && ButtonNamed("Resume") != null, "Start pauses");
+            InputSystem.QueueStateEvent(pad, new GamepadState());
+            yield return null;
+            InputSystem.QueueStateEvent(pad, new GamepadState().WithButton(GamepadButton.East));
+            yield return WaitUntil(() => Time.timeScale == 1f && ButtonNamed("Resume") == null, "B resumes from Pause");
+            InputSystem.QueueStateEvent(pad, new GamepadState());
+            yield return null;
+            Assert.That((bool)Read(player, "IsSneaking"), Is.False, "Resuming with B does not crouch");
+
+            // IngredientSelectUI focuses first button and closes with B
+            var cabinet = Object.FindObjectsByType(Game("IngredientCabinet"), FindObjectsSortMode.None).Cast<Component>().First();
+            Call(cabinet, "Interact", player);
+            yield return WaitUntil(() =>
+            {
+                var ui = Find("IngredientSelectUI");
+                return ui != null && (bool)Read(ui, "IsOpen");
+            }, "Cupboard opens IngredientSelectUI");
+            var selectUI = (Component)Find("IngredientSelectUI");
+            var selected = UnityEngine.EventSystems.EventSystem.current?.currentSelectedGameObject;
+            Assert.That(selected, Is.Not.Null, "Cupboard selects first ingredient for gamepad");
+            Assert.That(selected.GetComponent<Button>(), Is.Not.Null, "Selected object is a Button");
+            var selectCanvas = GameObject.Find("IngSelectCanvas");
+            Assert.That(selectCanvas, Is.Not.Null, "Cupboard canvas exists");
+            Assert.That(selected.transform.IsChildOf(selectCanvas.transform), Is.True);
+            InputSystem.QueueStateEvent(pad, new GamepadState().WithButton(GamepadButton.East));
+            yield return WaitUntil(() => !(bool)Read(selectUI, "IsOpen") && Time.timeScale == 1f, "B closes cupboard");
+            InputSystem.QueueStateEvent(pad, new GamepadState());
+            yield return null;
+            Assert.That((bool)Read(player, "IsSneaking"), Is.False, "Closing cupboard with B does not crouch");
+        }
+        finally
+        {
+            InputSystem.RemoveDevice(pad);
+            InputSystem.settings = previous;
+            Object.Destroy(settings);
+        }
+    }
+
+    [UnityTest]
     public IEnumerator CuttingBoardUsesSpaceAndRetainsProgressWhenReleasedOrOutOfReach()
     {
         var previous = InputSystem.settings;

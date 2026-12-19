@@ -119,6 +119,17 @@ public class PlayerController : MonoBehaviour
             && controller.FindAction(name)?.WasPressedThisFrame() == true;
     }
 
+    public static bool CancelPressed() =>
+        ActionPressed("Pause")
+        || Keyboard.current?.escapeKey.wasPressedThisFrame == true
+        || Gamepad.current?.buttonEast.wasPressedThisFrame == true;
+
+    public static bool ActiveUsesGamepad()
+    {
+        var player = GameManager.Instance?.playerTransform;
+        return player != null && player.TryGetComponent(out PlayerController controller) && controller.UsesGamepad;
+    }
+
     void Update()
     {
         bool openingOverlay = ActionPressed("Inventory") || ActionPressed("RecipeBook") || ActionPressed("Pause")
@@ -256,8 +267,13 @@ public class PlayerController : MonoBehaviour
         var primary = _primaryTarget;
         var processing = _processingTarget as IInteractable ?? (FindManualCandidate());
         string primaryPrompt = primary?.Prompt(this) ?? "";
-        if (UsesGamepad && primaryPrompt.StartsWith("E  "))
-            primaryPrompt = "South  " + primaryPrompt.Substring(3);
+        if (UsesGamepad)
+        {
+            if (primaryPrompt.StartsWith("E  "))
+                primaryPrompt = "South  " + primaryPrompt.Substring(3);
+            else if (primaryPrompt.StartsWith("E / "))
+                primaryPrompt = "South / " + primaryPrompt.Substring(4);
+        }
         string processPrompt = processing is IManualWorkTarget work ? work.ManualWorkPrompt(this) : "";
         CurrentPrompt = processHeld && processing != null && !ReferenceEquals(processing, primary) || primary == null
             ? processPrompt : ReferenceEquals(processing, primary) && processPrompt.Length > 0

@@ -35,7 +35,7 @@ internal sealed class NightMerchantUI : MonoBehaviour
 
     void Update()
     {
-        if (_canvas != null && _canvas.activeSelf && PlayerController.ActionPressed("Pause")) Close();
+        if (_canvas != null && _canvas.activeSelf && PlayerController.CancelPressed()) Close();
     }
 
     void LateUpdate()

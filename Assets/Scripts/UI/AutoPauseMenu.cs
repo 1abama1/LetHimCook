@@ -66,9 +66,16 @@ public class AutoPauseMenu : MonoBehaviour
 
     void Update()
     {
-        if (!PlayerController.ActionPressed("Pause")) return;
-        if (_paused && !_main.activeSelf) CloseSettings();
-        else if (_paused || (!ModalPause.WasBlockedThisFrame && GameManager.Instance?.IsWorldAvailable == true)) Toggle();
+        if (!_paused)
+        {
+            if (PlayerController.ActionPressed("Pause") && !ModalPause.WasBlockedThisFrame
+                && GameManager.Instance?.IsWorldAvailable == true)
+                Toggle();
+            return;
+        }
+        if (!PlayerController.CancelPressed()) return;
+        if (!_main.activeSelf) CloseSettings();
+        else Toggle();
     }
 
     void OnDestroy() => ModalPause.Release(this);

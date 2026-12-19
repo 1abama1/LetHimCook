@@ -98,6 +98,15 @@ public sealed class DaySummaryUI : MonoBehaviour
         while (_showing)
         {
             var keyboard = UnityEngine.InputSystem.Keyboard.current;
+            var pad = UnityEngine.InputSystem.Gamepad.current;
+            if (_accounts.activeSelf && ((pad != null && pad.buttonEast.wasPressedThisFrame)
+                || (keyboard != null && keyboard.escapeKey.wasPressedThisFrame)))
+            {
+                ShowAccounts(false);
+                EventSystem.current?.SetSelectedGameObject(_continue.gameObject);
+            }
+            if (EventSystem.current != null && EventSystem.current.currentSelectedGameObject == null)
+                EventSystem.current.SetSelectedGameObject(_continue.gameObject);
             if (keyboard != null && EventSystem.current?.currentSelectedGameObject != _details.gameObject
                 && (keyboard.enterKey.wasPressedThisFrame || keyboard.numpadEnterKey.wasPressedThisFrame))
                 Confirm();

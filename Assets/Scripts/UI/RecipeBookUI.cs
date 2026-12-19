@@ -15,6 +15,7 @@ public class RecipeBookUI : MonoBehaviour
     private TMP_Text _title;
     private TMP_Text _summary;
     private TMP_Text _content;
+    private TMP_Text _hints;
     private ScrollRect _scroll;
     private bool _inventory;
     private bool _isOpen;
@@ -35,7 +36,7 @@ public class RecipeBookUI : MonoBehaviour
 
     void Update()
     {
-        if (_isOpen && PlayerController.ActionPressed("Pause"))
+        if (_isOpen && PlayerController.CancelPressed())
         {
             Close();
             return;
@@ -43,6 +44,18 @@ public class RecipeBookUI : MonoBehaviour
 
         if (PlayerController.ActionPressed("Inventory")) TogglePage(true);
         else if (PlayerController.ActionPressed("RecipeBook")) TogglePage(false);
+
+        if (!_isOpen || _scroll == null) return;
+        var pad = UnityEngine.InputSystem.Gamepad.current;
+        if (pad == null) return;
+        float axis = pad.rightStick.y.ReadValue();
+        if (Mathf.Abs(axis) < 0.15f) axis = pad.leftStick.y.ReadValue();
+        if (Mathf.Abs(axis) < 0.15f) axis = pad.dpad.y.ReadValue();
+        if (Mathf.Abs(axis) < 0.15f) return;
+        float maxScroll = Mathf.Max(0f, _scroll.content.rect.height - _scroll.viewport.rect.height);
+        if (maxScroll <= 0f) return;
+        _scroll.verticalNormalizedPosition = Mathf.Clamp01(
+            _scroll.verticalNormalizedPosition + (axis * 720f * Time.unscaledDeltaTime) / maxScroll);
     }
 
     private void TogglePage(bool inventory)
@@ -70,6 +83,10 @@ public class RecipeBookUI : MonoBehaviour
         }
 
         RefreshData();
+        if (_hints != null)
+            _hints.text = PlayerController.ActiveUsesGamepad()
+                ? "VIEW  Inventory     D-UP  Recipes     STICK  Scroll     B  Close"
+                : "TAB  Inventory     R  Recipes     ESC  Close";
         LayoutRebuilder.ForceRebuildLayoutImmediate(_scroll.content);
         _scroll.StopMovement();
         _scroll.content.anchoredPosition = Vector2.zero;
@@ -211,6 +228,7 @@ public class RecipeBookUI : MonoBehaviour
         var hints = CreateLabel("Controls", panel, Vector2.zero, Vector2.right,
             new Vector2(36, 14), new Vector2(-36, 56), 22, TrattoriaUI.Muted);
         hints.text = "TAB  Inventory     R  Recipes     ESC  Close";
+        _hints = hints;
     }
 
     private static void AddRule(string name, Transform parent, float anchorY, Vector2 insetMin, Vector2 insetMax)

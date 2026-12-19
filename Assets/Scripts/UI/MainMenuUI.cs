@@ -102,7 +102,7 @@ public class MainMenuUI : MonoBehaviour
 
     void Update()
     {
-        if (_loading || Keyboard.current?.escapeKey.wasPressedThisFrame != true) return;
+        if (_loading || !PlayerController.CancelPressed()) return;
         if (_page != MenuPage.Home) BackToPreviousPage();
         else if (settingsPanel != null && settingsPanel.interactable) CloseSettings();
         else if (creditsPanel != null && creditsPanel.interactable) SwitchTo(mainPanel);

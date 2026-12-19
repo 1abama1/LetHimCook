@@ -12,6 +12,9 @@ public class IngredientSelectUI : MonoBehaviour
     private GameObject       _root;
     private GameObject       _panel;
     private Transform        _grid;
+    private ScrollRect       _scroll;
+    private GameObject       _lastSelection;
+    private TMP_Text         _hint;
     private PlayerController _pendingPlayer;
     private Canvas           _canvas;
 
@@ -37,7 +40,24 @@ public class IngredientSelectUI : MonoBehaviour
 
     void Update()
     {
-        if (IsOpen && PlayerController.ActionPressed("Pause")) Close();
+        if (IsOpen && PlayerController.CancelPressed()) Close();
+    }
+
+    void LateUpdate()
+    {
+        if (!IsOpen || _scroll == null || _scroll.viewport == null || _grid == null) return;
+        var selected = EventSystem.current?.currentSelectedGameObject;
+        if (selected == _lastSelection) return;
+        _lastSelection = selected;
+        if (selected == null || !selected.transform.IsChildOf(_grid)) return;
+        var content = RectTransformUtility.CalculateRelativeRectTransformBounds(_scroll.viewport, _grid);
+        float scrollableHeight = content.size.y - _scroll.viewport.rect.height;
+        if (scrollableHeight <= 0f) return;
+        var bounds = RectTransformUtility.CalculateRelativeRectTransformBounds(_scroll.viewport, selected.transform);
+        float above = bounds.max.y - _scroll.viewport.rect.yMax;
+        float below = bounds.min.y - _scroll.viewport.rect.yMin;
+        float offset = above > 0f ? above : Mathf.Min(0f, below);
+        _scroll.verticalNormalizedPosition = Mathf.Clamp01(_scroll.verticalNormalizedPosition + offset / scrollableHeight);
     }
 
     // ── Public API ────────────────────────────────────────────────────────────
@@ -49,10 +69,16 @@ public class IngredientSelectUI : MonoBehaviour
             return;
         }
         _pendingPlayer = player;
+        _lastSelection = null;
+        if (_hint != null)
+            _hint.text = player.UsesGamepad ? "[A] Take     [B] Back" : "[Esc] or click outside";
         RefreshGrid();
         _root.SetActive(true);
         IsOpen = true;
         ModalPause.Acquire(this);
+        if (_scroll != null) _scroll.verticalNormalizedPosition = 1f;
+        var first = _grid != null ? _grid.GetComponentInChildren<Button>(false) : null;
+        if (first != null) EventSystem.current?.SetSelectedGameObject(first.gameObject);
     }
 
     public void Close()
@@ -284,6 +310,7 @@ public class IngredientSelectUI : MonoBehaviour
         var hintGo  = new GameObject("Hint", typeof(RectTransform));
         hintGo.transform.SetParent(_panel.transform, false);
         var hintTmp = hintGo.AddComponent<TextMeshProUGUI>();
+        _hint = hintTmp;
         StoryManager.ApplyFont(hintTmp);
         hintTmp.text          = "[Esc] or click outside";
         hintTmp.fontSize      = 22f;
@@ -299,6 +326,7 @@ public class IngredientSelectUI : MonoBehaviour
         var scrollGo   = new GameObject("Scroll", typeof(RectTransform));
         scrollGo.transform.SetParent(_panel.transform, false);
         var scrollRect = scrollGo.AddComponent<ScrollRect>();
+        _scroll = scrollRect;
         var scrollR    = scrollGo.GetComponent<RectTransform>();
         scrollR.anchorMin = new Vector2(0.01f, 0.1f);
         scrollR.anchorMax = new Vector2(0.99f, 0.87f);
