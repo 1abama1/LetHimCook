@@ -795,10 +795,13 @@ public class DemoSceneTests
     public IEnumerator LivePoliceArrestAndNightAmbienceUseActualSceneSystems()
     {
         yield return EnterCampaign();
-        int ambience = Object.FindObjectsByType<AudioSource>(FindObjectsSortMode.None)
-            .Count(source => source.isPlaying && source.loop && source.clip != null
-                && source.clip.name == "outdoorNightAmbienceClip");
-        Assert.That(ambience, Is.EqualTo(1), "One copy of the night ambience loop");
+        // The transition releases ModalPause after AudioManager.Update on the reveal frame.
+        AudioSource[] NightLoops() => Object.FindObjectsByType<AudioSource>(FindObjectsSortMode.None)
+            .Where(source => source.loop && source.clip != null
+                && source.clip.name == "outdoorNightAmbienceClip").ToArray();
+        yield return WaitUntil(() => NightLoops().Any(source => source.isPlaying), "Night audio resumes after reveal", 2f);
+        var ambience = NightLoops().Single();
+        Assert.That(ambience.isPlaying, Is.True, "One copy of the night ambience loop");
 
         var player = (Component)Find("PlayerController");
         var cop = Object.FindObjectsByType(Game("CopNPC"), FindObjectsSortMode.None).OfType<Component>()
@@ -815,6 +818,9 @@ public class DemoSceneTests
 
         yield return WaitUntil(() => (int)Read(Economy, "Money") == 65, "Police vision drove an actual arrest", 14f);
         Assert.That(Read(Manager, "IsTransitioning"), Is.True);
+        yield return null;
+        Assert.That(NightLoops(), Is.EqualTo(new[] { ambience }), "Arrest retains only the original ambience");
+        Assert.That(ambience.isPlaying, Is.False, "Arrest notice pauses the alley");
     }
 
     [UnityTest]
@@ -1648,7 +1654,7 @@ public class DemoSceneTests
     }
 
     [UnityTest]
-    [Timeout(180000)]
+    [Timeout(300000)]
     public IEnumerator CustomerProfilesConsumeAndExhaustedFreezerChainThroughControls()
     {
         yield return EnterCampaign(true);
@@ -1749,38 +1755,39 @@ public class DemoSceneTests
         Assert.That(RenderSettings.fogDensity, Is.EqualTo(kitchenFogDensity));
         RenderSettings.fog = originalFog;
 
-        // Re-enter and grind all four portions through the player interaction.
-        Teleport(player, entrance.transform.position + Vector3.back * 1.15f, Quaternion.identity, true);
-        yield return new WaitForFixedUpdate();
-        yield return AwaitPrompt("Enter freezer");
-        Call(player, "TryInteract");
-        Teleport(player, grinder.transform.position + Vector3.back * 0.9f, Quaternion.identity, true);
-        yield return new WaitForFixedUpdate();
-        yield return null;
-        for (int remaining = 4; remaining > 0; remaining--)
+        // Standard has 25 s of preparation. A grind takes 4.5 s and costs another 2.5 s.
+        // Two mornings exercise persistence without extending the clock or bypassing the penalty.
+        IEnumerator GrindPair(int start)
         {
-            yield return AwaitPrompt("Load one portion");
+            Teleport(player, entrance.transform.position + Vector3.back * 1.15f, Quaternion.identity, true);
+            yield return new WaitForFixedUpdate();
+            yield return AwaitPrompt("Enter freezer");
             Call(player, "TryInteract");
+            Teleport(player, grinder.transform.position + Vector3.back * 0.9f, Quaternion.identity, true);
+            yield return new WaitForFixedUpdate();
             yield return null;
-            yield return AwaitPrompt("Turn crank");
+            for (int remaining = start; remaining > start - 2; remaining--)
+            {
+                yield return AwaitPrompt("Load one portion");
+                Call(player, "TryInteract");
+                yield return null;
+                yield return AwaitPrompt("Turn crank");
+                Call(player, "TryInteract");
+                Assert.That((bool)Read(grinder, "Grinding"), Is.True, $"Day {Read(Manager, "Day")}, {remaining} sealed, {Field(Manager, "phaseTimer")}s left");
+                int expectedRemaining = remaining - 1;
+                yield return WaitUntil(() => (int)Read(story, "BatchesRemaining") == expectedRemaining,
+                    $"Grinder leaves {expectedRemaining} sealed portions");
+                yield return null;
+            }
+            Teleport(player, exitDoor.transform.position + Vector3.forward * 0.85f, Quaternion.LookRotation(Vector3.back), true);
+            yield return new WaitForFixedUpdate();
+            yield return AwaitPrompt("Back to kitchen");
             Call(player, "TryInteract");
-            Assert.That((bool)Read(grinder, "Grinding"), Is.True);
-            int expectedRemaining = remaining - 1;
-            yield return WaitUntil(() => (int)Read(story, "BatchesRemaining") == expectedRemaining,
-                $"Grinder leaves {expectedRemaining} sealed portions");
-            yield return null;
+            Assert.That((bool)Read(entrance, "Inside"), Is.False);
         }
-        Call(exitDoor, "Interact", player);
-        Assert.That((bool)Read(entrance, "Inside"), Is.False);
-        Teleport(player, entrance.transform.position + Vector3.back * 1.15f, Quaternion.identity, true);
-        yield return new WaitForFixedUpdate();
-        yield return null;
-        yield return AwaitPrompt("Empty");
-        Call(player, "TryInteract");
-        Assert.That((bool)Read(entrance, "Inside"), Is.True, "Exhausted cold room remains accessible for narrative staging");
-        Assert.That((bool)Call(grinder, "CanInteract", player), Is.False, "Grinder cannot grant additional resources when empty");
-        Call(exitDoor, "Interact", player);
 
+        yield return GrindPair(4);
+        Assert.That(Read(story, "BatchesRemaining"), Is.EqualTo(2));
         // Complete the cold-room-to-ragu chain through service!
         Call(Manager, "AdvancePhase");
         yield return WaitUntil(() => State == "RestaurantOpen" && (bool)Read(Manager, "IsWorldAvailable"), "Day 4 service");
@@ -1795,6 +1802,27 @@ public class DemoSceneTests
         }
         yield return CookAndServeNext(reserve: true);
         Assert.That((bool)Call(story, "HasFlag", "reserve_served"), Is.True);
+
+        Call(Manager, "AdvancePhase");
+        yield return WaitUntil(() => ButtonNamed("Summary Continue") != null, "Day 4 close");
+        Click(ButtonNamed("Summary Continue"));
+        yield return WaitUntil(() => State == "StoryEvent" && ButtonNamed("Continue") != null, "Day 5 story", 20f);
+        Click(ButtonNamed("Continue"));
+        yield return WaitUntil(() => State == "NightScavenging" && (bool)Read(Manager, "IsWorldAvailable"), "Day 5 night");
+        Call(Manager, "AdvancePhase");
+        yield return WaitUntil(() => (bool)Read(Find("ShopUI"), "IsShopping"), "Day 5 market");
+        Call(Find("ShopUI"), "OnContinuePressed");
+        yield return WaitUntil(() => State == "MorningPreparation" && (bool)Read(Manager, "IsWorldAvailable"), "Day 5 prep");
+        Assert.That(Read(story, "BatchesRemaining"), Is.EqualTo(2), "The sealed stock survives the night");
+        yield return GrindPair(2);
+        Teleport(player, entrance.transform.position + Vector3.back * 1.15f, Quaternion.identity, true);
+        yield return new WaitForFixedUpdate();
+        yield return null;
+        yield return AwaitPrompt("Empty");
+        Call(player, "TryInteract");
+        Assert.That((bool)Read(entrance, "Inside"), Is.True, "Exhausted cold room remains accessible for narrative staging");
+        Assert.That((bool)Call(grinder, "CanInteract", player), Is.False, "Grinder cannot grant additional resources when empty");
+        Call(exitDoor, "Interact", player);
     }
 
     static void Restock() => Restock(3);
