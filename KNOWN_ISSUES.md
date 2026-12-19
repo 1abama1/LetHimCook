@@ -8,7 +8,7 @@
 |Standalone timing|The local D3D12 driver reported a swap-chain frame statistics fallback. Early runs included cache regeneration. The latest Windows log also shows DNS failures reaching Unity cloud services. No blocking gameplay exception was recorded.|Retest on the reference GPU. A local average FPS cannot establish worst-case behavior or a memory plateau.|
 |Prototype references|Morning 1 has a broken player visual reference. Night 1 and Night 2 have a broken choice button reference each.|These scenes are excluded. Repair and validate before considering any of them for inclusion.|
 |Scope and assets|See [art inventory](ASSET_INVENTORY.md), [design exceptions](CUT_LIST.md) and [audio map](AUDIO_CUE_SHEET.md).|Dedicated characters, seating, staging, dressing, some Foley and exact typography remain open. Confirm inherited asset rights before distribution.|
-|Campaign|New Game and Play Again reset progress. Standard has a longer clock. There is no save.|Plan uninterrupted sessions. Verify pacing with blind testers in both presets.|
+|Campaign|Progress resumes at the start of a night. Leaving before the next night loses the current shift.|Check recovery after a forced exit in both presets and verify the backup label before continuing.|
 |Delivery|Second computer, reference GPU, external sessions, capture and approvals are outstanding.|No approval for public release. Browser packaging awaits Windows acceptance.|
 
 Keep the distinction between a playtest observation, a batch diagnostic and a confirmed gameplay defect in every retest. Use the form in [PLAYTEST_REPORT](PLAYTEST_REPORT.md).

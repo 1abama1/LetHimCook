@@ -15,7 +15,9 @@ For the evidence and outstanding acceptance gates see [the handoff](FINAL_REPORT
 3. Open the repository as a Unity project. Open `Assets/Scenes/MainMenu.unity` and press Play.
 4. Choose **New Game**. Showcase is the default. Choose **Settings → Campaign → Standard** for longer shifts.
 
-Campaigns start fresh from New Game or Play Again. Local saves and Continue are currently unavailable.
+The game saves locally at the start of nights 2–7, after the briefing and daily expenses. Choose **Play → Continue** to return to that night. The menu shows **Backup** if the latest file cannot be read and an earlier night is available. Starting a new game asks before erasing a checkpoint. Finishing the campaign clears the slot.
+
+On days 2–6 the market offers a one-time $28 knife sharpening. It cuts chopping time by 20%. Check the delivery notice before buying. The bakery and pantry each run one special per campaign, and loading a checkpoint keeps the same schedule.
 
 ## Controls
 
@@ -40,7 +42,18 @@ Search dumpsters and break police line of sight. Return to the alley entrance or
 
 In Unity, open **Tools → Let Him Cook**. **Configure Demo** repairs known scene bindings and saves Morning. **Validate Demo** checks the release scenes and campaign presets. **Run Demo EditMode Tests** and **Run Demo Smoke Test** write Unity Test Framework XML results under `Logs/`. **Build Windows Demo** validates and builds the Windows x64 player, with a build report at `Logs/windows-demo-build-report.txt`.
 
-From PowerShell at the repository root, set `$unity` to the 6000.3.11f1 Editor on your machine. Close other Editor instances for this project first.
+For a full run with the installed Unity Hub editor, run these commands from PowerShell at the root of the checkout.
+
+```powershell
+./Tools/verify_demo.ps1 -Lane EditMode
+./Tools/verify_demo.ps1 -Lane PlayMode
+./Tools/verify_demo.ps1 -Lane Build
+python Tools/package_windows.py
+```
+
+The PlayMode run also captures presentation frames in `Logs/Frames`. Use `-Lane Checkpoint` for a shorter pass over saves, the market, dialogue and horror settings. Test saves use a temporary slot.
+
+For direct editor invocation, set `$unity` to the 6000.3.11f1 Editor on your machine. Close other Editor instances for this project first.
 
 ```powershell
 $unity = 'C:\Program Files\Unity\Hub\Editor\6000.3.11f1\Editor\Unity.exe'

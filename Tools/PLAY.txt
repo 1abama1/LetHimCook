@@ -6,7 +6,9 @@ This private candidate contains implied death, food contamination and
 disturbing visual effects. Adjust audio and horror intensity in Settings.
 
 Choose New Game. Showcase has shorter shifts. Choose Standard in Settings
-for a longer session. There is no save. Finish in one session.
+for a longer session. Progress is saved at the
+start of nights 2 through 7. Choose Play, then Continue to resume the latest
+night. Starting over asks before erasing an existing campaign.
 
 Move with WASD, sprint with Shift, crouch with C or Ctrl. G toggles the
 flashlight. E interacts. F hides. Tab checks stock. R shows recipes.

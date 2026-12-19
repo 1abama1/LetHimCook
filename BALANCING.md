@@ -44,3 +44,9 @@ The assisted Showcase test bought ahead, processed five dishes each day and logg
 The [paid run](docs/evidence/paid-ledger.csv) used only event input, no scavenging and just-in-time purchases. It sold five dishes each on Days 1–4 and four each on Days 5–7. The 32 orders included eight burgers, six salads, five vodka orders, five pasta, five tomato sauce and three Naples ragù. Cash reconciles to $100 + $4,002 − $303 − $80 − $126 = $3,593 before debt, leaving $593. Day 6 closed at $3,072. The [unpaid run](docs/evidence/unpaid-ledger.csv) spent its $100 on $40 of groceries and $60 of operating expenses. Capped charges left zero from Day 4.
 
 An automated route can meet the deadline. The driver knows the layout, reads the queue and travels directly between stations. These two examples cannot estimate a student's chance of success or validate Standard. Keep the blind-test target before revising prices.
+
+## Midweek deliveries
+
+Each campaign draws one bakery delivery on day 2 or 3 and one pantry delivery on day 4, 5 or 6. Buns on the first delivery and pasta and passata on the second cost $1 less per unit, with a $1 floor. A saved seed fixes both dates. Day 1 and the final settlement day always use regular prices.
+
+Knife sharpening costs $28 once during days 2–6 and saves 20% of the manual chopping time. At four seconds per ingredient, ten cuts save eight seconds. It is recorded as a purchase in the shift ledger. The earlier study above predates both offers and assumes full market prices.
