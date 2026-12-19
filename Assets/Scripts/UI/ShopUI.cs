@@ -42,6 +42,9 @@ public class ShopUI : MonoBehaviour
     private TMP_Text _emptyMarketLabel;
     private TMP_Text _emptyStockLabel;
     private TMP_Text _status;
+    private TMP_Text _marketNotice;
+    private TMP_Text _sharpenLabel;
+    private Button _sharpenButton;
     private Button _sellButton;
     private Button _continueButton;
     private Button _decreaseButton;
@@ -189,7 +192,7 @@ public class ShopUI : MonoBehaviour
         if (!_isShopping || economy == null || ingredient == null || !_purchasableIngredients.Contains(ingredient))
             return;
 
-        int unitPrice = ingredient.MarketPrice;
+        int unitPrice = KitchenSupplies.UnitPrice(ingredient, CurrentDay);
         long total = (long)_quantity * unitPrice;
         if (!economy.BuyIngredient(ingredient, _quantity, unitPrice))
         {
@@ -204,6 +207,17 @@ public class ShopUI : MonoBehaviour
         AudioManager.Instance?.Play("buy_ingredients");
         RefreshUI();
     }
+
+    private void SharpenKnife()
+    {
+        if (!_isShopping || !KitchenSupplies.TrySharpen(PlayerEconomy.Instance, CurrentDay)) return;
+
+        SetStatus("Knife sharpened for the rest of the week.", Green);
+        AudioManager.Instance?.Play("buy_ingredients");
+        RefreshUI();
+    }
+
+    private static int CurrentDay => GameManager.Instance?.Day ?? 1;
 
     private void SetStatus(string message, Color color)
     {
@@ -234,10 +248,19 @@ public class ShopUI : MonoBehaviour
         if (economy == null) return;
 
         var config = CampaignConfig.Active;
-        int day = GameManager.Instance?.Day ?? 1;
+        int day = CurrentDay;
         int shortfall = economy.DebtSettled ? 0 : Mathf.Max(0, config.TotalDebt - economy.Money);
         int pace = Mathf.CeilToInt(shortfall / (float)Mathf.Max(1, config.TotalDays - day + 1));
-        _forecast.text = $"Day {day} / {config.TotalDays}     Closing costs ${config.OperatingExpense}     Target +${pace} net per shift";
+        var game = GameManager.Instance;
+        int seconds = Mathf.CeilToInt(game?.phaseTimer ?? config.PreparationDuration);
+        string phase = game?.State == CampaignState.RestaurantOpen ? "Service" : "Prep";
+        _forecast.text = $"Day {day} / {config.TotalDays}    {phase} {seconds}s    Close ${config.OperatingExpense}    Target +${pace} net / shift";
+        _marketNotice.text = KitchenSupplies.MarketNotice(day);
+        _sharpenButton.interactable = _isShopping && KitchenSupplies.CanSharpen(economy, day);
+        _sharpenLabel.text = KitchenSupplies.SharpenedKnife ? "Sharpened"
+            : day == 1 ? "From day 2"
+            : day > 6 ? "Closed"
+            : $"Pay ${KitchenSupplies.SharpeningPrice}";
         _cashLabel.text = $"${economy.Money}";
         _quantityLabel.text = _quantity.ToString();
         _decreaseButton.interactable = _isShopping && _quantity > 1;
@@ -298,7 +321,7 @@ public class ShopUI : MonoBehaviour
             if (i == _marketCards.Count) _marketCards.Add(CreateMarketCard());
             var view = _marketCards[i];
             var ingredient = _purchasableIngredients[i];
-            int unitPrice = ingredient.MarketPrice;
+            int unitPrice = KitchenSupplies.UnitPrice(ingredient, CurrentDay);
             long cost = (long)_quantity * unitPrice;
             _usableByName.TryGetValue(ingredient.ingredientName, out long inStock);
             bool canAfford = cash >= cost;
@@ -425,7 +448,7 @@ public class ShopUI : MonoBehaviour
         var panel = CreatePanel("Market", window, PanelBg, 0.027f, 0.16f, 0.579f, 0.80f).transform;
         CreateText("Title", panel, "Buy ingredients", 26f, TextMain, TextAlignmentOptions.Left,
             0.037f, 0.885f, 0.54f, 0.99f, true);
-        CreateText("Hint", panel, "Only usable ingredients are sold here.", 15f, TextMuted, TextAlignmentOptions.Left,
+        _marketNotice = CreateText("Market notice", panel, "", 15f, TextMuted, TextAlignmentOptions.Left,
             0.037f, 0.815f, 0.94f, 0.892f);
 
         CreateText("QuantityCaption", panel, "Quantity", 15f, TextMuted, TextAlignmentOptions.Right,
@@ -455,7 +478,14 @@ public class ShopUI : MonoBehaviour
 
         _stockHint = CreateText("StockHint", panel, "", 16f, Green, TextAlignmentOptions.Left,
             0.047f, 0.681f, 0.955f, 0.756f);
-        _stockScroll = CreateScrollArea(panel, "StockScroll", 0.025f, 0.028f, 0.975f, 0.675f);
+        _stockScroll = CreateScrollArea(panel, "StockScroll", 0.025f, 0.158f, 0.975f, 0.675f);
+        var service = CreatePanel("Knife service", panel, CardBg, 0.025f, 0.028f, 0.975f, 0.144f).transform;
+        CreateText("Title", service, "Knife sharpening", 18f, TextMain, TextAlignmentOptions.Left,
+            0.050f, 0.50f, 0.62f, 0.95f, true);
+        CreateText("Effect", service, $"-{KitchenSupplies.ChopTimeReduction}% chopping time", 14f, TextMuted,
+            TextAlignmentOptions.Left, 0.050f, 0.08f, 0.62f, 0.50f);
+        _sharpenButton = CreateButton("SharpenKnife", service, "", 16f, Hex("5C432B"),
+            0.64f, 0.15f, 0.96f, 0.85f, SharpenKnife, out _sharpenLabel);
         _emptyStockLabel = CreateText("EmptyStock", panel, "", 17f, TextMuted, TextAlignmentOptions.Center,
             0.10f, 0.25f, 0.90f, 0.56f);
     }

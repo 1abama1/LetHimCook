@@ -191,7 +191,10 @@ public class CookingStation : MonoBehaviour, IContextualInteractable, IInteracti
         _portion = portion;
         _ingredientHidden = false;
         _cleanProgress = 0f;
-        _duration = Mathf.Max(0.25f, portion.definition.processingSeconds);
+        float seconds = portion.definition.processingSeconds;
+        if (stationType == IngredientData.ProcessType.Chop)
+            seconds = KitchenSupplies.ChopDuration(seconds);
+        _duration = Mathf.Max(0.25f, seconds);
         _timer = _duration;
         _nextChop = 0.08f;
         _warned = false;
