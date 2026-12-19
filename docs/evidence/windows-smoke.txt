@@ -1,0 +1,12 @@
+Mono path[0] = 'C:/Users/ABAMA/.codex/worktrees/cook-release/lethimcook/builds/windows/smoke-q_z5x6__/lethimcook/lethimcook_Data/Managed'
+Input System module state changed to: Initialized.
+Initialize engine version: 6000.3.11f1 (3000ef702840)
+GfxDevice: creating device client; kGfxThreadingModeSplitJobs
+Direct3D:
+    Renderer:        Intel(R) Graphics (ID=0xb090)
+Direct3D: detected that IDXGISwapChain::GetFrameStatistics is broken (it does not return proper timestamps). Delta time will now be calculated using cpu-side time stampling until the game window is moved.
+[Frames] Intel(R) Core(TM) Ultra 5 322 / Intel(R) Graphics / 15984 MiB / PC / vSync 1
+[Physics::Module] Cleanup current backend.
+Input System module state changed to: ShutdownInProgress.
+Input System polling thread exited.
+Input System module state changed to: Shutdown.

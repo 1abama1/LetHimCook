@@ -1,0 +1,38 @@
+[Controls] Begin refusal at 640x480
+[Controls] Started at 100
+[Controls] Day 1 balance 100 alley (36.95, 0.49, -47.63)
+[Controls] Prep (36.68, 0.89, -47.76) cupboard (40.69, 1.18, -43.62)
+[Controls] Closed day 1 balance 82 served 0 dread 0
+[Controls] Day 2 balance 82 alley (36.68, 0.89, -47.76)
+[Controls] Prep (50.55, 0.49, -47.63) cupboard (40.69, 1.18, -43.62)
+[Controls] Closed day 2 balance 64 served 0 dread 5
+[Controls] Day 3 balance 24 alley (50.55, 0.48, -47.63)
+[Controls] Prep (36.68, 0.89, -47.76) cupboard (40.69, 1.18, -43.62)
+[Controls] Closed day 3 balance 6 served 0 dread 16
+[Controls] Day 4 balance 6 alley (50.55, 0.48, -47.63)
+[Controls] Prep (36.68, 0.89, -47.76) cupboard (40.69, 1.18, -43.62)
+[Controls] (45.41, 0.48, -45.21) E  Enter freezer  /  4 sealed
+[Controls] Entered freezer (45.33, 0.49, 35.91) with 4 remaining
+[Controls] (45.33, 0.47, 35.91) E  Load one portion
+[Controls] (45.33, 0.47, 35.91) E  Turn crank  /  +15 paranoia
+[Controls] Processed one portion. Left 3, dread 51, hygiene 84, prep 11,7
+[Controls] (45.34, 0.47, 35.92) E  Load one portion
+[Controls] (45.34, 0.47, 35.92) E  Turn crank  /  +15 paranoia
+[Controls] Processed one portion. Left 2, dread 66, hygiene 68, prep 5,2
+[Controls] Returned to service (45.33, 0.49, -44.69) with 2 remaining
+[Controls] Closed day 4 balance 0 served 0 dread 66
+[Controls] Day 5 balance 0 alley (45.33, 0.48, -44.69)
+[Controls] Prep (36.68, 0.89, -47.76) cupboard (40.69, 1.18, -43.62)
+[Controls] (45.41, 0.48, -45.21) E  Enter freezer  /  2 sealed
+[Controls] Entered freezer (45.33, 0.49, 35.91) with 2 remaining
+[Controls] (45.33, 0.49, 35.91) E  Load one portion
+[Controls] (45.33, 0.49, 35.91) E  Turn crank  /  +15 paranoia
+[Controls] Processed one portion. Left 1, dread 93, hygiene 60, prep 11,8
+[Controls] (45.33, 0.47, 35.91) E  Load one portion
+[Controls] (45.33, 0.47, 35.91) E  Turn crank  /  +15 paranoia
+[Controls] Processed one portion. Left 0, dread 100, hygiene 44, prep 5,3
+[Controls] Returned to service (45.33, 0.49, -44.69) with 0 remaining
+[Controls] (49.95, 0.48, -45.60) E  Bribe Corbo ($50) / Suspicion 38%
+[Controls] Bribe attempt 0 to 0, present True, reputation 18
+[Controls] Inspection ended. Cash 0, reputation change -10
+[Controls] PASS refusal inspection

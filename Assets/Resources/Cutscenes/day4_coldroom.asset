@@ -1,0 +1,51 @@
+%YAML 1.1
+%TAG !u! tag:unity3d.com,2011:
+--- !u!114 &11400000
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 0}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: 936ed334e92fc2244b0172b2a80890f4, type: 3}
+  m_Name: day4_coldroom
+  m_EditorClassIdentifier: Assembly-CSharp::CutsceneDefinition
+  cutsceneId: day4_coldroom
+  title: "DAY 4 \xB7 THE LOCKED CELLAR"
+  onceOnly: 1
+  skippable: 1
+  fadeTransition: 1
+  duration: 6.89
+  anchorName: CutsceneAnchor_Freezer
+  cameraStartOffset: {x: -3.2, y: 1.96, z: 2.38}
+  cameraEndOffset: {x: -2.94, y: 1.7, z: 2.08}
+  cameraLookOffset: {x: -1.11, y: 1.03, z: 0.48}
+  fieldOfView: 45
+  cameraShots:
+  - startTime: 2.78
+    localPosition: {x: -2.48, y: 1.59, z: 2.42}
+    localTravel: {x: 0.12, y: -0.02, z: -0.1}
+    localLookAt: {x: -1.06, y: 1.08, z: 0.38}
+    fieldOfView: 37
+  stageLightColor: {r: 0.62, g: 0.78, b: 0.83, a: 1}
+  stageLightIntensity: 0.52
+  timelineAsset: {fileID: 11400000, guid: 94bb1f0bbb7abc54d88c5fd0c3e3c530, type: 2}
+  audioCue: freezer
+  secondaryAudioCue: grinder
+  secondaryAudioDelay: 2.25
+  actorCues:
+  - role: 0
+    localPosition: {x: -1.7, y: 0, z: 0.16}
+    localEulerAngles: {x: 0, y: 57, z: 0}
+    animatorStateOrTrigger: Idle
+    hideDuringPlayback: 0
+    model: {fileID: 919132149155446097, guid: cab3e4491c7e2064885e39bcf6c71628, type: 3}
+    animatorController: {fileID: 9100000, guid: 78dff737c6c6b3b4494a61556f46734e, type: 2}
+    avatar: {fileID: 9000000, guid: ce42fc79ad28498419b084ec6183e471, type: 3}
+  dialogueBeats:
+  - startTime: 0.45
+    endTime: 6.34
+    speaker: Angelo
+    line: Four sealed parcels behind the latch. Nobody asks what the butcher sent.

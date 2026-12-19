@@ -1,0 +1,536 @@
+[Controls] Begin paid at 640x480
+[Controls] Started at 100
+[Controls] Day 1 balance 100 alley (36.68, 0.89, -47.76)
+[Controls] Prep (36.68, 0.87, -47.76) cupboard (40.69, 1.18, -43.62)
+[Controls] (52.21, 0.48, -44.71) E  Take clean plate
+[Controls] (51.53, 0.48, -44.36) E  Put down plate
+[Controls] Plate at (51.57, 0.90, -43.57)
+[Controls] Ticket Burger 111,4s
+[Controls] Need Patty
+[Controls] (40.72, 0.48, -44.85) E  Open ingredient cupboard
+[Controls] (50.52, 0.48, -44.80) E  Place on fryer
+[Controls] (50.52, 0.48, -44.15) E  Collect Patty
+[Controls] (51.44, 0.48, -44.69) E  Add ingredient to plate
+[Controls] Need Bun
+[Controls] (40.72, 0.48, -44.85) E  Open ingredient cupboard
+[Controls] (51.50, 0.48, -44.68) E  Add ingredient to plate
+[Controls] (51.50, 0.48, -44.66) E  Pick up plate
+[Controls] (52.01, 0.48, -47.69) E  Serve Burger
+[Controls] Paid Burger +125 balance 225 remaining 93,1
+[Controls] (52.16, 0.48, -44.71) E  Take clean plate
+[Controls] (51.60, 0.48, -44.70) E  Put down plate
+[Controls] Plate at (51.57, 0.90, -43.57)
+[Controls] Ticket Salad 91,3s
+[Controls] Need Tomato
+[Controls] (40.76, 0.48, -44.86) E  Open ingredient cupboard
+[Controls] (49.81, 0.48, -50.99) E  Place on cutting board
+[Controls] (49.81, 0.48, -51.07) E  Collect Tomato  /  Hold Space to chop · 100%
+[Controls] (51.51, 0.48, -44.68) E  Add ingredient to plate
+[Controls] Need Cucumber
+[Controls] (40.73, 0.48, -44.85) E  Open ingredient cupboard
+[Controls] (51.49, 0.48, -44.68) E  Add ingredient to plate
+[Controls] (51.49, 0.48, -44.64) E  Pick up plate
+[Controls] (52.01, 0.48, -47.68) E  Serve Salad
+[Controls] Paid Salad +106 balance 331 remaining 71,7
+[Controls] (52.17, 0.48, -44.69) E  Take clean plate
+[Controls] (51.52, 0.48, -44.41) E  Put down plate
+[Controls] Plate at (51.57, 0.90, -43.57)
+[Controls] Ticket Vodka 69,9s
+[Controls] Need Vodka
+[Controls] (40.72, 0.48, -44.87) E  Open ingredient cupboard
+[Controls] (51.51, 0.48, -44.69) E  Add ingredient to plate
+[Controls] (51.51, 0.48, -44.64) E  Pick up plate
+[Controls] (52.03, 0.48, -47.68) E  Serve Vodka
+[Controls] Paid Vodka +73 balance 404 remaining 62,4
+[Controls] (52.12, 0.48, -44.71) E  Take clean plate
+[Controls] (51.61, 0.48, -44.68) E  Put down plate
+[Controls] Plate at (51.57, 0.90, -43.57)
+[Controls] Ticket Burger 60,7s
+[Controls] Need Patty
+[Controls] (40.71, 0.48, -44.84) E  Open ingredient cupboard
+[Controls] (50.51, 0.48, -44.79) E  Place on fryer
+[Controls] (50.51, 0.48, -44.15) E  Collect Patty
+[Controls] (51.52, 0.48, -44.64) E  Add ingredient to plate
+[Controls] Need Bun
+[Controls] (40.72, 0.48, -44.88) E  Open ingredient cupboard
+[Controls] (51.51, 0.48, -44.68) E  Add ingredient to plate
+[Controls] (51.51, 0.48, -44.66) E  Pick up plate
+[Controls] (52.06, 0.48, -47.70) E  Serve Burger
+[Controls] Paid Burger +128 balance 532 remaining 42,5
+[Controls] (52.12, 0.48, -44.70) E  Take clean plate
+[Controls] (51.56, 0.48, -44.68) E  Put down plate
+[Controls] Plate at (51.57, 0.90, -43.57)
+[Controls] Ticket Salad 40,8s
+[Controls] Need Tomato
+[Controls] (40.76, 0.48, -44.83) E  Open ingredient cupboard
+[Controls] (49.84, 0.48, -50.95) E  Place on cutting board
+[Controls] (49.84, 0.48, -51.02) E  Collect Tomato  /  Hold Space to chop · 100%
+[Controls] (51.50, 0.48, -44.71) E  Add ingredient to plate
+[Controls] Need Cucumber
+[Controls] (40.75, 0.48, -44.87) E  Open ingredient cupboard
+[Controls] (51.49, 0.48, -44.69) E  Add ingredient to plate
+[Controls] (51.49, 0.48, -44.67) E  Pick up plate
+[Controls] (52.04, 0.48, -47.68) E  Serve Salad
+[Controls] Paid Salad +108 balance 640 remaining 21,3
+[Controls] Closed day 1 balance 622 served 5 dread 0
+[Controls] Day 2 balance 622 alley (52.04, 0.48, -47.68)
+[Controls] Prep (36.68, 0.89, -47.76) cupboard (40.69, 1.18, -43.62)
+[Controls] (52.21, 0.48, -44.72) E  Take clean plate
+[Controls] (51.53, 0.48, -44.68) E  Put down plate
+[Controls] Plate at (51.57, 0.90, -43.57)
+[Controls] Ticket Burger 111,4s
+[Controls] Need Patty
+[Controls] (40.75, 0.48, -44.81) E  Open ingredient cupboard
+[Controls] (50.54, 0.48, -44.77) E  Place on fryer
+[Controls] (50.54, 0.48, -44.15) E  Collect Patty
+[Controls] (51.46, 0.48, -44.69) E  Add ingredient to plate
+[Controls] Need Bun
+[Controls] (40.76, 0.48, -44.83) E  Open ingredient cupboard
+[Controls] (51.50, 0.48, -44.68) E  Add ingredient to plate
+[Controls] (51.50, 0.48, -44.66) E  Pick up plate
+[Controls] (52.02, 0.48, -47.68) E  Serve Burger
+[Controls] Paid Burger +130 balance 752 remaining 93,5
+[Controls] (52.18, 0.48, -44.69) E  Take clean plate
+[Controls] (51.53, 0.48, -44.37) E  Put down plate
+[Controls] Plate at (51.57, 0.90, -43.57)
+[Controls] Ticket Salad 91,6s
+[Controls] Need Tomato
+[Controls] (40.72, 0.48, -44.85) E  Open ingredient cupboard
+[Controls] (49.85, 0.48, -50.95) E  Place on cutting board
+[Controls] (49.85, 0.48, -51.02) E  Collect Tomato  /  Hold Space to chop · 100%
+[Controls] (51.44, 0.48, -44.70) E  Add ingredient to plate
+[Controls] Need Cucumber
+[Controls] (40.71, 0.48, -44.85) E  Open ingredient cupboard
+[Controls] (51.50, 0.48, -44.69) E  Add ingredient to plate
+[Controls] (51.50, 0.48, -44.67) E  Pick up plate
+[Controls] (52.07, 0.48, -47.72) E  Serve Salad
+[Controls] Paid Salad +110 balance 862 remaining 72,5
+[Controls] (52.13, 0.48, -44.71) E  Take clean plate
+[Controls] (51.52, 0.48, -44.40) E  Put down plate
+[Controls] Plate at (51.57, 0.90, -43.57)
+[Controls] Ticket Vodka 70,8s
+[Controls] Need Vodka
+[Controls] (40.72, 0.48, -44.86) E  Open ingredient cupboard
+[Controls] (51.51, 0.48, -44.68) E  Add ingredient to plate
+[Controls] (51.51, 0.48, -44.65) E  Pick up plate
+[Controls] (52.03, 0.48, -47.68) E  Serve Vodka
+[Controls] Paid Vodka +76 balance 938 remaining 63,4
+[Controls] (52.12, 0.48, -44.70) E  Take clean plate
+[Controls] (51.55, 0.48, -44.69) E  Put down plate
+[Controls] Plate at (51.57, 0.90, -43.57)
+[Controls] Ticket Pasta 61,7s
+[Controls] Need Pasta
+[Controls] (40.76, 0.48, -44.86) E  Open ingredient cupboard
+[Controls] (46.94, 0.48, -50.97) E  Place on boiler
+[Controls] (46.94, 0.48, -51.58) E  Collect Pasta
+[Controls] (51.49, 0.48, -44.67) E  Add ingredient to plate
+[Controls] (51.49, 0.48, -44.66) E  Pick up plate
+[Controls] (52.08, 0.48, -47.67) E  Serve Pasta
+[Controls] Paid Pasta +102 balance 1040 remaining 47,3
+[Controls] (52.21, 0.48, -44.74) E  Take clean plate
+[Controls] (51.51, 0.48, -44.43) E  Put down plate
+[Controls] Plate at (51.57, 0.90, -43.57)
+[Controls] Ticket Burger 45,4s
+[Controls] Need Patty
+[Controls] Bought Patty for 15
+[Controls] (40.71, 0.48, -44.86) E  Open ingredient cupboard
+[Controls] (50.51, 0.48, -44.80) E  Place on fryer
+[Controls] (50.51, 0.48, -44.15) E  Collect Patty
+[Controls] (51.52, 0.48, -44.64) E  Add ingredient to plate
+[Controls] Need Bun
+[Controls] Bought Bun for 7
+[Controls] (40.71, 0.48, -44.85) E  Open ingredient cupboard
+[Controls] (51.51, 0.48, -44.68) E  Add ingredient to plate
+[Controls] (51.51, 0.48, -44.67) E  Pick up plate
+[Controls] (52.07, 0.48, -47.71) E  Serve Burger
+[Controls] Paid Burger +134 balance 1152 remaining 27,4
+[Controls] Closed day 2 balance 1134 served 10 dread 3
+[Controls] Day 3 balance 1094 alley (52.07, 0.48, -47.71)
+[Controls] Prep (36.68, 0.89, -47.76) cupboard (40.69, 1.18, -43.62)
+[Controls] (52.21, 0.48, -44.72) E  Take clean plate
+[Controls] (51.53, 0.48, -44.68) E  Put down plate
+[Controls] Plate at (51.57, 0.90, -43.57)
+[Controls] Ticket Salad 111,4s
+[Controls] Need Tomato
+[Controls] Bought Tomato for 5
+[Controls] (40.72, 0.48, -44.85) E  Open ingredient cupboard
+[Controls] (49.82, 0.48, -50.96) E  Place on cutting board
+[Controls] (49.82, 0.48, -51.02) E  Collect Tomato  /  Hold Space to chop · 100%
+[Controls] (51.48, 0.48, -44.71) E  Add ingredient to plate
+[Controls] Need Cucumber
+[Controls] Bought Cucumber for 6
+[Controls] (40.73, 0.48, -44.85) E  Open ingredient cupboard
+[Controls] (51.51, 0.48, -44.69) E  Add ingredient to plate
+[Controls] (51.51, 0.48, -44.68) E  Pick up plate
+[Controls] (52.07, 0.48, -47.72) E  Serve Salad
+[Controls] Paid Salad +113 balance 1196 remaining 92,4
+[Controls] (52.21, 0.48, -44.75) E  Take clean plate
+[Controls] (51.53, 0.48, -44.37) E  Put down plate
+[Controls] Plate at (51.57, 0.90, -43.57)
+[Controls] Ticket Vodka 90,6s
+[Controls] Need Vodka
+[Controls] (40.73, 0.48, -44.87) E  Open ingredient cupboard
+[Controls] (51.52, 0.48, -44.69) E  Add ingredient to plate
+[Controls] (51.52, 0.48, -44.67) E  Pick up plate
+[Controls] (52.04, 0.48, -47.72) E  Serve Vodka
+[Controls] Paid Vodka +78 balance 1274 remaining 83,1
+[Controls] (52.12, 0.48, -44.71) E  Take clean plate
+[Controls] (51.55, 0.48, -44.69) E  Put down plate
+[Controls] Plate at (51.57, 0.90, -43.57)
+[Controls] Ticket Pasta 81,5s
+[Controls] Need Pasta
+[Controls] (40.73, 0.48, -44.85) E  Open ingredient cupboard
+[Controls] (46.92, 0.48, -50.95) E  Place on boiler
+[Controls] (46.93, 0.48, -51.58) E  Collect Pasta
+[Controls] (51.51, 0.48, -44.68) E  Add ingredient to plate
+[Controls] (51.51, 0.48, -44.65) E  Pick up plate
+[Controls] (52.05, 0.48, -47.72) E  Serve Pasta
+[Controls] Paid Pasta +105 balance 1379 remaining 66,7
+[Controls] (52.19, 0.48, -44.68) E  Take clean plate
+[Controls] (51.50, 0.48, -44.46) E  Put down plate
+[Controls] Plate at (51.57, 0.90, -43.57)
+[Controls] Ticket Tomato sauce 64,8s
+[Controls] Need Tomato
+[Controls] Bought Tomato for 5
+[Controls] (40.64, 0.48, -44.90) E  Open ingredient cupboard
+[Controls] (49.82, 0.48, -51.00) E  Place on cutting board
+[Controls] (49.82, 0.48, -51.08) E  Collect Tomato  /  Hold Space to chop · 100%
+[Controls] (51.48, 0.48, -44.66) E  Add ingredient to plate
+[Controls] Need Passata
+[Controls] (40.72, 0.48, -44.84) E  Open ingredient cupboard
+[Controls] (46.95, 0.48, -50.95) E  Place on boiler
+[Controls] (46.95, 0.48, -51.58) E  Collect Passata
+[Controls] (51.50, 0.48, -44.67) E  Add ingredient to plate
+[Controls] (51.50, 0.48, -44.66) E  Pick up plate
+[Controls] (52.08, 0.48, -47.69) E  Serve Tomato sauce
+[Controls] Paid Tomato sauce +140 balance 1514 remaining 38,8
+[Controls] (52.15, 0.48, -44.70) E  Take clean plate
+[Controls] (51.53, 0.48, -44.71) E  Put down plate
+[Controls] Plate at (51.57, 0.90, -43.57)
+[Controls] Ticket Burger 37,1s
+[Controls] Need Patty
+[Controls] Bought Patty for 15
+[Controls] (40.71, 0.48, -44.86) E  Open ingredient cupboard
+[Controls] (50.51, 0.48, -44.80) E  Place on fryer
+[Controls] (50.52, 0.48, -44.15) E  Collect Patty
+[Controls] (51.52, 0.48, -44.64) E  Add ingredient to plate
+[Controls] Need Bun
+[Controls] Bought Bun for 7
+[Controls] (40.71, 0.48, -44.85) E  Open ingredient cupboard
+[Controls] (51.51, 0.48, -44.68) E  Add ingredient to plate
+[Controls] (51.51, 0.48, -44.65) E  Pick up plate
+[Controls] (52.03, 0.48, -47.68) E  Serve Burger
+[Controls] Paid Burger +138 balance 1630 remaining 19,2
+[Controls] Closed day 3 balance 1612 served 15 dread 12
+[Controls] Day 4 balance 1612 alley (52.03, 0.48, -47.68)
+[Controls] Prep (36.68, 0.89, -47.76) cupboard (40.69, 1.18, -43.62)
+[Controls] (52.21, 0.48, -44.71) E  Take clean plate
+[Controls] (51.53, 0.48, -44.68) E  Put down plate
+[Controls] Plate at (51.57, 0.90, -43.57)
+[Controls] Ticket Burger 111,4s
+[Controls] Need Patty
+[Controls] Bought Patty for 15
+[Controls] (40.72, 0.48, -44.85) E  Open ingredient cupboard
+[Controls] (50.52, 0.48, -44.80) E  Place on fryer
+[Controls] (50.52, 0.48, -44.15) E  Collect Patty
+[Controls] (51.44, 0.48, -44.69) E  Add ingredient to plate
+[Controls] Need Bun
+[Controls] Bought Bun for 7
+[Controls] (40.71, 0.48, -44.85) E  Open ingredient cupboard
+[Controls] (51.47, 0.48, -44.68) E  Add ingredient to plate
+[Controls] (51.47, 0.48, -44.64) E  Pick up plate
+[Controls] (52.07, 0.48, -47.71) E  Serve Burger
+[Controls] Paid Burger +138 balance 1728 remaining 93,5
+[Controls] (52.13, 0.48, -44.70) E  Take clean plate
+[Controls] (51.56, 0.48, -44.69) E  Put down plate
+[Controls] Plate at (51.57, 0.90, -43.57)
+[Controls] Ticket Salad 91,8s
+[Controls] Need Tomato
+[Controls] Bought Tomato for 5
+[Controls] (40.76, 0.48, -44.83) E  Open ingredient cupboard
+[Controls] (49.86, 0.48, -50.99) E  Place on cutting board
+[Controls] (49.86, 0.48, -51.06) E  Collect Tomato  /  Hold Space to chop · 100%
+[Controls] (51.44, 0.48, -44.72) E  Add ingredient to plate
+[Controls] Need Cucumber
+[Controls] Bought Cucumber for 6
+[Controls] (40.73, 0.48, -44.86) E  Open ingredient cupboard
+[Controls] (51.52, 0.48, -44.68) E  Add ingredient to plate
+[Controls] (51.52, 0.48, -44.65) E  Pick up plate
+[Controls] (52.07, 0.48, -47.70) E  Serve Salad
+[Controls] Paid Salad +116 balance 1833 remaining 72,8
+[Controls] (52.13, 0.48, -44.70) E  Take clean plate
+[Controls] (51.56, 0.48, -44.68) E  Put down plate
+[Controls] Plate at (51.57, 0.90, -43.57)
+[Controls] Ticket Vodka 71,1s
+[Controls] Need Vodka
+[Controls] Bought Vodka for 10
+[Controls] (40.76, 0.48, -44.83) E  Open ingredient cupboard
+[Controls] (51.50, 0.48, -44.68) E  Add ingredient to plate
+[Controls] (51.50, 0.48, -44.66) E  Pick up plate
+[Controls] (52.02, 0.48, -47.68) E  Serve Vodka
+[Controls] Paid Vodka +79 balance 1902 remaining 63,7
+[Controls] (52.18, 0.48, -44.69) E  Take clean plate
+[Controls] (51.54, 0.48, -44.37) E  Put down plate
+[Controls] Plate at (51.57, 0.90, -43.57)
+[Controls] Ticket Pasta 61,9s
+[Controls] Need Pasta
+[Controls] (40.72, 0.48, -44.85) E  Open ingredient cupboard
+[Controls] (46.96, 0.48, -50.94) E  Place on boiler
+[Controls] (46.96, 0.48, -51.41) E  Collect Pasta
+[Controls] (51.52, 0.48, -44.73) E  Add ingredient to plate
+[Controls] (51.52, 0.48, -44.71) E  Pick up plate
+[Controls] (52.00, 0.48, -47.70) E  Serve Pasta
+[Controls] Paid Pasta +106 balance 2008 remaining 47,4
+[Controls] (52.21, 0.48, -44.74) E  Take clean plate
+[Controls] (51.53, 0.48, -44.37) E  Put down plate
+[Controls] Plate at (51.57, 0.90, -43.57)
+[Controls] Ticket Tomato sauce 45,5s
+[Controls] Need Tomato
+[Controls] Bought Tomato for 5
+[Controls] (40.71, 0.48, -44.85) E  Open ingredient cupboard
+[Controls] (49.84, 0.48, -50.95) E  Place on cutting board
+[Controls] (49.84, 0.48, -51.02) E  Collect Tomato  /  Hold Space to chop · 100%
+[Controls] (51.50, 0.48, -44.70) E  Add ingredient to plate
+[Controls] Need Passata
+[Controls] (40.72, 0.48, -44.90) E  Open ingredient cupboard
+[Controls] (46.87, 0.48, -50.95) E  Place on boiler
+[Controls] (46.87, 0.48, -51.55) E  Collect Passata
+[Controls] (51.45, 0.48, -44.73) E  Add ingredient to plate
+[Controls] (51.45, 0.48, -44.69) E  Pick up plate
+[Controls] (52.09, 0.48, -47.66) E  Serve Tomato sauce
+[Controls] Paid Tomato sauce +140 balance 2143 remaining 19,9
+[Controls] Closed day 4 balance 2125 served 20 dread 30
+[Controls] Day 5 balance 2125 alley (52.09, 0.48, -47.66)
+[Controls] Prep (36.68, 0.89, -47.76) cupboard (40.69, 1.18, -43.62)
+[Controls] (52.21, 0.48, -44.71) E  Take clean plate
+[Controls] (51.53, 0.48, -44.68) E  Put down plate
+[Controls] Plate at (51.57, 0.90, -43.57)
+[Controls] Ticket Vodka 111,4s
+[Controls] Need Vodka
+[Controls] Bought Vodka for 10
+[Controls] (40.72, 0.48, -44.85) E  Open ingredient cupboard
+[Controls] (51.51, 0.48, -44.68) E  Add ingredient to plate
+[Controls] (51.51, 0.48, -44.66) E  Pick up plate
+[Controls] (52.07, 0.48, -47.72) E  Serve Vodka
+[Controls] Paid Vodka +79 balance 2194 remaining 104,2
+[Controls] (52.21, 0.48, -44.74) E  Take clean plate
+[Controls] (51.53, 0.48, -44.37) E  Put down plate
+[Controls] Plate at (51.57, 0.90, -43.57)
+[Controls] Ticket Pasta 102,3s
+[Controls] Need Pasta
+[Controls] Bought Pasta for 8
+[Controls] (40.72, 0.48, -44.88) E  Open ingredient cupboard
+[Controls] (46.96, 0.48, -50.95) E  Place on boiler
+[Controls] (46.96, 0.48, -51.55) E  Collect Pasta
+[Controls] (51.51, 0.48, -44.68) E  Add ingredient to plate
+[Controls] (51.51, 0.48, -44.65) E  Pick up plate
+[Controls] (52.09, 0.48, -47.65) E  Serve Pasta
+[Controls] Paid Pasta +106 balance 2292 remaining 87,6
+[Controls] (52.18, 0.48, -44.68) E  Take clean plate
+[Controls] (51.52, 0.48, -44.67) E  Put down plate
+[Controls] Plate at (51.57, 0.90, -43.57)
+[Controls] Ticket Tomato sauce 85,9s
+[Controls] Need Tomato
+[Controls] Bought Tomato for 5
+[Controls] (40.72, 0.48, -44.85) E  Open ingredient cupboard
+[Controls] (49.85, 0.48, -50.99) E  Place on cutting board
+[Controls] (49.85, 0.48, -51.06) E  Collect Tomato  /  Hold Space to chop · 100%
+[Controls] (51.48, 0.48, -44.68) E  Add ingredient to plate
+[Controls] Need Passata
+[Controls] (40.71, 0.48, -44.88) E  Open ingredient cupboard
+[Controls] (46.96, 0.48, -50.95) E  Place on boiler
+[Controls] (46.96, 0.48, -51.41) E  Collect Passata
+[Controls] (51.52, 0.48, -44.73) E  Add ingredient to plate
+[Controls] (51.52, 0.48, -44.71) E  Pick up plate
+[Controls] (52.00, 0.48, -47.70) E  Serve Tomato sauce
+[Controls] Paid Tomato sauce +140 balance 2427 remaining 60,3
+[Controls] (52.21, 0.48, -44.74) E  Take clean plate
+[Controls] (51.53, 0.48, -44.37) E  Put down plate
+[Controls] Plate at (51.57, 0.90, -43.57)
+[Controls] Ticket Naples ragù 58,4s
+[Controls] Need Pasta
+[Controls] Bought Pasta for 8
+[Controls] (40.72, 0.48, -44.88) E  Open ingredient cupboard
+[Controls] (46.91, 0.48, -50.94) E  Place on boiler
+[Controls] (46.91, 0.48, -51.41) E  Collect Pasta
+[Controls] (51.49, 0.48, -44.66) E  Add ingredient to plate
+[Controls] Need Passata
+[Controls] Bought Passata for 6
+[Controls] (40.71, 0.48, -44.88) E  Open ingredient cupboard
+[Controls] (46.96, 0.48, -50.96) E  Place on boiler
+[Controls] (46.96, 0.48, -51.55) E  Collect Passata
+[Controls] (51.48, 0.48, -44.68) E  Add ingredient to plate
+[Controls] Need Patty
+[Controls] Bought Patty for 15
+[Controls] (40.73, 0.48, -44.84) E  Open ingredient cupboard
+[Controls] (50.53, 0.48, -44.80) E  Place on fryer
+[Controls] (50.53, 0.48, -44.15) E  Collect Patty
+[Controls] (51.45, 0.48, -44.68) E  Add ingredient to plate
+[Controls] (51.45, 0.48, -44.66) E  Pick up plate
+[Controls] (52.02, 0.48, -47.70) E  Serve Naples ragù
+[Controls] Paid Naples ragù +218 balance 2616 remaining 20,5
+[Controls] (52.11, 0.48, -44.68) E  Take clean plate
+[Controls] (51.52, 0.48, -44.39) E  Put down plate
+[Controls] Plate at (51.57, 0.90, -43.57)
+[Controls] Ticket Burger 18,7s
+[Controls] Closed day 5 balance 2598 served 24 dread 43
+[Controls] Day 6 balance 2558 alley (51.52, 0.48, -44.12)
+[Controls] Prep (36.68, 0.89, -47.76) cupboard (40.69, 1.18, -43.62)
+[Controls] (52.21, 0.48, -44.71) E  Take clean plate
+[Controls] (51.53, 0.48, -44.68) E  Put down plate
+[Controls] Plate at (51.57, 0.90, -43.57)
+[Controls] Ticket Pasta 111,4s
+[Controls] Need Pasta
+[Controls] Bought Pasta for 8
+[Controls] (40.72, 0.48, -44.85) E  Open ingredient cupboard
+[Controls] (46.97, 0.48, -50.95) E  Place on boiler
+[Controls] (46.97, 0.48, -51.57) E  Collect Pasta
+[Controls] (51.52, 0.48, -44.65) E  Add ingredient to plate
+[Controls] (51.52, 0.48, -44.63) E  Pick up plate
+[Controls] (52.01, 0.48, -47.70) E  Serve Pasta
+[Controls] Paid Pasta +106 balance 2656 remaining 96,9
+[Controls] (52.10, 0.48, -44.69) E  Take clean plate
+[Controls] (51.52, 0.48, -44.41) E  Put down plate
+[Controls] Plate at (51.57, 0.90, -43.57)
+[Controls] Ticket Tomato sauce 95,1s
+[Controls] Need Tomato
+[Controls] Bought Tomato for 5
+[Controls] (40.72, 0.48, -44.88) E  Open ingredient cupboard
+[Controls] (49.85, 0.48, -50.95) E  Place on cutting board
+[Controls] (49.85, 0.48, -51.02) E  Collect Tomato  /  Hold Space to chop · 100%
+[Controls] (51.51, 0.48, -44.74) E  Add ingredient to plate
+[Controls] Need Passata
+[Controls] Bought Passata for 6
+[Controls] (40.74, 0.48, -44.86) E  Open ingredient cupboard
+[Controls] (46.88, 0.48, -50.94) E  Place on boiler
+[Controls] (46.88, 0.48, -51.41) E  Collect Passata
+[Controls] (51.52, 0.48, -44.68) E  Add ingredient to plate
+[Controls] (51.52, 0.48, -44.64) E  Pick up plate
+[Controls] (52.04, 0.48, -47.68) E  Serve Tomato sauce
+[Controls] Paid Tomato sauce +140 balance 2785 remaining 69,2
+[Controls] (52.13, 0.48, -44.70) E  Take clean plate
+[Controls] (51.57, 0.48, -44.69) E  Put down plate
+[Controls] Plate at (51.57, 0.90, -43.57)
+[Controls] Ticket Naples ragù 67,5s
+[Controls] Need Pasta
+[Controls] Bought Pasta for 8
+[Controls] (40.75, 0.48, -44.84) E  Open ingredient cupboard
+[Controls] (46.95, 0.48, -50.96) E  Place on boiler
+[Controls] (46.95, 0.48, -51.58) E  Collect Pasta
+[Controls] (51.50, 0.48, -44.67) E  Add ingredient to plate
+[Controls] Need Passata
+[Controls] Bought Passata for 6
+[Controls] (40.71, 0.48, -44.86) E  Open ingredient cupboard
+[Controls] (46.96, 0.48, -50.95) E  Place on boiler
+[Controls] (46.96, 0.48, -51.41) E  Collect Passata
+[Controls] (51.52, 0.48, -44.72) E  Add ingredient to plate
+[Controls] Need Patty
+[Controls] Bought Patty for 15
+[Controls] (40.72, 0.48, -44.84) E  Open ingredient cupboard
+[Controls] (50.54, 0.48, -44.78) E  Place on fryer
+[Controls] (50.54, 0.48, -44.15) E  Collect Patty
+[Controls] (51.46, 0.48, -44.69) E  Add ingredient to plate
+[Controls] (51.46, 0.48, -44.68) E  Pick up plate
+[Controls] (52.01, 0.48, -47.68) E  Serve Naples ragù
+[Controls] Paid Naples ragù +218 balance 2974 remaining 29,8
+[Controls] (52.17, 0.48, -44.69) E  Take clean plate
+[Controls] (51.51, 0.48, -44.69) E  Put down plate
+[Controls] Plate at (51.57, 0.90, -43.57)
+[Controls] Ticket Burger 28,1s
+[Controls] Need Patty
+[Controls] Bought Patty for 15
+[Controls] (40.71, 0.48, -44.85) E  Open ingredient cupboard
+[Controls] (50.51, 0.48, -44.79) E  Place on fryer
+[Controls] (50.51, 0.48, -44.15) E  Collect Patty
+[Controls] (51.52, 0.48, -44.64) E  Add ingredient to plate
+[Controls] Need Bun
+[Controls] Bought Bun for 7
+[Controls] (40.71, 0.48, -44.85) E  Open ingredient cupboard
+[Controls] (51.48, 0.48, -44.68) E  Add ingredient to plate
+[Controls] (51.48, 0.48, -44.66) E  Pick up plate
+[Controls] (52.00, 0.48, -47.68) E  Serve Burger
+[Controls] Paid Burger +138 balance 3090 remaining 10,1
+[Controls] Closed day 6 balance 3072 served 28 dread 55
+[Controls] Day 7 balance 3072 alley (52.00, 0.48, -47.68)
+[Controls] Prep (36.68, 0.88, -47.76) cupboard (40.69, 1.18, -43.62)
+[Controls] (52.21, 0.48, -44.71) E  Take clean plate
+[Controls] (51.53, 0.48, -44.68) E  Put down plate
+[Controls] Plate at (51.57, 0.90, -43.57)
+[Controls] Ticket Tomato sauce 111,4s
+[Controls] Need Tomato
+[Controls] Bought Tomato for 5
+[Controls] (40.72, 0.48, -44.85) E  Open ingredient cupboard
+[Controls] (49.85, 0.48, -50.95) E  Place on cutting board
+[Controls] (49.85, 0.48, -51.02) E  Collect Tomato  /  Hold Space to chop · 100%
+[Controls] (51.48, 0.48, -44.67) E  Add ingredient to plate
+[Controls] Need Passata
+[Controls] Bought Passata for 6
+[Controls] (40.73, 0.48, -44.86) E  Open ingredient cupboard
+[Controls] (46.87, 0.48, -50.94) E  Place on boiler
+[Controls] (46.87, 0.48, -51.41) E  Collect Passata
+[Controls] (51.51, 0.48, -44.67) E  Add ingredient to plate
+[Controls] (51.51, 0.48, -44.65) E  Pick up plate
+[Controls] (52.09, 0.48, -47.65) E  Serve Tomato sauce
+[Controls] Paid Tomato sauce +140 balance 3201 remaining 85,6
+[Controls] (52.18, 0.48, -44.69) E  Take clean plate
+[Controls] (51.53, 0.48, -44.37) E  Put down plate
+[Controls] Plate at (51.57, 0.90, -43.57)
+[Controls] Ticket Naples ragù 83,8s
+[Controls] Need Pasta
+[Controls] Bought Pasta for 8
+[Controls] (40.71, 0.48, -44.85) E  Open ingredient cupboard
+[Controls] (46.96, 0.48, -50.94) E  Place on boiler
+[Controls] (46.96, 0.48, -51.41) E  Collect Pasta
+[Controls] (51.52, 0.48, -44.73) E  Add ingredient to plate
+[Controls] Need Passata
+[Controls] Bought Passata for 6
+[Controls] (40.72, 0.48, -44.88) E  Open ingredient cupboard
+[Controls] (46.96, 0.48, -50.94) E  Place on boiler
+[Controls] (46.96, 0.48, -51.41) E  Collect Passata
+[Controls] (51.52, 0.48, -44.70) E  Add ingredient to plate
+[Controls] Need Patty
+[Controls] Bought Patty for 15
+[Controls] (40.73, 0.48, -44.85) E  Open ingredient cupboard
+[Controls] (50.52, 0.48, -44.80) E  Place on fryer
+[Controls] (50.52, 0.48, -44.15) E  Collect Patty
+[Controls] (51.45, 0.48, -44.69) E  Add ingredient to plate
+[Controls] (51.45, 0.48, -44.67) E  Pick up plate
+[Controls] (52.02, 0.48, -47.70) E  Serve Naples ragù
+[Controls] Paid Naples ragù +218 balance 3390 remaining 46,0
+[Controls] (52.16, 0.48, -44.72) E  Take clean plate
+[Controls] (51.60, 0.48, -44.71) E  Put down plate
+[Controls] Plate at (51.57, 0.90, -43.57)
+[Controls] Ticket Burger 44,2s
+[Controls] Need Patty
+[Controls] Bought Patty for 15
+[Controls] (40.72, 0.48, -44.85) E  Open ingredient cupboard
+[Controls] (50.52, 0.48, -44.80) E  Place on fryer
+[Controls] (50.52, 0.48, -44.15) E  Collect Patty
+[Controls] (51.45, 0.48, -44.69) E  Add ingredient to plate
+[Controls] Need Bun
+[Controls] Bought Bun for 7
+[Controls] (40.71, 0.48, -44.85) E  Open ingredient cupboard
+[Controls] (51.51, 0.48, -44.68) E  Add ingredient to plate
+[Controls] (51.51, 0.48, -44.67) E  Pick up plate
+[Controls] (52.03, 0.48, -47.68) E  Serve Burger
+[Controls] Paid Burger +138 balance 3506 remaining 26,3
+[Controls] (52.19, 0.48, -44.69) E  Take clean plate
+[Controls] (51.50, 0.48, -44.45) E  Put down plate
+[Controls] Plate at (51.57, 0.90, -43.57)
+[Controls] Ticket Salad 24,4s
+[Controls] Need Tomato
+[Controls] Bought Tomato for 5
+[Controls] (40.72, 0.48, -44.88) E  Open ingredient cupboard
+[Controls] (49.85, 0.48, -50.95) E  Place on cutting board
+[Controls] (49.85, 0.48, -51.02) E  Collect Tomato  /  Hold Space to chop · 100%
+[Controls] (51.51, 0.48, -44.74) E  Add ingredient to plate
+[Controls] Need Cucumber
+[Controls] Bought Cucumber for 6
+[Controls] (40.74, 0.48, -44.86) E  Open ingredient cupboard
+[Controls] (51.52, 0.48, -44.69) E  Add ingredient to plate
+[Controls] (51.52, 0.48, -44.67) E  Pick up plate
+[Controls] (52.07, 0.48, -47.65) E  Serve Salad
+[Controls] Paid Salad +116 balance 3611 remaining 5,3
+[Controls] Closed day 7 balance 3593 served 32 dread 70
+[Controls] Outcome True remaining 593
+[Controls] PASS paid then restart

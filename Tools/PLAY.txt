@@ -1,0 +1,25 @@
+LET HIM COOK!  |  RBS Lite  |  Windows x64 review candidate
+
+Extract the entire ZIP to a local folder. Run LetHimCook.exe from that
+folder. Keep all folders and DLLs beside it. Unity Editor is unnecessary.
+This private candidate contains implied death, food contamination and
+disturbing visual effects. Adjust audio and horror intensity in Settings.
+
+Choose New Game. Showcase has shorter shifts. Choose Standard in Settings
+for a longer session. Progress is saved at the
+start of nights 2 through 7. Choose Play, then Continue to resume the latest
+night. Starting over asks before erasing an existing campaign.
+
+Move with WASD, sprint with Shift, crouch with C or Ctrl. G toggles the
+flashlight. E interacts. F hides. Tab checks stock. R shows recipes.
+B opens the kitchen market. Escape closes panels or pauses.
+
+Start with the night alley, then check the market. Take a clean plate
+and place it on an empty counter. Select one ingredient from the cupboard.
+Hold Space at a loaded chopping board. Fry or boil at the correct stove
+and collect before burning. Add to the plate, then carry the finished
+order to the window. Earn $3,000 by the end of Day 7.
+
+For a problem record the day, phase, cash, preset, visible prompt and steps.
+The player log is in %USERPROFILE%\AppData\LocalLow\RBS GAMES\LetHimCook.
+Review for personal paths before sharing. See CREDITS.md for asset review.

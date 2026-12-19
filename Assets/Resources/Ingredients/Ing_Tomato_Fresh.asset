@@ -1,0 +1,33 @@
+%YAML 1.1
+%TAG !u! tag:unity3d.com,2011:
+--- !u!114 &11400000
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 0}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: adbeb561656d5d7429cccfd2bc55dd66, type: 3}
+  m_Name: Ing_Tomato_Fresh
+  m_EditorClassIdentifier: Assembly-CSharp::IngredientData
+  ingredientName: Tomato
+  sprite: {fileID: 21300000, guid: 1dc54725439110a47b5418f822abb031, type: 3}
+  rotLevel: 15
+  cookedVersion: {fileID: 0}
+  requiredProcess: 1
+  processingSeconds: 2.5
+  marketPrice: 5
+  baseValue: 6
+  tintColor: {r: 1, g: 0, b: 0.008803844, a: 1}
+  rotParticlePrefab: {fileID: 0}
+  modelPrefab: {fileID: 4286501082055212061, guid: aa63f65318419e44ea3aaaefb8568d18, type: 3}
+  choppedModelPrefab: {fileID: 1052375205754465505, guid: 2d8a9055c784b4643b8b9da2ba1f6189, type: 3}
+  countertopOffset: {x: 0, y: 0, z: 0}
+  countertopRotation: {x: 0, y: 0, z: 0}
+  plateOffset: {x: 0, y: 0, z: 0}
+  plateRotation: {x: 0, y: 0, z: 0}
+  playerHoldOffset: {x: 0, y: 0, z: 0}
+  playerHoldRotation: {x: 0, y: 0, z: 0}
+  visualScale: 100

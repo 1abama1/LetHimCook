@@ -1,0 +1,48 @@
+%YAML 1.1
+%TAG !u! tag:unity3d.com,2011:
+--- !u!114 &11400000
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 0}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: 936ed334e92fc2244b0172b2a80890f4, type: 3}
+  m_Name: inspector_arrival
+  m_EditorClassIdentifier: Assembly-CSharp::CutsceneDefinition
+  cutsceneId: inspector_arrival
+  title: MUNICIPAL SANITATION
+  onceOnly: 1
+  skippable: 1
+  fadeTransition: 1
+  duration: 6.39
+  anchorName: CutsceneAnchor_Kitchen
+  cameraStartOffset: {x: 1.39, y: 1.22, z: -2.8}
+  cameraEndOffset: {x: 1.73, y: 1.42, z: -2.27}
+  cameraLookOffset: {x: 2, y: 1.04, z: 0.16}
+  fieldOfView: 45
+  cameraShots:
+  - startTime: 2.55
+    localPosition: {x: 1.49, y: 1.16, z: -2.21}
+    localTravel: {x: 0.11, y: 0.01, z: 0.17}
+    localLookAt: {x: 2.04, y: 1.14, z: 0.2}
+    fieldOfView: 33
+  stageLightColor: {r: 0.93, g: 0.92, b: 0.84, a: 1}
+  stageLightIntensity: 0.52
+  timelineAsset: {fileID: 11400000, guid: 783a00eb23737a142b2051cf3514a776, type: 2}
+  audioCue: warning
+  secondaryAudioCue: 
+  secondaryAudioDelay: 0
+  actorCues:
+  - role: 1
+    localPosition: {x: 2.05, y: 0, z: 0.2}
+    localEulerAngles: {x: 0, y: 15, z: 0}
+    animatorStateOrTrigger: Inspect
+    hideDuringPlayback: 0
+  dialogueBeats:
+  - startTime: 0.45
+    endTime: 5.84
+    speaker: Corbo
+    line: Pasquale sends his regards, Angelo. Let us inspect your stations.

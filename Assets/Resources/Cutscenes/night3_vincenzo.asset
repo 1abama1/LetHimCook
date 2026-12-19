@@ -1,0 +1,59 @@
+%YAML 1.1
+%TAG !u! tag:unity3d.com,2011:
+--- !u!114 &11400000
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 0}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: 936ed334e92fc2244b0172b2a80890f4, type: 3}
+  m_Name: night3_vincenzo
+  m_EditorClassIdentifier: Assembly-CSharp::CutsceneDefinition
+  cutsceneId: night3_vincenzo
+  title: "ALLEYWAY \xB7 NIGHT 3"
+  onceOnly: 1
+  skippable: 1
+  fadeTransition: 1
+  duration: 11.82
+  anchorName: CutsceneAnchor_Alley
+  cameraStartOffset: {x: -1.45, y: 1.65, z: -2.32}
+  cameraEndOffset: {x: -1.03, y: 1.48, z: -1.78}
+  cameraLookOffset: {x: 0.61, y: 0.9, z: 0.46}
+  fieldOfView: 45
+  cameraShots:
+  - startTime: 2.96
+    localPosition: {x: -0.94, y: 1.38, z: -1.73}
+    localTravel: {x: 0.09, y: -0.02, z: 0.13}
+    localLookAt: {x: 0.59, y: 1.06, z: 0.49}
+    fieldOfView: 32
+  - startTime: 6.04
+    localPosition: {x: -1.16, y: 1.56, z: -2.22}
+    localTravel: {x: -0.21, y: 0.12, z: -0.23}
+    localLookAt: {x: 0.61, y: 0.86, z: 0.51}
+    fieldOfView: 45
+  stageLightColor: {r: 0.56, g: 0.69, b: 1, a: 1}
+  stageLightIntensity: 0.68
+  timelineAsset: {fileID: 11400000, guid: 596f4b5cda7d56048bddc51946c11b1d, type: 2}
+  audioCue: night_start
+  secondaryAudioCue: freezer
+  secondaryAudioDelay: 5.8
+  actorCues:
+  - role: 2
+    localPosition: {x: 0.6, y: 0, z: 0.5}
+    localEulerAngles: {x: 0, y: -141, z: 0}
+    animatorStateOrTrigger: Idle
+    hideDuringPlayback: 0
+    model: {fileID: 919132149155446097, guid: e22f3ed01cd25ac46a8fd08402cde04d, type: 3}
+    animatorController: {fileID: 9100000, guid: 8293ab0fc3f0b784792707aeeced9dc9, type: 2}
+  dialogueBeats:
+  - startTime: 0.45
+    endTime: 5.91
+    speaker: Alleyway
+    line: Shouting near the dumpsters. A heavy crate overturns out of sight.
+  - startTime: 6.09
+    endTime: 11.27
+    speaker: Angelo
+    line: Before dawn, the alley is empty. Only Vincenzo's cart remains.

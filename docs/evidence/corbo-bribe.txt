@@ -1,0 +1,52 @@
+[Controls] Begin bribe at 640x480
+[Controls] Started at 100
+[Controls] Day 1 balance 100 alley (36.95, 0.49, -47.63)
+[Controls] Prep (36.68, 0.88, -47.76) cupboard (40.69, 1.18, -43.62)
+[Controls] (52.21, 0.48, -44.68) E  Take clean plate
+[Controls] (51.52, 0.48, -44.36) E  Put down plate
+[Controls] Plate at (51.57, 0.90, -43.57)
+[Controls] Ticket Burger 111,4s
+[Controls] Need Patty
+[Controls] (40.71, 0.48, -44.84) E  Open ingredient cupboard
+[Controls] (50.49, 0.48, -44.80) E  Place on fryer
+[Controls] (50.49, 0.48, -44.15) E  Collect Patty
+[Controls] (51.51, 0.48, -44.67) E  Add ingredient to plate
+[Controls] Need Bun
+[Controls] (40.75, 0.48, -44.84) E  Open ingredient cupboard
+[Controls] (51.47, 0.48, -44.68) E  Add ingredient to plate
+[Controls] (51.47, 0.48, -44.64) E  Pick up plate
+[Controls] (52.06, 0.48, -47.71) E  Serve Burger
+[Controls] Paid Burger +125 balance 225 remaining 93,2
+[Controls] Closed day 1 balance 207 served 1 dread 0
+[Controls] Day 2 balance 207 alley (52.06, 0.48, -47.71)
+[Controls] Prep (36.68, 0.89, -47.76) cupboard (40.69, 1.18, -43.62)
+[Controls] Closed day 2 balance 189 served 1 dread 5
+[Controls] Day 3 balance 149 alley (50.55, 0.48, -47.63)
+[Controls] Prep (36.68, 0.89, -47.76) cupboard (40.69, 1.18, -43.62)
+[Controls] Closed day 3 balance 131 served 1 dread 16
+[Controls] Day 4 balance 131 alley (50.55, 0.48, -47.63)
+[Controls] Prep (36.68, 0.89, -47.76) cupboard (40.69, 1.18, -43.62)
+[Controls] (45.41, 0.48, -45.21) E  Enter freezer  /  4 sealed
+[Controls] Entered freezer (45.33, 0.49, 35.91) with 4 remaining
+[Controls] (45.33, 0.49, 35.91) E  Load one portion
+[Controls] (45.34, 0.48, 35.91) E  Turn crank  /  +15 paranoia
+[Controls] Processed one portion. Left 3, dread 51, hygiene 84, prep 11,8
+[Controls] (45.34, 0.47, 35.92) E  Load one portion
+[Controls] (45.34, 0.47, 35.92) E  Turn crank  /  +15 paranoia
+[Controls] Processed one portion. Left 2, dread 66, hygiene 68, prep 5,2
+[Controls] Returned to service (45.33, 0.49, -44.69) with 2 remaining
+[Controls] Closed day 4 balance 113 served 1 dread 66
+[Controls] Day 5 balance 113 alley (45.33, 0.48, -44.69)
+[Controls] Prep (36.68, 0.89, -47.76) cupboard (40.69, 1.18, -43.62)
+[Controls] (45.41, 0.48, -45.21) E  Enter freezer  /  2 sealed
+[Controls] Entered freezer (45.33, 0.49, 35.91) with 2 remaining
+[Controls] (45.33, 0.49, 35.91) E  Load one portion
+[Controls] (45.33, 0.49, 35.91) E  Turn crank  /  +15 paranoia
+[Controls] Processed one portion. Left 1, dread 93, hygiene 60, prep 11,8
+[Controls] (45.33, 0.47, 35.91) E  Load one portion
+[Controls] (45.33, 0.47, 35.91) E  Turn crank  /  +15 paranoia
+[Controls] Processed one portion. Left 0, dread 100, hygiene 44, prep 5,3
+[Controls] Returned to service (45.33, 0.49, -44.69) with 0 remaining
+[Controls] (49.94, 0.48, -45.60) E  Bribe Corbo ($50) / Suspicion 38%
+[Controls] Bribe attempt 113 to 63, present False, reputation 22
+[Controls] PASS bribe inspection

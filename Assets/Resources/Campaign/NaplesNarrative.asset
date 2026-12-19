@@ -1,0 +1,56 @@
+%YAML 1.1
+%TAG !u! tag:unity3d.com,2011:
+--- !u!114 &11400000
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 0}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: 72a25f10ddc64f36b4e218b46fe603c9, type: 3}
+  m_Name: NaplesNarrative
+  m_EditorClassIdentifier: Assembly-CSharp::CampaignNarrative
+  settlement: "20:00. Pasquale puts the deed on the counter. “The tunnel to the docks is mine either way. Have you got my money?”"
+  paidEnding: "Pasquale counts $3,000. Angelo signs away the trattoria and sinks to the floor.\n\nAt home Felicia opens the door. Beatrice has left a place for him. “Breakfast, Papa?”"
+  unpaidEnding: "Pasquale leaves quietly. Angelo runs home through the rain. Felicia and Beatrice are dead.\n\nOn Pasquale’s orders, Nino and Il Gufo made an example of them. Every shop on the street will hear by morning."
+  events:
+  - day: 1
+    eventId: debt
+    title: "SPACCANAPOLI   /   OCTOBER 1950"
+    body: "Naples, 08:00. At Trattoria del Cuoco the bread is still warm. Pasquale lays a ledger beside it.\n\nSEÑOR P.   In ’45 you planned the robbery and drove. Lorenzo died. You kept our money and bought this kitchen. Seven days, Angelo. ${debt}, interest included. Remember Felicia and Beatrice."
+    paranoia: 0
+  - day: 2
+    eventId: shortage
+    title: "THE PRICE OF FLOUR"
+    body: "With the lira weak and flour rationed, the Camorra keeps its books in dollars. Angelo turns over a receipt and divides the balance by six.\n\nBehind the kitchen, a man is sorting through the crates. He calls himself Vincenzo."
+    paranoia: 3
+  - day: 3
+    eventId: consequences
+    title: "CLEAN LINEN"
+    body: "FELICIA   Here are your clean aprons. I need forty for groceries.\nANGELO   I thought we could put a little aside for France.\nFELICIA   First we eat. Then we dream.\n\nAt the back door Vincenzo asks if there is any stale bread."
+    paranoia: 9
+  - day: 4
+    eventId: alley_death
+    title: "NIGHT THREE   /   THE CRATE"
+    body: "Vincenzo got to the last crate of squash first. They both held on. Angelo pushed. A single knock against the curb. Then silence.\n\nBy dawn Angelo had hidden Vincenzo’s body behind the steel door. The key was still cold in his palm."
+    paranoia: 18
+    morningEventId: grinder_choice
+    morningTitle: "THE GRINDER"
+    morningBody: "Four sealed portions. The accident was over in a second. Turning the crank would be a choice.\n\nDuring prep, enter the freezer with empty hands. Load the grinder, then confirm. The mince returns to the cupboard. Fry it for ragù, or buy fresh meat instead."
+  - day: 5
+    eventId: family
+    title: "THE MUNICIPAL SEAL"
+    body: "CORBO   Pasquale sent me. He wants the deed. Your cellar runs under customs, straight to the port. A good route for contraband.\n\nI’ll check your kitchen today. Fifty dollars and that ’38 Taurasi, and we can forget the meat locker."
+    paranoia: 10
+  - day: 6
+    eventId: lorenzo
+    title: "BREAD IN LYON"
+    body: "Beatrice sets a drawing beside the stove. Three people in the window of a bakery.\n\nBEATRICE   When we move to France, will you bake with me?\nANGELO   Every morning. The bread will be warm by breakfast."
+    paranoia: 12
+  - day: 7
+    eventId: deadline
+    title: "THE LAST SERVICE"
+    body: "Angelo turns the sign. The window fills. He remembers promising Lorenzo they would both get home.\n\nAt eight tonight Pasquale comes for the ledger. There will be no eighth day."
+    paranoia: 15

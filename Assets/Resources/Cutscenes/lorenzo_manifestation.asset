@@ -1,0 +1,51 @@
+%YAML 1.1
+%TAG !u! tag:unity3d.com,2011:
+--- !u!114 &11400000
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 0}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: 936ed334e92fc2244b0172b2a80890f4, type: 3}
+  m_Name: lorenzo_manifestation
+  m_EditorClassIdentifier: Assembly-CSharp::CutsceneDefinition
+  cutsceneId: lorenzo_manifestation
+  title: SPOKEN FROM THE CORNER
+  onceOnly: 1
+  skippable: 1
+  fadeTransition: 1
+  duration: 6.46
+  anchorName: CutsceneAnchor_Corner
+  cameraStartOffset: {x: 1.13, y: 1.68, z: 2.23}
+  cameraEndOffset: {x: 0.85, y: 1.49, z: 1.86}
+  cameraLookOffset: {x: 0, y: 1.21, z: 0}
+  fieldOfView: 45
+  cameraShots:
+  - startTime: 2.75
+    localPosition: {x: 0.74, y: 1.52, z: 1.77}
+    localTravel: {x: 0.02, y: -0.01, z: -0.15}
+    localLookAt: {x: 0.01, y: 1.38, z: 0.03}
+    fieldOfView: 34
+  stageLightColor: {r: 0.52, g: 0.71, b: 0.62, a: 1}
+  stageLightIntensity: 0.5
+  timelineAsset: {fileID: 11400000, guid: eb8b5c757e56fcb43af67ceebee10beb, type: 2}
+  audioCue: freezer
+  secondaryAudioCue: 
+  secondaryAudioDelay: 0
+  actorCues:
+  - role: 4
+    model: {fileID: 5767950253544920718, guid: caa279dfe3d41d94ab5dcc404baa0ccd, type: 3}
+    animatorController: {fileID: 0}
+    avatar: {fileID: 0}
+    localPosition: {x: 0, y: 0, z: 0}
+    localEulerAngles: {x: 0, y: 32, z: 0}
+    animatorStateOrTrigger: 
+    hideDuringPlayback: 0
+  dialogueBeats:
+  - startTime: 0.45
+    endTime: 5.91
+    speaker: Lorenzo
+    line: You said you would wait in the car, Angelo. How much was my share?

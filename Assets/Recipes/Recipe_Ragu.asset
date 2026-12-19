@@ -1,0 +1,27 @@
+%YAML 1.1
+%TAG !u! tag:unity3d.com,2011:
+--- !u!114 &11400000
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 0}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: ffd66928313eaa14290b66bc7440d66e, type: 3}
+  m_Name: Recipe_Ragu
+  m_EditorClassIdentifier: Assembly-CSharp::RecipeData
+  recipeName: "Naples rag\xF9"
+  icon: {fileID: 21300000, guid: 7445ff980e8433e4e8d1f6f52cd06ff2, type: 3}
+  platedModel: {fileID: 7713946136083665993, guid: 0b0826f80a782264395ef0bf461211a4, type: 3}
+  requiredIngredientNames:
+  - Pasta
+  - Passata
+  - Patty
+  firstDay: 4
+  extraPatience: 14
+  basePayment: 198
+  clientSatisfactionFresh: 94
+  clientSatisfactionSpoiled: 18
+  cookTimeSeconds: 8

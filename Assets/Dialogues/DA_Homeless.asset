@@ -1,0 +1,51 @@
+%YAML 1.1
+%TAG !u! tag:unity3d.com,2011:
+--- !u!114 &11400000
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 0}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: 35c9cb271999fd942a2b43130902bec1, type: 3}
+  m_Name: DA_Homeless
+  m_EditorClassIdentifier: Assembly-CSharp::DialogueAsset
+  nodes:
+  - id: homeless_negotiate
+    lines:
+    - speakerName: Vincenzo
+      text: "I've been looking since the shops closed. I still need enough for supper."
+      voiceClip: {fileID: 8300000, guid: 54d75881d2ddd1f48b8b06507e0dc3ed, type: 3}
+      portrait: {fileID: 21300000, guid: 6bbd32c4356466847b308217649a08df, type: 3}
+    choices:
+    - buttonLabel: Can you spare anything?
+      nextDialogueId: homeless_deal
+      callbackMethod: 
+    - buttonLabel: What are you selling?
+      nextDialogueId:
+      callbackMethod: OpenTradeAfterDialogue
+    - buttonLabel: Nothing.
+      nextDialogueId: 
+      callbackMethod: 
+    autoAdvance: 0
+  - id: homeless_deal
+    lines:
+    - speakerName: Vincenzo
+      text: "Here. We both have to make it till morning."
+      voiceClip: {fileID: 8300000, guid: 54d75881d2ddd1f48b8b06507e0dc3ed, type: 3}
+      portrait: {fileID: 21300000, guid: 6bbd32c4356466847b308217649a08df, type: 3}
+    choices:
+    - buttonLabel: Thank you.
+      nextDialogueId: 
+      callbackMethod: OnNegotiateSuccess
+    autoAdvance: 0
+  - id: homeless_hostile
+    lines:
+    - speakerName: Vincenzo
+      text: "Leave that alone. I need it to eat."
+      voiceClip: {fileID: 8300000, guid: 54d75881d2ddd1f48b8b06507e0dc3ed, type: 3}
+      portrait: {fileID: 21300000, guid: 6bbd32c4356466847b308217649a08df, type: 3}
+    choices: []
+    autoAdvance: 1

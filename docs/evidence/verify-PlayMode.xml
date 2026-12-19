@@ -1,0 +1,1006 @@
+<?xml version="1.0" encoding="utf-8"?>
+<test-run id="2" testcasecount="20" result="Passed" total="20" passed="20" failed="0" inconclusive="0" skipped="0" asserts="0" engine-version="3.5.0.0" clr-version="4.0.30319.42000" start-time="2026-12-15 12:24:49Z" end-time="2026-12-15 12:36:35Z" duration="705,6302251">
+  <test-suite type="TestSuite" id="1026" name="LetHimCook" fullname="LetHimCook" runstate="Runnable" testcasecount="20" result="Passed" start-time="2026-12-15 12:24:49Z" end-time="2026-12-15 12:36:35Z" duration="705.630225" total="20" passed="20" failed="0" inconclusive="0" skipped="0" asserts="0">
+    <properties>
+      <property name="platform" value="PlayMode" />
+    </properties>
+    <test-suite type="Assembly" id="1022" name="LetHimCook.Tests.PlayMode.dll" fullname="C:/Users/ABAMA/.codex/worktrees/cook-release/LetHimCook/Library/ScriptAssemblies/LetHimCook.Tests.PlayMode.dll" runstate="Runnable" testcasecount="20" result="Passed" start-time="2026-12-15 12:24:49Z" end-time="2026-12-15 12:36:35Z" duration="705.622180" total="20" passed="20" failed="0" inconclusive="0" skipped="0" asserts="0">
+      <properties>
+        <property name="_PID" value="20708" />
+        <property name="_APPDOMAIN" value="Unity Child Domain" />
+        <property name="platform" value="PlayMode" />
+        <property name="EditorOnly" value="False" />
+      </properties>
+      <test-suite type="TestFixture" id="1001" name="DemoSceneTests" fullname="DemoSceneTests" classname="DemoSceneTests" runstate="Runnable" testcasecount="20" result="Passed" start-time="2026-12-15 12:24:49Z" end-time="2026-12-15 12:36:35Z" duration="705.620654" total="20" passed="20" failed="0" inconclusive="0" skipped="0" asserts="0">
+        <properties />
+        <test-case id="1018" name="AlleyMerchantUpdatesStockCashAndTrustAndDoesNotDuplicateLoot" fullname="DemoSceneTests.AlleyMerchantUpdatesStockCashAndTrustAndDoesNotDuplicateLoot" methodname="AlleyMerchantUpdatesStockCashAndTrustAndDoesNotDuplicateLoot" classname="DemoSceneTests" runstate="Runnable" seed="1554726165" result="Passed" start-time="2026-12-15 12:24:49Z" end-time="2026-12-15 12:24:52Z" duration="3.279585" asserts="0">
+          <properties>
+            <property name="_JOINTYPE" value="UnityCombinatorial" />
+            <property name="retryIteration" value="0" />
+            <property name="repeatIteration" value="0" />
+          </properties>
+        </test-case>
+        <test-case id="1021" name="AssistedSevenDaysEarnAndPayTheDebt" fullname="DemoSceneTests.AssistedSevenDaysEarnAndPayTheDebt" methodname="AssistedSevenDaysEarnAndPayTheDebt" classname="DemoSceneTests" runstate="Runnable" seed="468964062" result="Passed" start-time="2026-12-15 12:24:52Z" end-time="2026-12-15 12:30:36Z" duration="343.255827" asserts="0">
+          <properties>
+            <property name="_JOINTYPE" value="UnityCombinatorial" />
+            <property name="Timeout" value="900000" />
+            <property name="retryIteration" value="0" />
+            <property name="repeatIteration" value="0" />
+          </properties>
+          <output><![CDATA[[IngredientSelectUI] Open requested for player: Powar
+[IngredientSelectUI] Refreshing Grid...
+[IngredientSelectUI] Cleared 0 existing items.
+[IngredientSelectUI] Scanning inventory (7 stacks)...
+[IngredientSelectUI] Grid refreshed. Buttons created: 7
+[IngredientSelectUI] UI is now OPEN.
+[Plate] SpawnIcon: Patty, prefab=Koktleta(good), root=GameObject
+[Plate] + Patty  (1/4)
+[IngredientSelectUI] Open requested for player: Powar
+[IngredientSelectUI] Refreshing Grid...
+[IngredientSelectUI] Cleared 7 existing items.
+[IngredientSelectUI] Scanning inventory (7 stacks)...
+[IngredientSelectUI] Grid refreshed. Buttons created: 7
+[IngredientSelectUI] UI is now OPEN.
+[Plate] SpawnIcon: Bun, prefab=Bulochki, root=GameObject
+[Plate] + Bun  (2/4)
+[IngredientSelectUI] Open requested for player: Powar
+[IngredientSelectUI] Refreshing Grid...
+[IngredientSelectUI] Cleared 7 existing items.
+[IngredientSelectUI] Scanning inventory (7 stacks)...
+[IngredientSelectUI] Grid refreshed. Buttons created: 7
+[IngredientSelectUI] UI is now OPEN.
+[Plate] SpawnIcon: Tomato, prefab=Tomato(good), root=GameObject
+[Plate] + Tomato  (1/4)
+[IngredientSelectUI] Open requested for player: Powar
+[IngredientSelectUI] Refreshing Grid...
+[IngredientSelectUI] Cleared 7 existing items.
+[IngredientSelectUI] Scanning inventory (7 stacks)...
+[IngredientSelectUI] Grid refreshed. Buttons created: 7
+[IngredientSelectUI] UI is now OPEN.
+[Plate] SpawnIcon: Cucumber, prefab=Kokccumber(good), root=GameObject
+[Plate] + Cucumber  (2/4)
+[IngredientSelectUI] Open requested for player: Powar
+[IngredientSelectUI] Refreshing Grid...
+[IngredientSelectUI] Cleared 7 existing items.
+[IngredientSelectUI] Scanning inventory (7 stacks)...
+[IngredientSelectUI] Grid refreshed. Buttons created: 7
+[IngredientSelectUI] UI is now OPEN.
+[Plate] SpawnIcon: Vodka, prefab=bOTTLE, root=GameObject
+[Plate] + Vodka  (1/4)
+[IngredientSelectUI] Open requested for player: Powar
+[IngredientSelectUI] Refreshing Grid...
+[IngredientSelectUI] Cleared 7 existing items.
+[IngredientSelectUI] Scanning inventory (7 stacks)...
+[IngredientSelectUI] Grid refreshed. Buttons created: 7
+[IngredientSelectUI] UI is now OPEN.
+[Plate] SpawnIcon: Patty, prefab=Koktleta(good), root=GameObject
+[Plate] + Patty  (1/4)
+[IngredientSelectUI] Open requested for player: Powar
+[IngredientSelectUI] Refreshing Grid...
+[IngredientSelectUI] Cleared 7 existing items.
+[IngredientSelectUI] Scanning inventory (7 stacks)...
+[IngredientSelectUI] Grid refreshed. Buttons created: 7
+[IngredientSelectUI] UI is now OPEN.
+[Plate] SpawnIcon: Bun, prefab=Bulochki, root=GameObject
+[Plate] + Bun  (2/4)
+[IngredientSelectUI] Open requested for player: Powar
+[IngredientSelectUI] Refreshing Grid...
+[IngredientSelectUI] Cleared 7 existing items.
+[IngredientSelectUI] Scanning inventory (7 stacks)...
+[IngredientSelectUI] Grid refreshed. Buttons created: 7
+[IngredientSelectUI] UI is now OPEN.
+[Plate] SpawnIcon: Tomato, prefab=Tomato(good), root=GameObject
+[Plate] + Tomato  (1/4)
+[IngredientSelectUI] Open requested for player: Powar
+[IngredientSelectUI] Refreshing Grid...
+[IngredientSelectUI] Cleared 7 existing items.
+[IngredientSelectUI] Scanning inventory (7 stacks)...
+[IngredientSelectUI] Grid refreshed. Buttons created: 7
+[IngredientSelectUI] UI is now OPEN.
+[Plate] SpawnIcon: Cucumber, prefab=Kokccumber(good), root=GameObject
+[Plate] + Cucumber  (2/4)
+QA Day 1 · Start $100 · Market $0 · Shift net $540 · End $640 · Served 5 · Stock 12/0 · Reputation 70 · Paranoia 0
+[IngredientSelectUI] Open requested for player: Powar
+[IngredientSelectUI] Refreshing Grid...
+[IngredientSelectUI] Cleared 7 existing items.
+[IngredientSelectUI] Scanning inventory (12 stacks)...
+[IngredientSelectUI] Grid refreshed. Buttons created: 12
+[IngredientSelectUI] UI is now OPEN.
+[Plate] SpawnIcon: Tomato, prefab=Tomato(good), root=GameObject
+[Plate] + Tomato  (1/4)
+[IngredientSelectUI] Open requested for player: Powar
+[IngredientSelectUI] Refreshing Grid...
+[IngredientSelectUI] Cleared 12 existing items.
+[IngredientSelectUI] Scanning inventory (12 stacks)...
+[IngredientSelectUI] Grid refreshed. Buttons created: 12
+[IngredientSelectUI] UI is now OPEN.
+[Plate] SpawnIcon: Cucumber, prefab=Kokccumber(good), root=GameObject
+[Plate] + Cucumber  (2/4)
+[IngredientSelectUI] Open requested for player: Powar
+[IngredientSelectUI] Refreshing Grid...
+[IngredientSelectUI] Cleared 12 existing items.
+[IngredientSelectUI] Scanning inventory (12 stacks)...
+[IngredientSelectUI] Grid refreshed. Buttons created: 12
+[IngredientSelectUI] UI is now OPEN.
+[Plate] SpawnIcon: Vodka, prefab=bOTTLE, root=GameObject
+[Plate] + Vodka  (1/4)
+[IngredientSelectUI] Open requested for player: Powar
+[IngredientSelectUI] Refreshing Grid...
+[IngredientSelectUI] Cleared 12 existing items.
+[IngredientSelectUI] Scanning inventory (12 stacks)...
+[IngredientSelectUI] Grid refreshed. Buttons created: 12
+[IngredientSelectUI] UI is now OPEN.
+[Plate] SpawnIcon: Pasta, prefab=PF_Food_Pasta, root=GameObject
+[Plate] + Pasta  (1/4)
+[IngredientSelectUI] Open requested for player: Powar
+[IngredientSelectUI] Refreshing Grid...
+[IngredientSelectUI] Cleared 12 existing items.
+[IngredientSelectUI] Scanning inventory (12 stacks)...
+[IngredientSelectUI] Grid refreshed. Buttons created: 12
+[IngredientSelectUI] UI is now OPEN.
+[Plate] SpawnIcon: Patty, prefab=Koktleta(good), root=GameObject
+[Plate] + Patty  (1/4)
+[IngredientSelectUI] Open requested for player: Powar
+[IngredientSelectUI] Refreshing Grid...
+[IngredientSelectUI] Cleared 12 existing items.
+[IngredientSelectUI] Scanning inventory (12 stacks)...
+[IngredientSelectUI] Grid refreshed. Buttons created: 12
+[IngredientSelectUI] UI is now OPEN.
+[Plate] SpawnIcon: Bun, prefab=Bulochki, root=GameObject
+[Plate] + Bun  (2/4)
+[IngredientSelectUI] Open requested for player: Powar
+[IngredientSelectUI] Refreshing Grid...
+[IngredientSelectUI] Cleared 12 existing items.
+[IngredientSelectUI] Scanning inventory (12 stacks)...
+[IngredientSelectUI] Grid refreshed. Buttons created: 12
+[IngredientSelectUI] UI is now OPEN.
+[Plate] SpawnIcon: Tomato, prefab=Tomato(good), root=GameObject
+[Plate] + Tomato  (1/4)
+[IngredientSelectUI] Open requested for player: Powar
+[IngredientSelectUI] Refreshing Grid...
+[IngredientSelectUI] Cleared 12 existing items.
+[IngredientSelectUI] Scanning inventory (11 stacks)...
+[IngredientSelectUI] Grid refreshed. Buttons created: 11
+[IngredientSelectUI] UI is now OPEN.
+[Plate] SpawnIcon: Cucumber, prefab=Kokccumber(good), root=GameObject
+[Plate] + Cucumber  (2/4)
+QA Day 2 · Start $622 · Market $76 · Shift net $531 · End $1077 · Served 5 · Stock 13/0 · Reputation 90 · Paranoia 3
+[IngredientSelectUI] Open requested for player: Powar
+[IngredientSelectUI] Refreshing Grid...
+[IngredientSelectUI] Cleared 11 existing items.
+[IngredientSelectUI] Scanning inventory (16 stacks)...
+[IngredientSelectUI] Grid refreshed. Buttons created: 16
+[IngredientSelectUI] UI is now OPEN.
+[Plate] SpawnIcon: Patty, prefab=Koktleta(good), root=GameObject
+[Plate] + Patty  (1/4)
+[IngredientSelectUI] Open requested for player: Powar
+[IngredientSelectUI] Refreshing Grid...
+[IngredientSelectUI] Cleared 16 existing items.
+[IngredientSelectUI] Scanning inventory (15 stacks)...
+[IngredientSelectUI] Grid refreshed. Buttons created: 15
+[IngredientSelectUI] UI is now OPEN.
+[Plate] SpawnIcon: Bun, prefab=Bulochki, root=GameObject
+[Plate] + Bun  (2/4)
+[IngredientSelectUI] Open requested for player: Powar
+[IngredientSelectUI] Refreshing Grid...
+[IngredientSelectUI] Cleared 15 existing items.
+[IngredientSelectUI] Scanning inventory (14 stacks)...
+[IngredientSelectUI] Grid refreshed. Buttons created: 14
+[IngredientSelectUI] UI is now OPEN.
+[Plate] SpawnIcon: Tomato, prefab=Tomato(good), root=GameObject
+[Plate] + Tomato  (1/4)
+[IngredientSelectUI] Open requested for player: Powar
+[IngredientSelectUI] Refreshing Grid...
+[IngredientSelectUI] Cleared 14 existing items.
+[IngredientSelectUI] Scanning inventory (14 stacks)...
+[IngredientSelectUI] Grid refreshed. Buttons created: 14
+[IngredientSelectUI] UI is now OPEN.
+[Plate] SpawnIcon: Cucumber, prefab=Kokccumber(good), root=GameObject
+[Plate] + Cucumber  (2/4)
+[IngredientSelectUI] Open requested for player: Powar
+[IngredientSelectUI] Refreshing Grid...
+[IngredientSelectUI] Cleared 14 existing items.
+[IngredientSelectUI] Scanning inventory (14 stacks)...
+[IngredientSelectUI] Grid refreshed. Buttons created: 14
+[IngredientSelectUI] UI is now OPEN.
+[Plate] SpawnIcon: Vodka, prefab=bOTTLE, root=GameObject
+[Plate] + Vodka  (1/4)
+[IngredientSelectUI] Open requested for player: Powar
+[IngredientSelectUI] Refreshing Grid...
+[IngredientSelectUI] Cleared 14 existing items.
+[IngredientSelectUI] Scanning inventory (13 stacks)...
+[IngredientSelectUI] Grid refreshed. Buttons created: 13
+[IngredientSelectUI] UI is now OPEN.
+[Plate] SpawnIcon: Pasta, prefab=PF_Food_Pasta, root=GameObject
+[Plate] + Pasta  (1/4)
+[IngredientSelectUI] Open requested for player: Powar
+[IngredientSelectUI] Refreshing Grid...
+[IngredientSelectUI] Cleared 13 existing items.
+[IngredientSelectUI] Scanning inventory (12 stacks)...
+[IngredientSelectUI] Grid refreshed. Buttons created: 12
+[IngredientSelectUI] UI is now OPEN.
+[Plate] SpawnIcon: Tomato, prefab=Tomato(good), root=GameObject
+[Plate] + Tomato  (1/4)
+[IngredientSelectUI] Open requested for player: Powar
+[IngredientSelectUI] Refreshing Grid...
+[IngredientSelectUI] Cleared 12 existing items.
+[IngredientSelectUI] Scanning inventory (11 stacks)...
+[IngredientSelectUI] Grid refreshed. Buttons created: 11
+[IngredientSelectUI] UI is now OPEN.
+[Plate] SpawnIcon: Passata, prefab=PF_Food_Passata, root=GameObject
+[Plate] + Passata  (2/4)
+QA Day 3 · Start $1019 · Market $62 · Shift net $574 · End $1531 · Served 5 · Stock 13/0 · Reputation 100 · Paranoia 12
+[IngredientSelectUI] Open requested for player: Powar
+[IngredientSelectUI] Refreshing Grid...
+[IngredientSelectUI] Cleared 11 existing items.
+[IngredientSelectUI] Scanning inventory (18 stacks)...
+[IngredientSelectUI] Grid refreshed. Buttons created: 18
+[IngredientSelectUI] UI is now OPEN.
+[Plate] SpawnIcon: Tomato, prefab=Tomato(good), root=GameObject
+[Plate] + Tomato  (1/4)
+[IngredientSelectUI] Open requested for player: Powar
+[IngredientSelectUI] Refreshing Grid...
+[IngredientSelectUI] Cleared 18 existing items.
+[IngredientSelectUI] Scanning inventory (18 stacks)...
+[IngredientSelectUI] Grid refreshed. Buttons created: 18
+[IngredientSelectUI] UI is now OPEN.
+[Plate] SpawnIcon: Passata, prefab=PF_Food_Passata, root=GameObject
+[Plate] + Passata  (2/4)
+[IngredientSelectUI] Open requested for player: Powar
+[IngredientSelectUI] Refreshing Grid...
+[IngredientSelectUI] Cleared 18 existing items.
+[IngredientSelectUI] Scanning inventory (17 stacks)...
+[IngredientSelectUI] Grid refreshed. Buttons created: 17
+[IngredientSelectUI] UI is now OPEN.
+[Plate] SpawnIcon: Pasta, prefab=PF_Food_Pasta, root=GameObject
+[Plate] + Pasta  (1/4)
+[IngredientSelectUI] Open requested for player: Powar
+[IngredientSelectUI] Refreshing Grid...
+[IngredientSelectUI] Cleared 17 existing items.
+[IngredientSelectUI] Scanning inventory (16 stacks)...
+[IngredientSelectUI] Grid refreshed. Buttons created: 16
+[IngredientSelectUI] UI is now OPEN.
+[Plate] SpawnIcon: Passata, prefab=PF_Food_Passata, root=GameObject
+[Plate] + Passata  (2/4)
+[IngredientSelectUI] Open requested for player: Powar
+[IngredientSelectUI] Refreshing Grid...
+[IngredientSelectUI] Cleared 16 existing items.
+[IngredientSelectUI] Scanning inventory (16 stacks)...
+[IngredientSelectUI] Grid refreshed. Buttons created: 16
+[IngredientSelectUI] UI is now OPEN.
+[Plate] SpawnIcon: Patty, prefab=Koktleta(good), root=GameObject
+[Plate] + Patty  (3/4)
+[IngredientSelectUI] Open requested for player: Powar
+[IngredientSelectUI] Refreshing Grid...
+[IngredientSelectUI] Cleared 16 existing items.
+[IngredientSelectUI] Scanning inventory (15 stacks)...
+[IngredientSelectUI] Grid refreshed. Buttons created: 15
+[IngredientSelectUI] UI is now OPEN.
+[Plate] SpawnIcon: Patty, prefab=Koktleta(good), root=GameObject
+[Plate] + Patty  (1/4)
+[IngredientSelectUI] Open requested for player: Powar
+[IngredientSelectUI] Refreshing Grid...
+[IngredientSelectUI] Cleared 15 existing items.
+[IngredientSelectUI] Scanning inventory (14 stacks)...
+[IngredientSelectUI] Grid refreshed. Buttons created: 14
+[IngredientSelectUI] UI is now OPEN.
+[Plate] SpawnIcon: Bun, prefab=Bulochki, root=GameObject
+[Plate] + Bun  (2/4)
+[IngredientSelectUI] Open requested for player: Powar
+[IngredientSelectUI] Refreshing Grid...
+[IngredientSelectUI] Cleared 14 existing items.
+[IngredientSelectUI] Scanning inventory (13 stacks)...
+[IngredientSelectUI] Grid refreshed. Buttons created: 13
+[IngredientSelectUI] UI is now OPEN.
+[Plate] SpawnIcon: Tomato, prefab=Tomato(good), root=GameObject
+[Plate] + Tomato  (1/4)
+[IngredientSelectUI] Open requested for player: Powar
+[IngredientSelectUI] Refreshing Grid...
+[IngredientSelectUI] Cleared 13 existing items.
+[IngredientSelectUI] Scanning inventory (12 stacks)...
+[IngredientSelectUI] Grid refreshed. Buttons created: 12
+[IngredientSelectUI] UI is now OPEN.
+[Plate] SpawnIcon: Cucumber, prefab=Kokccumber(good), root=GameObject
+[Plate] + Cucumber  (2/4)
+[IngredientSelectUI] Open requested for player: Powar
+[IngredientSelectUI] Refreshing Grid...
+[IngredientSelectUI] Cleared 12 existing items.
+[IngredientSelectUI] Scanning inventory (11 stacks)...
+[IngredientSelectUI] Grid refreshed. Buttons created: 11
+[IngredientSelectUI] UI is now OPEN.
+[Plate] SpawnIcon: Vodka, prefab=bOTTLE, root=GameObject
+[Plate] + Vodka  (1/4)
+QA Day 4 · Start $1513 · Market $62 · Shift net $691 · End $2142 · Served 5 · Stock 11/0 · Reputation 100 · Paranoia 30
+[IngredientSelectUI] Open requested for player: Powar
+[IngredientSelectUI] Refreshing Grid...
+[IngredientSelectUI] Cleared 11 existing items.
+[IngredientSelectUI] Scanning inventory (17 stacks)...
+[IngredientSelectUI] Grid refreshed. Buttons created: 17
+[IngredientSelectUI] UI is now OPEN.
+[Plate] SpawnIcon: Pasta, prefab=PF_Food_Pasta, root=GameObject
+[Plate] + Pasta  (1/4)
+[IngredientSelectUI] Open requested for player: Powar
+[IngredientSelectUI] Refreshing Grid...
+[IngredientSelectUI] Cleared 17 existing items.
+[IngredientSelectUI] Scanning inventory (16 stacks)...
+[IngredientSelectUI] Grid refreshed. Buttons created: 16
+[IngredientSelectUI] UI is now OPEN.
+[Plate] SpawnIcon: Tomato, prefab=Tomato(good), root=GameObject
+[Plate] + Tomato  (1/4)
+[IngredientSelectUI] Open requested for player: Powar
+[IngredientSelectUI] Refreshing Grid...
+[IngredientSelectUI] Cleared 16 existing items.
+[IngredientSelectUI] Scanning inventory (16 stacks)...
+[IngredientSelectUI] Grid refreshed. Buttons created: 16
+[IngredientSelectUI] UI is now OPEN.
+[Plate] SpawnIcon: Passata, prefab=PF_Food_Passata, root=GameObject
+[Plate] + Passata  (2/4)
+[IngredientSelectUI] Open requested for player: Powar
+[IngredientSelectUI] Refreshing Grid...
+[IngredientSelectUI] Cleared 16 existing items.
+[IngredientSelectUI] Scanning inventory (16 stacks)...
+[IngredientSelectUI] Grid refreshed. Buttons created: 16
+[IngredientSelectUI] UI is now OPEN.
+[Plate] SpawnIcon: Pasta, prefab=PF_Food_Pasta, root=GameObject
+[Plate] + Pasta  (1/4)
+[IngredientSelectUI] Open requested for player: Powar
+[IngredientSelectUI] Refreshing Grid...
+[IngredientSelectUI] Cleared 16 existing items.
+[IngredientSelectUI] Scanning inventory (16 stacks)...
+[IngredientSelectUI] Grid refreshed. Buttons created: 16
+[IngredientSelectUI] UI is now OPEN.
+[Plate] SpawnIcon: Passata, prefab=PF_Food_Passata, root=GameObject
+[Plate] + Passata  (2/4)
+[IngredientSelectUI] Open requested for player: Powar
+[IngredientSelectUI] Refreshing Grid...
+[IngredientSelectUI] Cleared 16 existing items.
+[IngredientSelectUI] Scanning inventory (15 stacks)...
+[IngredientSelectUI] Grid refreshed. Buttons created: 15
+[IngredientSelectUI] UI is now OPEN.
+[Plate] SpawnIcon: Patty, prefab=Koktleta(good), root=GameObject
+[Plate] + Patty  (3/4)
+[IngredientSelectUI] Open requested for player: Powar
+[IngredientSelectUI] Refreshing Grid...
+[IngredientSelectUI] Cleared 15 existing items.
+[IngredientSelectUI] Scanning inventory (15 stacks)...
+[IngredientSelectUI] Grid refreshed. Buttons created: 15
+[IngredientSelectUI] UI is now OPEN.
+[Plate] SpawnIcon: Patty, prefab=Koktleta(good), root=GameObject
+[Plate] + Patty  (1/4)
+[IngredientSelectUI] Open requested for player: Powar
+[IngredientSelectUI] Refreshing Grid...
+[IngredientSelectUI] Cleared 15 existing items.
+[IngredientSelectUI] Scanning inventory (14 stacks)...
+[IngredientSelectUI] Grid refreshed. Buttons created: 14
+[IngredientSelectUI] UI is now OPEN.
+[Plate] SpawnIcon: Bun, prefab=Bulochki, root=GameObject
+[Plate] + Bun  (2/4)
+[IngredientSelectUI] Open requested for player: Powar
+[IngredientSelectUI] Refreshing Grid...
+[IngredientSelectUI] Cleared 14 existing items.
+[IngredientSelectUI] Scanning inventory (13 stacks)...
+[IngredientSelectUI] Grid refreshed. Buttons created: 13
+[IngredientSelectUI] UI is now OPEN.
+[Plate] SpawnIcon: Tomato, prefab=Tomato(good), root=GameObject
+[Plate] + Tomato  (1/4)
+[IngredientSelectUI] Open requested for player: Powar
+[IngredientSelectUI] Refreshing Grid...
+[IngredientSelectUI] Cleared 13 existing items.
+[IngredientSelectUI] Scanning inventory (12 stacks)...
+[IngredientSelectUI] Grid refreshed. Buttons created: 12
+[IngredientSelectUI] UI is now OPEN.
+[Plate] SpawnIcon: Cucumber, prefab=Kokccumber(good), root=GameObject
+[Plate] + Cucumber  (2/4)
+QA Day 5 · Start $2124 · Market $83 · Shift net $718 · End $2759 · Served 5 · Stock 11/0 · Reputation 100 · Paranoia 43
+[IngredientSelectUI] Open requested for player: Powar
+[IngredientSelectUI] Refreshing Grid...
+[IngredientSelectUI] Cleared 12 existing items.
+[IngredientSelectUI] Scanning inventory (17 stacks)...
+[IngredientSelectUI] Grid refreshed. Buttons created: 17
+[IngredientSelectUI] UI is now OPEN.
+[Plate] SpawnIcon: Vodka, prefab=bOTTLE, root=GameObject
+[Plate] + Vodka  (1/4)
+[IngredientSelectUI] Open requested for player: Powar
+[IngredientSelectUI] Refreshing Grid...
+[IngredientSelectUI] Cleared 17 existing items.
+[IngredientSelectUI] Scanning inventory (16 stacks)...
+[IngredientSelectUI] Grid refreshed. Buttons created: 16
+[IngredientSelectUI] UI is now OPEN.
+[Plate] SpawnIcon: Pasta, prefab=PF_Food_Pasta, root=GameObject
+[Plate] + Pasta  (1/4)
+[IngredientSelectUI] Open requested for player: Powar
+[IngredientSelectUI] Refreshing Grid...
+[IngredientSelectUI] Cleared 16 existing items.
+[IngredientSelectUI] Scanning inventory (16 stacks)...
+[IngredientSelectUI] Grid refreshed. Buttons created: 16
+[IngredientSelectUI] UI is now OPEN.
+[Plate] SpawnIcon: Tomato, prefab=Tomato(good), root=GameObject
+[Plate] + Tomato  (1/4)
+[IngredientSelectUI] Open requested for player: Powar
+[IngredientSelectUI] Refreshing Grid...
+[IngredientSelectUI] Cleared 16 existing items.
+[IngredientSelectUI] Scanning inventory (16 stacks)...
+[IngredientSelectUI] Grid refreshed. Buttons created: 16
+[IngredientSelectUI] UI is now OPEN.
+[Plate] SpawnIcon: Passata, prefab=PF_Food_Passata, root=GameObject
+[Plate] + Passata  (2/4)
+[IngredientSelectUI] Open requested for player: Powar
+[IngredientSelectUI] Refreshing Grid...
+[IngredientSelectUI] Cleared 16 existing items.
+[IngredientSelectUI] Scanning inventory (16 stacks)...
+[IngredientSelectUI] Grid refreshed. Buttons created: 16
+[IngredientSelectUI] UI is now OPEN.
+[Plate] SpawnIcon: Pasta, prefab=PF_Food_Pasta, root=GameObject
+[Plate] + Pasta  (1/4)
+[IngredientSelectUI] Open requested for player: Powar
+[IngredientSelectUI] Refreshing Grid...
+[IngredientSelectUI] Cleared 16 existing items.
+[IngredientSelectUI] Scanning inventory (16 stacks)...
+[IngredientSelectUI] Grid refreshed. Buttons created: 16
+[IngredientSelectUI] UI is now OPEN.
+[Plate] SpawnIcon: Passata, prefab=PF_Food_Passata, root=GameObject
+[Plate] + Passata  (2/4)
+[IngredientSelectUI] Open requested for player: Powar
+[IngredientSelectUI] Refreshing Grid...
+[IngredientSelectUI] Cleared 16 existing items.
+[IngredientSelectUI] Scanning inventory (16 stacks)...
+[IngredientSelectUI] Grid refreshed. Buttons created: 16
+[IngredientSelectUI] UI is now OPEN.
+[Plate] SpawnIcon: Patty, prefab=Koktleta(good), root=GameObject
+[Plate] + Patty  (3/4)
+[IngredientSelectUI] Open requested for player: Powar
+[IngredientSelectUI] Refreshing Grid...
+[IngredientSelectUI] Cleared 16 existing items.
+[IngredientSelectUI] Scanning inventory (16 stacks)...
+[IngredientSelectUI] Grid refreshed. Buttons created: 16
+[IngredientSelectUI] UI is now OPEN.
+[Plate] SpawnIcon: Patty, prefab=Koktleta(good), root=GameObject
+[Plate] + Patty  (1/4)
+[IngredientSelectUI] Open requested for player: Powar
+[IngredientSelectUI] Refreshing Grid...
+[IngredientSelectUI] Cleared 16 existing items.
+[IngredientSelectUI] Scanning inventory (15 stacks)...
+[IngredientSelectUI] Grid refreshed. Buttons created: 15
+[IngredientSelectUI] UI is now OPEN.
+[Plate] SpawnIcon: Bun, prefab=Bulochki, root=GameObject
+[Plate] + Bun  (2/4)
+QA Day 6 · Start $2701 · Market $106 · Shift net $681 · End $3276 · Served 5 · Stock 12/4 · Reputation 100 · Paranoia 55
+[IngredientSelectUI] Open requested for player: Powar
+[IngredientSelectUI] Refreshing Grid...
+[IngredientSelectUI] Cleared 15 existing items.
+[IngredientSelectUI] Scanning inventory (20 stacks)...
+[IngredientSelectUI] Grid refreshed. Buttons created: 20
+[IngredientSelectUI] UI is now OPEN.
+[Plate] SpawnIcon: Vodka, prefab=bOTTLE, root=GameObject
+[Plate] + Vodka  (1/4)
+[IngredientSelectUI] Open requested for player: Powar
+[IngredientSelectUI] Refreshing Grid...
+[IngredientSelectUI] Cleared 20 existing items.
+[IngredientSelectUI] Scanning inventory (19 stacks)...
+[IngredientSelectUI] Grid refreshed. Buttons created: 19
+[IngredientSelectUI] UI is now OPEN.
+[Plate] SpawnIcon: Pasta, prefab=PF_Food_Pasta, root=GameObject
+[Plate] + Pasta  (1/4)
+[IngredientSelectUI] Open requested for player: Powar
+[IngredientSelectUI] Refreshing Grid...
+[IngredientSelectUI] Cleared 19 existing items.
+[IngredientSelectUI] Scanning inventory (19 stacks)...
+[IngredientSelectUI] Grid refreshed. Buttons created: 19
+[IngredientSelectUI] UI is now OPEN.
+[Plate] SpawnIcon: Tomato, prefab=Tomato(good), root=GameObject
+[Plate] + Tomato  (1/4)
+[IngredientSelectUI] Open requested for player: Powar
+[IngredientSelectUI] Refreshing Grid...
+[IngredientSelectUI] Cleared 19 existing items.
+[IngredientSelectUI] Scanning inventory (18 stacks)...
+[IngredientSelectUI] Grid refreshed. Buttons created: 18
+[IngredientSelectUI] UI is now OPEN.
+[Plate] SpawnIcon: Passata, prefab=PF_Food_Passata, root=GameObject
+[Plate] + Passata  (2/4)
+[IngredientSelectUI] Open requested for player: Powar
+[IngredientSelectUI] Refreshing Grid...
+[IngredientSelectUI] Cleared 18 existing items.
+[IngredientSelectUI] Scanning inventory (18 stacks)...
+[IngredientSelectUI] Grid refreshed. Buttons created: 18
+[IngredientSelectUI] UI is now OPEN.
+[Plate] SpawnIcon: Pasta, prefab=PF_Food_Pasta, root=GameObject
+[Plate] + Pasta  (1/4)
+[IngredientSelectUI] Open requested for player: Powar
+[IngredientSelectUI] Refreshing Grid...
+[IngredientSelectUI] Cleared 18 existing items.
+[IngredientSelectUI] Scanning inventory (17 stacks)...
+[IngredientSelectUI] Grid refreshed. Buttons created: 17
+[IngredientSelectUI] UI is now OPEN.
+[Plate] SpawnIcon: Passata, prefab=PF_Food_Passata, root=GameObject
+[Plate] + Passata  (2/4)
+[IngredientSelectUI] Open requested for player: Powar
+[IngredientSelectUI] Refreshing Grid...
+[IngredientSelectUI] Cleared 17 existing items.
+[IngredientSelectUI] Scanning inventory (16 stacks)...
+[IngredientSelectUI] Grid refreshed. Buttons created: 16
+[IngredientSelectUI] UI is now OPEN.
+[Plate] SpawnIcon: Patty, prefab=Koktleta(good), root=GameObject
+[Plate] + Patty  (3/4)
+[IngredientSelectUI] Open requested for player: Powar
+[IngredientSelectUI] Refreshing Grid...
+[IngredientSelectUI] Cleared 16 existing items.
+[IngredientSelectUI] Scanning inventory (16 stacks)...
+[IngredientSelectUI] Grid refreshed. Buttons created: 16
+[IngredientSelectUI] UI is now OPEN.
+[Plate] SpawnIcon: Patty, prefab=Koktleta(good), root=GameObject
+[Plate] + Patty  (1/4)
+[IngredientSelectUI] Open requested for player: Powar
+[IngredientSelectUI] Refreshing Grid...
+[IngredientSelectUI] Cleared 16 existing items.
+[IngredientSelectUI] Scanning inventory (16 stacks)...
+[IngredientSelectUI] Grid refreshed. Buttons created: 16
+[IngredientSelectUI] UI is now OPEN.
+[Plate] SpawnIcon: Bun, prefab=Bulochki, root=GameObject
+[Plate] + Bun  (2/4)
+QA Day 7 · Start $3258 · Market $102 · Shift net $681 · End $3837 · Served 5 · Stock 12/6 · Reputation 100 · Paranoia 70
+]]></output>
+        </test-case>
+        <test-case id="1009" name="CookingLoopKeepsItsSourceUnderLoadAndStopsAtDayClose" fullname="DemoSceneTests.CookingLoopKeepsItsSourceUnderLoadAndStopsAtDayClose" methodname="CookingLoopKeepsItsSourceUnderLoadAndStopsAtDayClose" classname="DemoSceneTests" runstate="Runnable" seed="111030784" result="Passed" start-time="2026-12-15 12:30:36Z" end-time="2026-12-15 12:30:40Z" duration="4.487658" asserts="0">
+          <properties>
+            <property name="_JOINTYPE" value="UnityCombinatorial" />
+            <property name="retryIteration" value="0" />
+            <property name="repeatIteration" value="0" />
+          </properties>
+          <output><![CDATA[[IngredientSelectUI] Open requested for player: Powar
+[IngredientSelectUI] Refreshing Grid...
+[IngredientSelectUI] Cleared 0 existing items.
+[IngredientSelectUI] Scanning inventory (7 stacks)...
+[IngredientSelectUI] Grid refreshed. Buttons created: 7
+[IngredientSelectUI] UI is now OPEN.
+Missing audio cue: demo_test_missing_cue
+]]></output>
+        </test-case>
+        <test-case id="1013" name="CorboBribeChargesOnlyOnceAndInsufficientFundsPreservesSuspicion" fullname="DemoSceneTests.CorboBribeChargesOnlyOnceAndInsufficientFundsPreservesSuspicion" methodname="CorboBribeChargesOnlyOnceAndInsufficientFundsPreservesSuspicion" classname="DemoSceneTests" runstate="Runnable" seed="1289589571" result="Passed" start-time="2026-12-15 12:30:40Z" end-time="2026-12-15 12:30:44Z" duration="4.351743" asserts="0">
+          <properties>
+            <property name="_JOINTYPE" value="UnityCombinatorial" />
+            <property name="retryIteration" value="0" />
+            <property name="repeatIteration" value="0" />
+          </properties>
+        </test-case>
+        <test-case id="1011" name="CorboPatrolsTheKitchenAndContaminatedServiceHasConsequences" fullname="DemoSceneTests.CorboPatrolsTheKitchenAndContaminatedServiceHasConsequences" methodname="CorboPatrolsTheKitchenAndContaminatedServiceHasConsequences" classname="DemoSceneTests" runstate="Runnable" seed="1037006059" result="Passed" start-time="2026-12-15 12:30:44Z" end-time="2026-12-15 12:31:01Z" duration="16.929701" asserts="0">
+          <properties>
+            <property name="_JOINTYPE" value="UnityCombinatorial" />
+            <property name="retryIteration" value="0" />
+            <property name="repeatIteration" value="0" />
+          </properties>
+          <output><![CDATA[[IngredientSelectUI] Open requested for player: Powar
+[IngredientSelectUI] Refreshing Grid...
+[IngredientSelectUI] Cleared 0 existing items.
+[IngredientSelectUI] Scanning inventory (7 stacks)...
+[IngredientSelectUI] Grid refreshed. Buttons created: 7
+[IngredientSelectUI] UI is now OPEN.
+[Plate] SpawnIcon: Patty, prefab=Koktleta(good), root=GameObject
+[Plate] + Patty  (1/4)
+[IngredientSelectUI] Open requested for player: Powar
+[IngredientSelectUI] Refreshing Grid...
+[IngredientSelectUI] Cleared 7 existing items.
+[IngredientSelectUI] Scanning inventory (7 stacks)...
+[IngredientSelectUI] Grid refreshed. Buttons created: 7
+[IngredientSelectUI] UI is now OPEN.
+[Plate] SpawnIcon: Bun, prefab=Bulochki, root=GameObject
+[Plate] + Bun  (2/4)
+]]></output>
+        </test-case>
+        <test-case id="1015" name="CuttingBoardUsesSpaceAndRetainsProgressWhenReleasedOrOutOfReach" fullname="DemoSceneTests.CuttingBoardUsesSpaceAndRetainsProgressWhenReleasedOrOutOfReach" methodname="CuttingBoardUsesSpaceAndRetainsProgressWhenReleasedOrOutOfReach" classname="DemoSceneTests" runstate="Runnable" seed="419478304" result="Passed" start-time="2026-12-15 12:31:01Z" end-time="2026-12-15 12:31:09Z" duration="7.712784" asserts="0">
+          <properties>
+            <property name="_JOINTYPE" value="UnityCombinatorial" />
+            <property name="retryIteration" value="0" />
+            <property name="repeatIteration" value="0" />
+          </properties>
+          <output><![CDATA[Internal: JobTempAlloc has allocations that are more than the maximum lifespan of 4 frames old - this is not allowed and likely a leak
+To Debug, run app with -diag-job-temp-memory-leak-validation cmd line argument. This will output the callstacks of the leaked allocations.
+[IngredientSelectUI] Open requested for player: Powar
+[IngredientSelectUI] Refreshing Grid...
+[IngredientSelectUI] Cleared 0 existing items.
+[IngredientSelectUI] Scanning inventory (7 stacks)...
+[IngredientSelectUI] Grid refreshed. Buttons created: 7
+[IngredientSelectUI] UI is now OPEN.
+]]></output>
+        </test-case>
+        <test-case id="1020" name="DaySevenUnpaidCannotStartAnotherNight" fullname="DemoSceneTests.DaySevenUnpaidCannotStartAnotherNight" methodname="DaySevenUnpaidCannotStartAnotherNight" classname="DemoSceneTests" runstate="Runnable" seed="1767123155" result="Passed" start-time="2026-12-15 12:31:09Z" end-time="2026-12-15 12:31:39Z" duration="30.184397" asserts="0">
+          <properties>
+            <property name="_JOINTYPE" value="UnityCombinatorial" />
+            <property name="retryIteration" value="0" />
+            <property name="repeatIteration" value="0" />
+          </properties>
+          <output><![CDATA[QA Day 1 · Start $100 · Market $0 · Shift net $0 · End $100 · Served 0 · Stock 21/0 · Reputation 50 · Paranoia 0
+QA Day 2 · Start $82 · Market $0 · Shift net $0 · End $82 · Served 0 · Stock 21/0 · Reputation 50 · Paranoia 5
+QA Day 3 · Start $24 · Market $0 · Shift net $0 · End $24 · Served 0 · Stock 21/0 · Reputation 50 · Paranoia 16
+QA Day 4 · Start $6 · Market $0 · Shift net $0 · End $6 · Served 0 · Stock 21/1 · Reputation 50 · Paranoia 51
+QA Day 5 · Start $0 · Market $0 · Shift net $0 · End $0 · Served 0 · Stock 21/1 · Reputation 50 · Paranoia 66
+QA Day 6 · Start $0 · Market $0 · Shift net $0 · End $0 · Served 0 · Stock 9/13 · Reputation 50 · Paranoia 85
+QA Day 7 · Start $0 · Market $0 · Shift net $0 · End $0 · Served 0 · Stock 3/19 · Reputation 50 · Paranoia 100
+]]></output>
+        </test-case>
+        <test-case id="1008" name="DispenserKeyboardReturnAndPausedSummaryUseTheRealScene" fullname="DemoSceneTests.DispenserKeyboardReturnAndPausedSummaryUseTheRealScene" methodname="DispenserKeyboardReturnAndPausedSummaryUseTheRealScene" classname="DemoSceneTests" runstate="Runnable" seed="1113806311" result="Passed" start-time="2026-12-15 12:31:39Z" end-time="2026-12-15 12:31:45Z" duration="5.896411" asserts="0">
+          <properties>
+            <property name="_JOINTYPE" value="UnityCombinatorial" />
+            <property name="retryIteration" value="0" />
+            <property name="repeatIteration" value="0" />
+          </properties>
+          <output><![CDATA[[IngredientSelectUI] Open requested for player: Powar
+[IngredientSelectUI] Refreshing Grid...
+[IngredientSelectUI] Cleared 0 existing items.
+[IngredientSelectUI] Scanning inventory (7 stacks)...
+[IngredientSelectUI] Grid refreshed. Buttons created: 7
+[IngredientSelectUI] UI is now OPEN.
+[Plate] SpawnIcon: Bun, prefab=Bulochki, root=GameObject
+[Plate] + Bun  (1/4)
+]]></output>
+        </test-case>
+        <test-case id="1003" name="GameKeyboardMovesPlayerAndControlsPauseCrouchAndLight" fullname="DemoSceneTests.GameKeyboardMovesPlayerAndControlsPauseCrouchAndLight" methodname="GameKeyboardMovesPlayerAndControlsPauseCrouchAndLight" classname="DemoSceneTests" runstate="Runnable" seed="608063793" result="Passed" start-time="2026-12-15 12:31:45Z" end-time="2026-12-15 12:31:48Z" duration="3.126284" asserts="0">
+          <properties>
+            <property name="_JOINTYPE" value="UnityCombinatorial" />
+            <property name="retryIteration" value="0" />
+            <property name="repeatIteration" value="0" />
+          </properties>
+        </test-case>
+        <test-case id="1014" name="GamepadMovementNormalizesDiagonalsAndClearsHeldInputOnPause" fullname="DemoSceneTests.GamepadMovementNormalizesDiagonalsAndClearsHeldInputOnPause" methodname="GamepadMovementNormalizesDiagonalsAndClearsHeldInputOnPause" classname="DemoSceneTests" runstate="Runnable" seed="1217515273" result="Passed" start-time="2026-12-15 12:31:48Z" end-time="2026-12-15 12:31:51Z" duration="3.030973" asserts="0">
+          <properties>
+            <property name="_JOINTYPE" value="UnityCombinatorial" />
+            <property name="retryIteration" value="0" />
+            <property name="repeatIteration" value="0" />
+          </properties>
+        </test-case>
+        <test-case id="1010" name="LivePoliceArrestAndNightAmbienceUseActualSceneSystems" fullname="DemoSceneTests.LivePoliceArrestAndNightAmbienceUseActualSceneSystems" methodname="LivePoliceArrestAndNightAmbienceUseActualSceneSystems" classname="DemoSceneTests" runstate="Runnable" seed="909453022" result="Passed" start-time="2026-12-15 12:31:51Z" end-time="2026-12-15 12:31:56Z" duration="4.880918" asserts="0">
+          <properties>
+            <property name="_JOINTYPE" value="UnityCombinatorial" />
+            <property name="retryIteration" value="0" />
+            <property name="repeatIteration" value="0" />
+          </properties>
+        </test-case>
+        <test-case id="1005" name="MarketSeparatesSpoiledStockAndShowsThePriceBeforeBuying" fullname="DemoSceneTests.MarketSeparatesSpoiledStockAndShowsThePriceBeforeBuying" methodname="MarketSeparatesSpoiledStockAndShowsThePriceBeforeBuying" classname="DemoSceneTests" runstate="Runnable" seed="1032993334" result="Passed" start-time="2026-12-15 12:31:56Z" end-time="2026-12-15 12:32:01Z" duration="4.349537" asserts="0">
+          <properties>
+            <property name="_JOINTYPE" value="UnityCombinatorial" />
+            <property name="retryIteration" value="0" />
+            <property name="repeatIteration" value="0" />
+          </properties>
+        </test-case>
+        <test-case id="1002" name="NewGameSpawnsPlayerAndResetsOnReturningToMenu" fullname="DemoSceneTests.NewGameSpawnsPlayerAndResetsOnReturningToMenu" methodname="NewGameSpawnsPlayerAndResetsOnReturningToMenu" classname="DemoSceneTests" runstate="Runnable" seed="776698300" result="Passed" start-time="2026-12-15 12:32:01Z" end-time="2026-12-15 12:32:05Z" duration="4.882253" asserts="0">
+          <properties>
+            <property name="_JOINTYPE" value="UnityCombinatorial" />
+            <property name="retryIteration" value="0" />
+            <property name="repeatIteration" value="0" />
+          </properties>
+        </test-case>
+        <test-case id="1012" name="NightLootIsAwardedOnceAndArrestIsChargedOnce" fullname="DemoSceneTests.NightLootIsAwardedOnceAndArrestIsChargedOnce" methodname="NightLootIsAwardedOnceAndArrestIsChargedOnce" classname="DemoSceneTests" runstate="Runnable" seed="1880818421" result="Passed" start-time="2026-12-15 12:32:05Z" end-time="2026-12-15 12:32:10Z" duration="4.287091" asserts="0">
+          <properties>
+            <property name="_JOINTYPE" value="UnityCombinatorial" />
+            <property name="retryIteration" value="0" />
+            <property name="repeatIteration" value="0" />
+          </properties>
+          <output><![CDATA[[Dumpster] Нашёл 2 ингредиентов.
+]]></output>
+        </test-case>
+        <test-case id="1016" name="PassiveStovesFinishWithoutThePlayerAndRejectRuinedFoodOnAPlate" fullname="DemoSceneTests.PassiveStovesFinishWithoutThePlayerAndRejectRuinedFoodOnAPlate" methodname="PassiveStovesFinishWithoutThePlayerAndRejectRuinedFoodOnAPlate" classname="DemoSceneTests" runstate="Runnable" seed="145428909" result="Passed" start-time="2026-12-15 12:32:10Z" end-time="2026-12-15 12:32:22Z" duration="12.335839" asserts="0">
+          <properties>
+            <property name="_JOINTYPE" value="UnityCombinatorial" />
+            <property name="retryIteration" value="0" />
+            <property name="repeatIteration" value="0" />
+          </properties>
+        </test-case>
+        <test-case id="1019" name="ReserveMakesOneRiskyRaguAndTriggersConsequences" fullname="DemoSceneTests.ReserveMakesOneRiskyRaguAndTriggersConsequences" methodname="ReserveMakesOneRiskyRaguAndTriggersConsequences" classname="DemoSceneTests" runstate="Runnable" seed="1336064422" result="Passed" start-time="2026-12-15 12:32:22Z" end-time="2026-12-15 12:34:04Z" duration="102.157725" asserts="0">
+          <properties>
+            <property name="_JOINTYPE" value="UnityCombinatorial" />
+            <property name="Timeout" value="240000" />
+            <property name="retryIteration" value="0" />
+            <property name="repeatIteration" value="0" />
+          </properties>
+          <output><![CDATA[[IngredientSelectUI] Open requested for player: Powar
+[IngredientSelectUI] Refreshing Grid...
+[IngredientSelectUI] Cleared 0 existing items.
+[IngredientSelectUI] Scanning inventory (8 stacks)...
+[IngredientSelectUI] Grid refreshed. Buttons created: 8
+[IngredientSelectUI] UI is now OPEN.
+[Plate] SpawnIcon: Patty, prefab=Koktleta(good), root=GameObject
+[Plate] + Patty  (1/4)
+[IngredientSelectUI] Open requested for player: Powar
+[IngredientSelectUI] Refreshing Grid...
+[IngredientSelectUI] Cleared 8 existing items.
+[IngredientSelectUI] Scanning inventory (8 stacks)...
+[IngredientSelectUI] Grid refreshed. Buttons created: 8
+[IngredientSelectUI] UI is now OPEN.
+[Plate] SpawnIcon: Bun, prefab=Bulochki, root=GameObject
+[Plate] + Bun  (2/4)
+[IngredientSelectUI] Open requested for player: Powar
+[IngredientSelectUI] Refreshing Grid...
+[IngredientSelectUI] Cleared 8 existing items.
+[IngredientSelectUI] Scanning inventory (8 stacks)...
+[IngredientSelectUI] Grid refreshed. Buttons created: 8
+[IngredientSelectUI] UI is now OPEN.
+[Plate] SpawnIcon: Tomato, prefab=Tomato(good), root=GameObject
+[Plate] + Tomato  (1/4)
+[IngredientSelectUI] Open requested for player: Powar
+[IngredientSelectUI] Refreshing Grid...
+[IngredientSelectUI] Cleared 8 existing items.
+[IngredientSelectUI] Scanning inventory (8 stacks)...
+[IngredientSelectUI] Grid refreshed. Buttons created: 8
+[IngredientSelectUI] UI is now OPEN.
+[Plate] SpawnIcon: Cucumber, prefab=Kokccumber(good), root=GameObject
+[Plate] + Cucumber  (2/4)
+[IngredientSelectUI] Open requested for player: Powar
+[IngredientSelectUI] Refreshing Grid...
+[IngredientSelectUI] Cleared 8 existing items.
+[IngredientSelectUI] Scanning inventory (8 stacks)...
+[IngredientSelectUI] Grid refreshed. Buttons created: 8
+[IngredientSelectUI] UI is now OPEN.
+[Plate] SpawnIcon: Vodka, prefab=bOTTLE, root=GameObject
+[Plate] + Vodka  (1/4)
+[IngredientSelectUI] Open requested for player: Powar
+[IngredientSelectUI] Refreshing Grid...
+[IngredientSelectUI] Cleared 8 existing items.
+[IngredientSelectUI] Scanning inventory (8 stacks)...
+[IngredientSelectUI] Grid refreshed. Buttons created: 8
+[IngredientSelectUI] UI is now OPEN.
+[Plate] SpawnIcon: Pasta, prefab=PF_Food_Pasta, root=GameObject
+[Plate] + Pasta  (1/4)
+[IngredientSelectUI] Open requested for player: Powar
+[IngredientSelectUI] Refreshing Grid...
+[IngredientSelectUI] Cleared 8 existing items.
+[IngredientSelectUI] Scanning inventory (8 stacks)...
+[IngredientSelectUI] Grid refreshed. Buttons created: 8
+[IngredientSelectUI] UI is now OPEN.
+[Plate] SpawnIcon: Tomato, prefab=Tomato(good), root=GameObject
+[Plate] + Tomato  (1/4)
+[IngredientSelectUI] Open requested for player: Powar
+[IngredientSelectUI] Refreshing Grid...
+[IngredientSelectUI] Cleared 8 existing items.
+[IngredientSelectUI] Scanning inventory (8 stacks)...
+[IngredientSelectUI] Grid refreshed. Buttons created: 8
+[IngredientSelectUI] UI is now OPEN.
+[Plate] SpawnIcon: Passata, prefab=PF_Food_Passata, root=GameObject
+[Plate] + Passata  (2/4)
+[IngredientSelectUI] Open requested for player: Powar
+[IngredientSelectUI] Refreshing Grid...
+[IngredientSelectUI] Cleared 8 existing items.
+[IngredientSelectUI] Scanning inventory (8 stacks)...
+[IngredientSelectUI] Grid refreshed. Buttons created: 8
+[IngredientSelectUI] UI is now OPEN.
+[Plate] SpawnIcon: Pasta, prefab=PF_Food_Pasta, root=GameObject
+[Plate] + Pasta  (1/4)
+[IngredientSelectUI] Open requested for player: Powar
+[IngredientSelectUI] Refreshing Grid...
+[IngredientSelectUI] Cleared 8 existing items.
+[IngredientSelectUI] Scanning inventory (8 stacks)...
+[IngredientSelectUI] Grid refreshed. Buttons created: 8
+[IngredientSelectUI] UI is now OPEN.
+[Plate] SpawnIcon: Passata, prefab=PF_Food_Passata, root=GameObject
+[Plate] + Passata  (2/4)
+[IngredientSelectUI] Open requested for player: Powar
+[IngredientSelectUI] Refreshing Grid...
+[IngredientSelectUI] Cleared 8 existing items.
+[IngredientSelectUI] Scanning inventory (8 stacks)...
+[IngredientSelectUI] Grid refreshed. Buttons created: 8
+[IngredientSelectUI] UI is now OPEN.
+[Plate] SpawnIcon: Patty, prefab=Koktleta(bad), root=GameObject
+[Plate] + Patty  (3/4)
+]]></output>
+        </test-case>
+        <test-case id="1006" name="SaladModelReplacesOnlyACompletePreparedDish" fullname="DemoSceneTests.SaladModelReplacesOnlyACompletePreparedDish" methodname="SaladModelReplacesOnlyACompletePreparedDish" classname="DemoSceneTests" runstate="Runnable" seed="1817876997" result="Passed" start-time="2026-12-15 12:34:04Z" end-time="2026-12-15 12:34:09Z" duration="4.394551" asserts="0">
+          <properties>
+            <property name="_JOINTYPE" value="UnityCombinatorial" />
+            <property name="retryIteration" value="0" />
+            <property name="repeatIteration" value="0" />
+          </properties>
+          <output><![CDATA[[Plate] SpawnIcon: Tomato, prefab=Tomato(good), root=GameObject
+[Plate] + Tomato  (1/4)
+[Plate] SpawnIcon: Cucumber, prefab=Kokccumber(good), root=GameObject
+[Plate] + Cucumber  (2/4)
+[Plate] SpawnIcon: Cucumber, prefab=Kokccumber(good), root=GameObject
+[Plate] + Cucumber  (1/4)
+[Plate] SpawnIcon: Tomato, prefab=Tomato(good), root=GameObject
+[Plate] + Tomato  (2/4)
+[Plate] SpawnIcon: Cucumber, prefab=Kokccumber(good), root=GameObject
+[Plate] + Cucumber  (3/4)
+]]></output>
+        </test-case>
+        <test-case id="1017" name="StreetPoliceUseBakedPathsAndKeepVisualAndNoiseEvidenceSeparate" fullname="DemoSceneTests.StreetPoliceUseBakedPathsAndKeepVisualAndNoiseEvidenceSeparate" methodname="StreetPoliceUseBakedPathsAndKeepVisualAndNoiseEvidenceSeparate" classname="DemoSceneTests" runstate="Runnable" seed="785420571" result="Passed" start-time="2026-12-15 12:34:09Z" end-time="2026-12-15 12:34:17Z" duration="8.474674" asserts="0">
+          <properties>
+            <property name="_JOINTYPE" value="UnityCombinatorial" />
+            <property name="retryIteration" value="0" />
+            <property name="repeatIteration" value="0" />
+          </properties>
+        </test-case>
+        <test-case id="1007" name="TenOrdersDuringOneShiftDoNotAccumulatePlatesOrDuplicatePayments" fullname="DemoSceneTests.TenOrdersDuringOneShiftDoNotAccumulatePlatesOrDuplicatePayments" methodname="TenOrdersDuringOneShiftDoNotAccumulatePlatesOrDuplicatePayments" classname="DemoSceneTests" runstate="Runnable" seed="1434094773" result="Passed" start-time="2026-12-15 12:34:17Z" end-time="2026-12-15 12:36:10Z" duration="113.003686" asserts="0">
+          <properties>
+            <property name="_JOINTYPE" value="UnityCombinatorial" />
+            <property name="Timeout" value="300000" />
+            <property name="retryIteration" value="0" />
+            <property name="repeatIteration" value="0" />
+          </properties>
+          <output><![CDATA[[IngredientSelectUI] Open requested for player: Powar
+[IngredientSelectUI] Refreshing Grid...
+[IngredientSelectUI] Cleared 0 existing items.
+[IngredientSelectUI] Scanning inventory (14 stacks)...
+[IngredientSelectUI] Grid refreshed. Buttons created: 14
+[IngredientSelectUI] UI is now OPEN.
+[Plate] SpawnIcon: Patty, prefab=Koktleta(good), root=GameObject
+[Plate] + Patty  (1/4)
+[IngredientSelectUI] Open requested for player: Powar
+[IngredientSelectUI] Refreshing Grid...
+[IngredientSelectUI] Cleared 14 existing items.
+[IngredientSelectUI] Scanning inventory (14 stacks)...
+[IngredientSelectUI] Grid refreshed. Buttons created: 14
+[IngredientSelectUI] UI is now OPEN.
+[Plate] SpawnIcon: Bun, prefab=Bulochki, root=GameObject
+[Plate] + Bun  (2/4)
+[IngredientSelectUI] Open requested for player: Powar
+[IngredientSelectUI] Refreshing Grid...
+[IngredientSelectUI] Cleared 14 existing items.
+[IngredientSelectUI] Scanning inventory (14 stacks)...
+[IngredientSelectUI] Grid refreshed. Buttons created: 14
+[IngredientSelectUI] UI is now OPEN.
+[Plate] SpawnIcon: Tomato, prefab=Tomato(good), root=GameObject
+[Plate] + Tomato  (1/4)
+[IngredientSelectUI] Open requested for player: Powar
+[IngredientSelectUI] Refreshing Grid...
+[IngredientSelectUI] Cleared 14 existing items.
+[IngredientSelectUI] Scanning inventory (14 stacks)...
+[IngredientSelectUI] Grid refreshed. Buttons created: 14
+[IngredientSelectUI] UI is now OPEN.
+[Plate] SpawnIcon: Cucumber, prefab=Kokccumber(good), root=GameObject
+[Plate] + Cucumber  (2/4)
+[IngredientSelectUI] Open requested for player: Powar
+[IngredientSelectUI] Refreshing Grid...
+[IngredientSelectUI] Cleared 14 existing items.
+[IngredientSelectUI] Scanning inventory (14 stacks)...
+[IngredientSelectUI] Grid refreshed. Buttons created: 14
+[IngredientSelectUI] UI is now OPEN.
+[Plate] SpawnIcon: Vodka, prefab=bOTTLE, root=GameObject
+[Plate] + Vodka  (1/4)
+[IngredientSelectUI] Open requested for player: Powar
+[IngredientSelectUI] Refreshing Grid...
+[IngredientSelectUI] Cleared 14 existing items.
+[IngredientSelectUI] Scanning inventory (14 stacks)...
+[IngredientSelectUI] Grid refreshed. Buttons created: 14
+[IngredientSelectUI] UI is now OPEN.
+[Plate] SpawnIcon: Patty, prefab=Koktleta(good), root=GameObject
+[Plate] + Patty  (1/4)
+[IngredientSelectUI] Open requested for player: Powar
+[IngredientSelectUI] Refreshing Grid...
+[IngredientSelectUI] Cleared 14 existing items.
+[IngredientSelectUI] Scanning inventory (14 stacks)...
+[IngredientSelectUI] Grid refreshed. Buttons created: 14
+[IngredientSelectUI] UI is now OPEN.
+[Plate] SpawnIcon: Bun, prefab=Bulochki, root=GameObject
+[Plate] + Bun  (2/4)
+[IngredientSelectUI] Open requested for player: Powar
+[IngredientSelectUI] Refreshing Grid...
+[IngredientSelectUI] Cleared 14 existing items.
+[IngredientSelectUI] Scanning inventory (14 stacks)...
+[IngredientSelectUI] Grid refreshed. Buttons created: 14
+[IngredientSelectUI] UI is now OPEN.
+[Plate] SpawnIcon: Tomato, prefab=Tomato(good), root=GameObject
+[Plate] + Tomato  (1/4)
+[IngredientSelectUI] Open requested for player: Powar
+[IngredientSelectUI] Refreshing Grid...
+[IngredientSelectUI] Cleared 14 existing items.
+[IngredientSelectUI] Scanning inventory (14 stacks)...
+[IngredientSelectUI] Grid refreshed. Buttons created: 14
+[IngredientSelectUI] UI is now OPEN.
+[Plate] SpawnIcon: Cucumber, prefab=Kokccumber(good), root=GameObject
+[Plate] + Cucumber  (2/4)
+[IngredientSelectUI] Open requested for player: Powar
+[IngredientSelectUI] Refreshing Grid...
+[IngredientSelectUI] Cleared 14 existing items.
+[IngredientSelectUI] Scanning inventory (14 stacks)...
+[IngredientSelectUI] Grid refreshed. Buttons created: 14
+[IngredientSelectUI] UI is now OPEN.
+[Plate] SpawnIcon: Vodka, prefab=bOTTLE, root=GameObject
+[Plate] + Vodka  (1/4)
+[IngredientSelectUI] Open requested for player: Powar
+[IngredientSelectUI] Refreshing Grid...
+[IngredientSelectUI] Cleared 14 existing items.
+[IngredientSelectUI] Scanning inventory (14 stacks)...
+[IngredientSelectUI] Grid refreshed. Buttons created: 14
+[IngredientSelectUI] UI is now OPEN.
+[Plate] SpawnIcon: Patty, prefab=Koktleta(good), root=GameObject
+[Plate] + Patty  (1/4)
+[IngredientSelectUI] Open requested for player: Powar
+[IngredientSelectUI] Refreshing Grid...
+[IngredientSelectUI] Cleared 14 existing items.
+[IngredientSelectUI] Scanning inventory (13 stacks)...
+[IngredientSelectUI] Grid refreshed. Buttons created: 13
+[IngredientSelectUI] UI is now OPEN.
+[Plate] SpawnIcon: Bun, prefab=Bulochki, root=GameObject
+[Plate] + Bun  (2/4)
+[IngredientSelectUI] Open requested for player: Powar
+[IngredientSelectUI] Refreshing Grid...
+[IngredientSelectUI] Cleared 13 existing items.
+[IngredientSelectUI] Scanning inventory (12 stacks)...
+[IngredientSelectUI] Grid refreshed. Buttons created: 12
+[IngredientSelectUI] UI is now OPEN.
+[Plate] SpawnIcon: Tomato, prefab=Tomato(good), root=GameObject
+[Plate] + Tomato  (1/4)
+[IngredientSelectUI] Open requested for player: Powar
+[IngredientSelectUI] Refreshing Grid...
+[IngredientSelectUI] Cleared 12 existing items.
+[IngredientSelectUI] Scanning inventory (11 stacks)...
+[IngredientSelectUI] Grid refreshed. Buttons created: 11
+[IngredientSelectUI] UI is now OPEN.
+[Plate] SpawnIcon: Cucumber, prefab=Kokccumber(good), root=GameObject
+[Plate] + Cucumber  (2/4)
+[IngredientSelectUI] Open requested for player: Powar
+[IngredientSelectUI] Refreshing Grid...
+[IngredientSelectUI] Cleared 11 existing items.
+[IngredientSelectUI] Scanning inventory (10 stacks)...
+[IngredientSelectUI] Grid refreshed. Buttons created: 10
+[IngredientSelectUI] UI is now OPEN.
+[Plate] SpawnIcon: Vodka, prefab=bOTTLE, root=GameObject
+[Plate] + Vodka  (1/4)
+[IngredientSelectUI] Open requested for player: Powar
+[IngredientSelectUI] Refreshing Grid...
+[IngredientSelectUI] Cleared 10 existing items.
+[IngredientSelectUI] Scanning inventory (9 stacks)...
+[IngredientSelectUI] Grid refreshed. Buttons created: 9
+[IngredientSelectUI] UI is now OPEN.
+[Plate] SpawnIcon: Patty, prefab=Koktleta(good), root=GameObject
+[Plate] + Patty  (1/4)
+[IngredientSelectUI] Open requested for player: Powar
+[IngredientSelectUI] Refreshing Grid...
+[IngredientSelectUI] Cleared 9 existing items.
+[IngredientSelectUI] Scanning inventory (9 stacks)...
+[IngredientSelectUI] Grid refreshed. Buttons created: 9
+[IngredientSelectUI] UI is now OPEN.
+[Plate] SpawnIcon: Bun, prefab=Bulochki, root=GameObject
+[Plate] + Bun  (2/4)
+]]></output>
+        </test-case>
+        <test-case id="1004" name="ThreeWindowOrdersCookAndPayThroughTheRealDeliveryCounter" fullname="DemoSceneTests.ThreeWindowOrdersCookAndPayThroughTheRealDeliveryCounter" methodname="ThreeWindowOrdersCookAndPayThroughTheRealDeliveryCounter" classname="DemoSceneTests" runstate="Runnable" seed="1735469909" result="Passed" start-time="2026-12-15 12:36:10Z" end-time="2026-12-15 12:36:35Z" duration="24.582077" asserts="0">
+          <properties>
+            <property name="_JOINTYPE" value="UnityCombinatorial" />
+            <property name="retryIteration" value="0" />
+            <property name="repeatIteration" value="0" />
+          </properties>
+          <output><![CDATA[[IngredientSelectUI] Open requested for player: Powar
+[IngredientSelectUI] Refreshing Grid...
+[IngredientSelectUI] Cleared 0 existing items.
+[IngredientSelectUI] Scanning inventory (7 stacks)...
+[IngredientSelectUI] Grid refreshed. Buttons created: 7
+[IngredientSelectUI] UI is now OPEN.
+[Plate] SpawnIcon: Patty, prefab=Koktleta(good), root=GameObject
+[Plate] + Patty  (1/4)
+[IngredientSelectUI] Open requested for player: Powar
+[IngredientSelectUI] Refreshing Grid...
+[IngredientSelectUI] Cleared 7 existing items.
+[IngredientSelectUI] Scanning inventory (7 stacks)...
+[IngredientSelectUI] Grid refreshed. Buttons created: 7
+[IngredientSelectUI] UI is now OPEN.
+[Plate] SpawnIcon: Bun, prefab=Bulochki, root=GameObject
+[Plate] + Bun  (2/4)
+[IngredientSelectUI] Open requested for player: Powar
+[IngredientSelectUI] Refreshing Grid...
+[IngredientSelectUI] Cleared 7 existing items.
+[IngredientSelectUI] Scanning inventory (7 stacks)...
+[IngredientSelectUI] Grid refreshed. Buttons created: 7
+[IngredientSelectUI] UI is now OPEN.
+[Plate] SpawnIcon: Tomato, prefab=Tomato(good), root=GameObject
+[Plate] + Tomato  (1/4)
+[IngredientSelectUI] Open requested for player: Powar
+[IngredientSelectUI] Refreshing Grid...
+[IngredientSelectUI] Cleared 7 existing items.
+[IngredientSelectUI] Scanning inventory (7 stacks)...
+[IngredientSelectUI] Grid refreshed. Buttons created: 7
+[IngredientSelectUI] UI is now OPEN.
+[Plate] SpawnIcon: Cucumber, prefab=Kokccumber(good), root=GameObject
+[Plate] + Cucumber  (2/4)
+[IngredientSelectUI] Open requested for player: Powar
+[IngredientSelectUI] Refreshing Grid...
+[IngredientSelectUI] Cleared 7 existing items.
+[IngredientSelectUI] Scanning inventory (7 stacks)...
+[IngredientSelectUI] Grid refreshed. Buttons created: 7
+[IngredientSelectUI] UI is now OPEN.
+[Plate] SpawnIcon: Vodka, prefab=bOTTLE, root=GameObject
+[Plate] + Vodka  (1/4)
+Saving results to: C:/Users/ABAMA/AppData/LocalLow/RBS GAMES/LetHimCook\TestResults.xml
+]]></output>
+        </test-case>
+      </test-suite>
+    </test-suite>
+  </test-suite>
+</test-run>

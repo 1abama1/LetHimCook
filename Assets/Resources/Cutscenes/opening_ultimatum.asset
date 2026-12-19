@@ -1,0 +1,69 @@
+%YAML 1.1
+%TAG !u! tag:unity3d.com,2011:
+--- !u!114 &11400000
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 0}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: 936ed334e92fc2244b0172b2a80890f4, type: 3}
+  m_Name: opening_ultimatum
+  m_EditorClassIdentifier: Assembly-CSharp::CutsceneDefinition
+  cutsceneId: opening_ultimatum
+  title: "OCTOBER 1950 \xB7 SPACCANAPOLI"
+  onceOnly: 1
+  skippable: 1
+  fadeTransition: 1
+  duration: 12.68
+  anchorName: CutsceneAnchor_Pass
+  cameraStartOffset: {x: -2.31, y: 1.75, z: -2.75}
+  cameraEndOffset: {x: -2.08, y: 1.59, z: -2.29}
+  cameraLookOffset: {x: -0.64, y: 1.11, z: 0.15}
+  fieldOfView: 51
+  cameraShots:
+  - startTime: 2.82
+    localPosition: {x: -1.17, y: 1.51, z: -1.82}
+    localTravel: {x: 0.16, y: -0.02, z: 0.13}
+    localLookAt: {x: 1.37, y: 1.37, z: 0.25}
+    fieldOfView: 32
+  - startTime: 7.16
+    localPosition: {x: -0.26, y: 1.45, z: -1.56}
+    localTravel: {x: -0.12, y: -0.02, z: 0.08}
+    localLookAt: {x: -1.88, y: 1.29, z: 0.03}
+    fieldOfView: 35
+  stageLightColor: {r: 1, g: 0.76, b: 0.51, a: 1}
+  stageLightIntensity: 0.7
+  timelineAsset: {fileID: 11400000, guid: 10d51606628eb9d488637071dc169f03, type: 2}
+  audioCue: warning
+  secondaryAudioCue: 
+  secondaryAudioDelay: 0
+  actorCues:
+  - role: 3
+    model: {fileID: 1108566597762447542, guid: e629434aa17e23744bf6aa17934259a0, type: 3}
+    animatorController: {fileID: 0}
+    avatar: {fileID: 0}
+    localPosition: {x: 1.38, y: 0, z: 0.25}
+    localEulerAngles: {x: 0, y: -112, z: 0}
+    animatorStateOrTrigger: 
+    hideDuringPlayback: 0
+  - role: 0
+    model: {fileID: 919132149155446097, guid: cab3e4491c7e2064885e39bcf6c71628, type: 3}
+    animatorController: {fileID: 9100000, guid: 78dff737c6c6b3b4494a61556f46734e, type: 2}
+    avatar: {fileID: 9000000, guid: ce42fc79ad28498419b084ec6183e471, type: 3}
+    localPosition: {x: -1.88, y: 0, z: 0}
+    localEulerAngles: {x: 0, y: 104, z: 0}
+    animatorStateOrTrigger: Idle
+    hideDuringPlayback: 0
+  dialogueBeats:
+  - startTime: 0.45
+    endTime: 7.06
+    speaker: "Se\xF1or P."
+    line: "Five years since the heist, Angelo. Three thousand dollars by Day 7 \u2014
+      or the deed."
+  - startTime: 7.24
+    endTime: 12.13
+    speaker: "Se\xF1or P."
+    line: Nino and Il Gufo watch the port road. Keep the stoves lit.

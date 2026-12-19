@@ -1,0 +1,39 @@
+[Controls] Begin escape at 640x480
+[Controls] Alley (36.68, 0.89, -47.76) bin (26.38, 0.70, -51.79) stock 21 cash 100
+[Controls] (26.44, -0.03, -50.41) E  Search dumpster
+[Controls] Collected 1 plus 2 salvage
+[Controls] 1 Cucumber Contaminated
+[Controls] Nearest patrol (20.25, -0.01, -39.68) Patrol
+[Controls] Officer Suspicious at (20.24, -0.01, -39.98) player (23.33, -0.03, -47.50)
+[Controls] Encounter Chase at (20.23, -0.01, -40.11) player (22.64, -0.03, -41.57)
+[Controls] (36.65, 0.67, -47.70) E  Return to the kitchen
+[Controls] Back in kitchen stock 22 cash 100 salvage 2
+[Controls] PASS escape
+[Controls] (52.21, 0.48, -44.72) E  Take clean plate
+[Controls] (51.53, 0.48, -44.39) E  Put down plate
+[Controls] Plate at (51.57, 0.90, -43.57)
+[Controls] Need Patty
+[Controls] (40.72, 0.48, -44.85) E  Open ingredient cupboard
+[Controls] (50.52, 0.48, -44.80) E  Place on fryer
+[Controls] (50.52, 0.48, -44.15) E  Collect Patty
+[Controls] (51.44, 0.48, -44.69) E  Add ingredient to plate
+[Controls] Need Bun
+[Controls] (40.72, 0.48, -44.87) E  Open ingredient cupboard
+[Controls] (51.51, 0.48, -44.68) E  Add ingredient to plate
+[Controls] (51.51, 0.48, -44.67) E  Pick up plate
+[Controls] (52.04, 0.48, -47.68) E  Serve Burger
+[Controls] (52.13, 0.48, -44.71) E  Take clean plate
+[Controls] (51.56, 0.48, -44.69) E  Put down plate
+[Controls] Plate at (51.57, 0.90, -43.57)
+[Controls] Need Tomato
+[Controls] (40.76, 0.48, -44.84) E  Open ingredient cupboard
+[Controls] (49.84, 0.48, -50.95) E  Place on cutting board
+[Controls] (49.84, 0.48, -51.02) E  Collect Tomato  /  Hold Space to chop · 100%
+[Controls] (51.50, 0.48, -44.70) E  Add ingredient to plate
+[Controls] Need Cucumber
+[Controls] (40.76, 0.48, -44.89) E  Open ingredient cupboard
+[Controls] (51.48, 0.48, -44.68) E  Add ingredient to plate
+[Controls] (51.48, 0.48, -44.62) E  Pick up plate
+[Controls] (52.02, 0.48, -47.71) E  Serve Salad
+[Controls] Unsafe Salad paid 0 rep -13 dread +12 sickness True
+[Controls] PASS unsafe

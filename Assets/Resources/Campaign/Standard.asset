@@ -1,0 +1,46 @@
+%YAML 1.1
+%TAG !u! tag:unity3d.com,2011:
+--- !u!114 &11400000
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 0}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: e897fb9dbe0a4ebcae1cfdf23a1588dd, type: 3}
+  m_Name: Standard
+  m_EditorClassIdentifier: Assembly-CSharp::CampaignConfig
+  StartingMoney: 100
+  NightDuration: 90
+  PreparationDuration: 25
+  DayDuration: 250
+  CustomerSpawnRate: 15
+  FirstCustomerDelay: 2
+  MaxCustomers: 3
+  CustomerPatience: 50
+  ArrestFine: 35
+  FirstFindBonus: 10
+  JunkSalePrice: 8
+  IngredientUnitPrice: 9
+  OperatingExpense: 18
+  GroceryAllowance: 40
+  GrindSeconds: 4.5
+  PrepPenalty: 0.1
+  StartingReputation: 50
+  StartingParanoia: 0
+  StarterStockPerIngredient: 3
+  StoryIngredient: {fileID: 11400000, guid: af2e8cfca606474ca4366a7a7b1c4e6d, type: 2}
+  inspectorModelAsset: {fileID: 919132149155446097, guid: 045308fbf2a943c4bbb4c8320fc5a344, type: 3}
+  InspectorAnimator: {fileID: 9100000, guid: b17182f38c2ee9148b031c957fb3c53a, type: 2}
+  Apparition: {fileID: 21300000, guid: 6bbd32c4356466847b308217649a08df, type: 3}
+  StartingInventory:
+  - {fileID: 11400000, guid: a21130231df0c2f4397f386e7ff476c9, type: 2}
+  - {fileID: 11400000, guid: eee66a7d94b778041900d0259543b552, type: 2}
+  - {fileID: 11400000, guid: 7f69be37ec8d04b4c8100b2de7562441, type: 2}
+  - {fileID: 11400000, guid: 5b5cccf825ce78340a0b71110f7e7173, type: 2}
+  - {fileID: 11400000, guid: 12fa0c733599b6e49bc4f8b93eae4dce, type: 2}
+  - {fileID: 11400000, guid: be5de0015e254eab9b1c79a5dd56e8e9, type: 2}
+  - {fileID: 11400000, guid: 2d63b3c24f2c4c788af2124b454d0910, type: 2}
+  Narrative: {fileID: 11400000, guid: 50b8dd66b4fb4b6db74680f6dc80b688, type: 2}
