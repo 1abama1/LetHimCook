@@ -242,8 +242,18 @@ public sealed class CutsceneManager : MonoBehaviour
             fill.type = LightType.Point;
             fill.shadows = LightShadows.None;
             fill.color = def.stageLightColor;
-            fill.intensity = def.stageLightIntensity;
-            fill.range = 6f;
+            fill.intensity = def.stageLightIntensity * 2.8f;
+            fill.range = 7f;
+
+            // A low light behind the cast separates dark coats from the shutters.
+            var rim = new GameObject("Window light").AddComponent<Light>();
+            rim.transform.SetParent(_stageRoot.transform, false);
+            var back = Vector3.ProjectOnPlane(def.cameraLookOffset - def.cameraStartOffset, Vector3.up).normalized;
+            rim.transform.localPosition = def.cameraLookOffset + back * 1.5f + Vector3.up * 1.65f;
+            rim.type = LightType.Point;
+            rim.color = new Color(.49f, .76f, 1f);
+            rim.range = 4.6f;
+            rim.intensity = def.stageLightIntensity * 1.9f;
         }
         // The gameplay spawn may be visible even in a shot without Angelo.
         HideWorldActor(_player);
@@ -316,6 +326,12 @@ public sealed class CutsceneManager : MonoBehaviour
             }
             _mainCamera.enabled = false;
         }
+        // Keep the skyline local to the shot so the kitchen's ambient probe stays unchanged.
+        if (!_cutsceneCamera.TryGetComponent(out Skybox sky))
+            sky = _cutsceneCamera.gameObject.AddComponent<Skybox>();
+        sky.material = Resources.Load<Material>(def.stageLightColor.b > def.stageLightColor.r
+            ? "NaplesNight" : "NaplesDusk");
+        _cutsceneCamera.clearFlags = CameraClearFlags.Skybox;
         _cutsceneCamera.fieldOfView = def.fieldOfView;
         UpdateCameraDolly(def, anchor, 0f);
         _cutsceneCamera.gameObject.SetActive(true);
@@ -441,13 +457,13 @@ public sealed class CutsceneManager : MonoBehaviour
         _topBar = Bar(go.transform, "TopLetterbox", 1f, 92f);
         _bottomBar = Bar(go.transform, "BottomLetterbox", 0f, 166f);
 
-        _titleLabel = Label(_topBar, "SceneTitle", 22f, new Color(0.86f, 0.72f, 0.48f), Vector2.zero, new Vector2(0f, 44f), TextAlignmentOptions.Center);
+        _titleLabel = Label(_topBar, "SceneTitle", 24f, TrattoriaUI.Muted, Vector2.zero, new Vector2(0f, 44f), TextAlignmentOptions.Center);
         _titleLabel.characterSpacing = 7f;
         SetLabelWidth(_titleLabel, 0.24f, 0.76f);
-        _speakerLabel = Label(_bottomBar, "Speaker", 24f, new Color(0.92f, 0.78f, 0.50f), new Vector2(0f, 37f), new Vector2(0f, 34f), TextAlignmentOptions.Center);
+        _speakerLabel = Label(_bottomBar, "Speaker", 26f, TrattoriaUI.Gold, new Vector2(0f, 37f), new Vector2(0f, 34f), TextAlignmentOptions.Center);
         _speakerLabel.characterSpacing = 3f;
         SetLabelWidth(_speakerLabel, 0.12f, 0.88f);
-        _captionLabel = Label(_bottomBar, "Caption", 30f, new Color(0.95f, 0.93f, 0.86f), new Vector2(0f, -13f), new Vector2(0f, 78f), TextAlignmentOptions.Center);
+        _captionLabel = Label(_bottomBar, "Caption", 32f, TrattoriaUI.Cream, new Vector2(0f, -13f), new Vector2(0f, 78f), TextAlignmentOptions.Center);
         SetLabelWidth(_captionLabel, 0.12f, 0.88f);
         _captionLabel.textWrappingMode = TextWrappingModes.Normal;
 
@@ -457,10 +473,10 @@ public sealed class CutsceneManager : MonoBehaviour
         srt.anchorMin = srt.anchorMax = new Vector2(1f, 0.5f);
         srt.sizeDelta = new Vector2(170f, 42f);
         srt.anchoredPosition = new Vector2(-115f, 0f);
-        skipGo.GetComponent<Image>().color = new Color(0.18f, 0.16f, 0.14f, 0.92f);
+        skipGo.GetComponent<Image>().color = TrattoriaUI.Panel;
         _skipButton = skipGo.GetComponent<Button>();
         _skipButton.onClick.AddListener(Skip);
-        Label(skipGo.transform, "SkipLabel", 18f, new Color(0.86f, 0.80f, 0.68f), Vector2.zero, new Vector2(154f, 36f), TextAlignmentOptions.Center).text = "Skip [Esc]";
+        Label(skipGo.transform, "SkipLabel", 21f, TrattoriaUI.Cream, Vector2.zero, new Vector2(154f, 36f), TextAlignmentOptions.Center).text = "Skip [Esc]";
 
         go.SetActive(false);
     }
@@ -476,7 +492,7 @@ public sealed class CutsceneManager : MonoBehaviour
     {
         var go = new GameObject(name, typeof(RectTransform), typeof(Image));
         go.transform.SetParent(parent, false);
-        go.GetComponent<Image>().color = new Color(0.02f, 0.02f, 0.02f, 0.94f);
+        go.GetComponent<Image>().color = TrattoriaUI.Ink;
         var rt = (RectTransform)go.transform;
         rt.anchorMin = new Vector2(0f, edge);
         rt.anchorMax = new Vector2(1f, edge);
