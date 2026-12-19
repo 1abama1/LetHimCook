@@ -19,9 +19,9 @@ MonoBehaviour:
   fadeTransition: 1
   duration: 6.89
   anchorName: CutsceneAnchor_Freezer
-  cameraStartOffset: {x: -2.4, y: 1.9, z: 1.5}
-  cameraEndOffset: {x: -1.6, y: 1.7, z: 0.9}
-  cameraLookOffset: {x: 0, y: 1.1, z: 0}
+  cameraStartOffset: {x: -3.2, y: 1.96, z: 2.38}
+  cameraEndOffset: {x: -2.94, y: 1.7, z: 2.08}
+  cameraLookOffset: {x: -1.11, y: 1.03, z: 0.48}
   fieldOfView: 45
   stageLightColor: {r: 0.62, g: 0.78, b: 0.83, a: 1}
   stageLightIntensity: 0.52
@@ -31,8 +31,8 @@ MonoBehaviour:
   secondaryAudioDelay: 2.25
   actorCues:
   - role: 0
-    localPosition: {x: -1, y: 0, z: 0.4}
-    localEulerAngles: {x: 0, y: 70, z: 0}
+    localPosition: {x: -1.7, y: 0, z: 0.16}
+    localEulerAngles: {x: 0, y: 57, z: 0}
     animatorStateOrTrigger: Idle
     hideDuringPlayback: 0
     model: {fileID: 919132149155446097, guid: cab3e4491c7e2064885e39bcf6c71628, type: 3}

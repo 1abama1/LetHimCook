@@ -19,9 +19,9 @@ MonoBehaviour:
   fadeTransition: 1
   duration: 6.46
   anchorName: CutsceneAnchor_Corner
-  cameraStartOffset: {x: 1.8, y: 1.7, z: 1.8}
-  cameraEndOffset: {x: 1.2, y: 1.6, z: 1.2}
-  cameraLookOffset: {x: 0, y: 1.2, z: 0}
+  cameraStartOffset: {x: 1.13, y: 1.68, z: 2.23}
+  cameraEndOffset: {x: 0.85, y: 1.49, z: 1.86}
+  cameraLookOffset: {x: 0, y: 1.21, z: 0}
   fieldOfView: 45
   stageLightColor: {r: 0.52, g: 0.71, b: 0.62, a: 1}
   stageLightIntensity: 0.5
@@ -31,8 +31,11 @@ MonoBehaviour:
   secondaryAudioDelay: 0
   actorCues:
   - role: 4
+    model: {fileID: 5767950253544920718, guid: caa279dfe3d41d94ab5dcc404baa0ccd, type: 3}
+    animatorController: {fileID: 0}
+    avatar: {fileID: 0}
     localPosition: {x: 0, y: 0, z: 0}
-    localEulerAngles: {x: 0, y: -135, z: 0}
+    localEulerAngles: {x: 0, y: 32, z: 0}
     animatorStateOrTrigger: 
     hideDuringPlayback: 0
   dialogueBeats:

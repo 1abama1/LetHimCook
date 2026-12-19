@@ -19,10 +19,10 @@ MonoBehaviour:
   fadeTransition: 1
   duration: 9.97
   anchorName: CutsceneAnchor_Pass
-  cameraStartOffset: {x: -2.5, y: 1.75, z: -2}
-  cameraEndOffset: {x: -1.9, y: 1.65, z: -1.4}
-  cameraLookOffset: {x: 0.2, y: 1, z: 0}
-  fieldOfView: 45
+  cameraStartOffset: {x: -2.12, y: 1.57, z: -2.86}
+  cameraEndOffset: {x: -2.08, y: 1.46, z: -2.43}
+  cameraLookOffset: {x: -0.55, y: 1.02, z: 0.2}
+  fieldOfView: 51
   stageLightColor: {r: 1, g: 0.79, b: 0.57, a: 1}
   stageLightIntensity: 0.82
   timelineAsset: {fileID: 11400000, guid: dfbb4ddb5853a844a80e186165625c5e, type: 2}
@@ -31,23 +31,29 @@ MonoBehaviour:
   secondaryAudioDelay: 0
   actorCues:
   - role: 5
-    localPosition: {x: 0.6, y: 0, z: 0.4}
-    localEulerAngles: {x: 0, y: -90, z: 0}
+    model: {fileID: 6207353207250912383, guid: a7118e550980366429f6c5d465a74662, type: 3}
+    animatorController: {fileID: 0}
+    avatar: {fileID: 0}
+    localPosition: {x: 1.34, y: 0, z: 0.61}
+    localEulerAngles: {x: 0, y: -122, z: 0}
     animatorStateOrTrigger: 
     hideDuringPlayback: 0
   - role: 6
-    localPosition: {x: 0.9, y: 0, z: -0.35}
-    localEulerAngles: {x: 0, y: -100, z: 0}
+    model: {fileID: 2584460227744012133, guid: d0219e34624c74d4091e3678b91ad232, type: 3}
+    animatorController: {fileID: 0}
+    avatar: {fileID: 0}
+    localPosition: {x: 1.41, y: 0, z: -0.51}
+    localEulerAngles: {x: 0, y: -112, z: 0}
     animatorStateOrTrigger: 
     hideDuringPlayback: 0
   - role: 0
-    localPosition: {x: -1.1, y: 0, z: 0}
-    localEulerAngles: {x: 0, y: 90, z: 0}
-    animatorStateOrTrigger: Idle
-    hideDuringPlayback: 0
     model: {fileID: 919132149155446097, guid: cab3e4491c7e2064885e39bcf6c71628, type: 3}
     animatorController: {fileID: 9100000, guid: 78dff737c6c6b3b4494a61556f46734e, type: 2}
     avatar: {fileID: 9000000, guid: ce42fc79ad28498419b084ec6183e471, type: 3}
+    localPosition: {x: -1.85, y: 0, z: -0.05}
+    localEulerAngles: {x: 0, y: 109, z: 0}
+    animatorStateOrTrigger: Idle
+    hideDuringPlayback: 0
   dialogueBeats:
   - startTime: 0.45
     endTime: 6.13

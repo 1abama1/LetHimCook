@@ -51,6 +51,10 @@ public sealed class CutsceneActorProxy : MonoBehaviour
             foreach (var col in instance.GetComponentsInChildren<Collider>(true)) col.enabled = false;
             if (role == CutsceneActorRole.Angelo)
             {
+                // Keep work tools out of the staged conversations.
+                foreach (var child in instance.GetComponentsInChildren<Transform>(true))
+                    if (child.name == "KNIFE") child.gameObject.SetActive(false);
+
                 // Match the facing scale on the playable Powar prefab.
                 var scale = instance.transform.localScale;
                 instance.transform.localScale = new Vector3(scale.x, scale.y, -Mathf.Abs(scale.z));

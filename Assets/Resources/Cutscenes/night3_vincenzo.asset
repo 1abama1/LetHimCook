@@ -19,9 +19,9 @@ MonoBehaviour:
   fadeTransition: 1
   duration: 11.82
   anchorName: CutsceneAnchor_Alley
-  cameraStartOffset: {x: -3, y: 2.1, z: -2.8}
-  cameraEndOffset: {x: -2.2, y: 1.9, z: -2}
-  cameraLookOffset: {x: 0, y: 0.9, z: 0}
+  cameraStartOffset: {x: -1.45, y: 1.65, z: -2.32}
+  cameraEndOffset: {x: -1.03, y: 1.48, z: -1.78}
+  cameraLookOffset: {x: 0.61, y: 0.9, z: 0.46}
   fieldOfView: 45
   stageLightColor: {r: 0.56, g: 0.69, b: 1, a: 1}
   stageLightIntensity: 0.68
@@ -32,7 +32,7 @@ MonoBehaviour:
   actorCues:
   - role: 2
     localPosition: {x: 0.6, y: 0, z: 0.5}
-    localEulerAngles: {x: 0, y: -135, z: 0}
+    localEulerAngles: {x: 0, y: -141, z: 0}
     animatorStateOrTrigger: Idle
     hideDuringPlayback: 0
     model: {fileID: 919132149155446097, guid: e22f3ed01cd25ac46a8fd08402cde04d, type: 3}

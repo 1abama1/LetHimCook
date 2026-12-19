@@ -8,8 +8,8 @@
 |Vincenzo|Bomzh1 1,676, alternatives 1,636 and 1,862. Locomotion and idle. No fatal event animation in campaign.|Check hunch and surplus costume. Keep accident off screen.|
 |Corbo and patrol|Inspector 2,616 and COP 2,256. Both have check clips. Inspector is installed at runtime.|Over 2,000 by 616 and 256. Reduce hidden geometry in source copies, protecting faces, silhouette, weights and bind pose. Review clipboard, glasses and inspection contact.|
 |Customers|Three models, 1,260 / 1,690 / 1,538, walk and idle. Window queue and gameplay reactions.|Missing dedicated eat and sick clips, seated routing and class-specific dialogue.|
-|Pasquale, Felicia and Beatrice|Dialogue and outcome text. No dedicated imported rigs found.|Art tasks below.|
-|Lorenzo|Existing apparition sprite with timed fade and text.|No unique period suit model or recorded whispers.|
+|Pasquale, Felicia and Beatrice|Dedicated SK_ prefabs under Assets/Models/StoryCast. Separate head and shoulder pivots, shared 1024² point-filtered atlas.|Review the document, folded linens, rabbit and drawing during the reach poses.|
+|Lorenzo|In-world apparition sprite and a separate SK_Lorenzo prefab for the cinematic.|Review the head turn and cigarette silhouette. No recorded whispers.|
 |Buildings and street|Three 524-triangle facades, Street 1,234, fence 352. Morning includes six Dumpster components and baked navigation.|Check occlusion under chase, variants, wet treatment, laundry and period dressing.|
 |Kitchen|KuhnyaOSNOV 2,558 across 17 meshes. LOOKOUT 14,356 across 153. Morning has four stations, 14 counters, a dispenser, two bins, a cupboard and a pass.|Check per-piece 300–600 budget and 0.5 m grid. Aggregate FBX size is not a per-module comparison.|
 |Freezer|PF_Station_Freezer, 5 × 4 m interior, 204-triangle locker shell, 108-triangle door, four 36-triangle parcels. LOOKOUT grinder with 32-triangle moving crank.|Inspect thresholds and labels. Refine metal, frost, gasket, rail, rosemary and condensation. No detailed moving screw.|

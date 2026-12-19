@@ -19,9 +19,9 @@ MonoBehaviour:
   fadeTransition: 1
   duration: 6.54
   anchorName: CutsceneAnchor_Kitchen
-  cameraStartOffset: {x: -2.2, y: 2, z: -2.5}
-  cameraEndOffset: {x: -1.5, y: 1.8, z: -1.9}
-  cameraLookOffset: {x: 0, y: 1, z: 0}
+  cameraStartOffset: {x: 2.9, y: 1.83, z: -2.96}
+  cameraEndOffset: {x: 2.55, y: 1.62, z: -2.6}
+  cameraLookOffset: {x: 1.86, y: 1.13, z: -0.1}
   fieldOfView: 45
   stageLightColor: {r: 1, g: 0.86, b: 0.64, a: 1}
   stageLightIntensity: 0.4
@@ -31,8 +31,8 @@ MonoBehaviour:
   secondaryAudioDelay: 0
   actorCues:
   - role: 0
-    localPosition: {x: 0, y: 0, z: 0}
-    localEulerAngles: {x: 0, y: 20, z: 0}
+    localPosition: {x: 1.92, y: 0, z: -0.05}
+    localEulerAngles: {x: 0, y: 152, z: 0}
     animatorStateOrTrigger: Idle
     hideDuringPlayback: 0
     model: {fileID: 919132149155446097, guid: cab3e4491c7e2064885e39bcf6c71628, type: 3}

@@ -237,6 +237,8 @@ public sealed class CutsceneManager : MonoBehaviour
             fill.intensity = def.stageLightIntensity;
             fill.range = 6f;
         }
+        // The gameplay spawn may be visible even in a shot without Angelo.
+        HideWorldActor(_player);
         if (def.actorCues == null) return;
 
         foreach (var cue in def.actorCues)
@@ -248,26 +250,28 @@ public sealed class CutsceneManager : MonoBehaviour
 
             Component worldActor = cue.role switch
             {
-                CutsceneActorRole.Angelo => _player,
                 CutsceneActorRole.Corbo => FindFirstObjectByType<InspectorAI>(),
                 CutsceneActorRole.Vincenzo => FindFirstObjectByType<HomelessNPC>(),
                 _ => null
             };
-            if (worldActor != null)
-            {
-                foreach (var renderer in worldActor.GetComponentsInChildren<Renderer>())
-                {
-                    if (renderer.forceRenderingOff) continue;
-                    renderer.forceRenderingOff = true;
-                    _hiddenWorldRenderers.Add(renderer);
-                }
-            }
+            HideWorldActor(worldActor);
 
             if (string.IsNullOrEmpty(cue.animatorStateOrTrigger)) continue;
             var animator = actor.GetComponentInChildren<Animator>();
             if (animator == null || animator.runtimeAnimatorController == null) continue;
             int state = Animator.StringToHash($"{animator.GetLayerName(0)}.{cue.animatorStateOrTrigger}");
             if (animator.HasState(0, state)) animator.Play(state, 0, 0f);
+        }
+    }
+
+    private void HideWorldActor(Component actor)
+    {
+        if (actor == null) return;
+        foreach (var renderer in actor.GetComponentsInChildren<Renderer>())
+        {
+            if (renderer.forceRenderingOff) continue;
+            renderer.forceRenderingOff = true;
+            _hiddenWorldRenderers.Add(renderer);
         }
     }
 

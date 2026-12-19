@@ -17,6 +17,58 @@ using Object = UnityEngine.Object;
 
 public class DemoSceneTests
 {
+    // Capture presentation evidence only on request. Batch mode has no screen backbuffer.
+    static readonly bool CaptureFrames = Environment.GetCommandLineArgs().Contains("-captureDemoFrames");
+
+    static void CaptureFrame(Camera camera, Canvas canvas, string name, int width, int height)
+    {
+        if (!CaptureFrames) return;
+        var scaler = canvas.GetComponent<CanvasScaler>();
+        var reference = scaler.referenceResolution;
+        float x = width / reference.x, y = height / reference.y;
+        float scale = scaler.screenMatchMode == CanvasScaler.ScreenMatchMode.Expand
+            ? Mathf.Min(x, y)
+            : Mathf.Pow(x, 1 - scaler.matchWidthOrHeight) * Mathf.Pow(y, scaler.matchWidthOrHeight);
+        var previousTexture = camera.targetTexture;
+        var previousActive = RenderTexture.active;
+        var previousMode = canvas.renderMode;
+        var previousCamera = canvas.worldCamera;
+        float previousDistance = canvas.planeDistance;
+        float previousScale = canvas.scaleFactor;
+        var target = RenderTexture.GetTemporary(width, height, 24);
+        var image = new Texture2D(width, height, TextureFormat.RGB24, false);
+        try
+        {
+            // Reuse the live UI and its CanvasScaler settings on the camera's render target.
+            camera.targetTexture = target;
+            scaler.enabled = false;
+            canvas.renderMode = RenderMode.ScreenSpaceCamera;
+            canvas.worldCamera = camera;
+            canvas.planeDistance = camera.nearClipPlane + 0.1f;
+            canvas.scaleFactor = scale;
+            Canvas.ForceUpdateCanvases();
+            camera.Render();
+            RenderTexture.active = target;
+            image.ReadPixels(new Rect(0, 0, width, height), 0, 0);
+            image.Apply();
+            System.IO.Directory.CreateDirectory("Logs/Frames");
+            System.IO.File.WriteAllBytes($"Logs/Frames/{name}-{width}x{height}.png", image.EncodeToPNG());
+        }
+        finally
+        {
+            RenderTexture.active = previousActive;
+            camera.targetTexture = previousTexture;
+            canvas.worldCamera = previousCamera;
+            canvas.planeDistance = previousDistance;
+            canvas.renderMode = previousMode;
+            canvas.scaleFactor = previousScale;
+            scaler.enabled = true;
+            Canvas.ForceUpdateCanvases();
+            RenderTexture.ReleaseTemporary(target);
+            Object.Destroy(image);
+        }
+    }
+
     static Type Game(string name) => Type.GetType(name + ", Assembly-CSharp", true);
     static object Read(object target, string property) => target.GetType().GetProperty(property).GetValue(target);
     static object Field(object target, string name) => target.GetType().GetField(name).GetValue(target);
@@ -97,6 +149,8 @@ public class DemoSceneTests
         yield return WaitUntil(() => Find("ShopUI") != null && (bool)Read(Find("ShopUI"), "IsShopping"), "Morning market");
         if (day == 4)
             Assert.That(Read(Find("StoryManager"), "StoryBatchAvailable"), Is.True, "The grinder scene unlocks the batch");
+        if (CaptureFrames && onMarket != null)
+            yield return new WaitForSecondsRealtime(.35f);
         onMarket?.Invoke();
         Call(Find("ShopUI"), "OnContinuePressed");
         yield return WaitUntil(() => State == "MorningPreparation" && (bool)Read(Manager, "IsWorldAvailable"), "Preparation");
@@ -303,6 +357,9 @@ public class DemoSceneTests
 
             var usable = FindButton("UsableStock");
             var unsafeStock = FindButton("UnsafeStock");
+            if (CaptureFrames)
+                foreach (var (w, h) in new[] { (1280, 720), (1600, 900), (1920, 1080) })
+                    CaptureFrame(Camera.main, unsafeStock.GetComponentInParent<Canvas>().rootCanvas, "market", w, h);
             var marketTomato = FindRow("MarketCard_Tomato");
             var buy = marketTomato.GetComponentInChildren<Button>();
             int price = 5;
@@ -568,6 +625,9 @@ public class DemoSceneTests
             Assert.That(Time.timeScale, Is.Zero);
 #if UNITY_EDITOR
             ScreenCapture.CaptureScreenshot("Logs/stabilization-day-summary.png");
+            if (CaptureFrames)
+                foreach (var (w, h) in new[] { (1024, 768), (1280, 720), (1366, 768), (1600, 900), (1920, 1080), (2560, 1440), (3440, 1440) })
+                    CaptureFrame(Camera.main, button.GetComponentInParent<Canvas>().rootCanvas, "shift", w, h);
             yield return null;
 #endif
             InputSystem.QueueStateEvent(keyboard, new KeyboardState());
@@ -611,6 +671,11 @@ public class DemoSceneTests
             source.loop && source.gameObject.name.StartsWith("SFX_Source_"));
         var clip = loop.clip;
         Assert.That(clip.name, Is.EqualTo("Skillet"));
+        string[] cueKeys = { "day_start", "night_start", "customer_arrive", "cook_done", "warning" };
+        var signals = cueKeys.Select(key => (AudioClip)Call(audio, "Cue", key)).ToArray();
+        Assert.That(signals.All(signal => signal != null), Is.True);
+        Assert.That(signals.Distinct().Count(), Is.EqualTo(cueKeys.Length),
+            "Service, danger and time of day each have a distinct audible signal");
         var modal = Game("ModalPause");
         modal.GetMethod("Acquire").Invoke(null, new object[] { fryer });
         try
@@ -1622,6 +1687,12 @@ public class DemoSceneTests
             var caption = GameObject.Find("Caption").GetComponent<TMP_Text>();
             yield return WaitUntil(() => director.playableAsset != null && director.time > 0 && caption.text.Length > 0,
                 id + " plays the Timeline and shows dialogue");
+            if (CaptureFrames)
+            {
+                yield return new WaitForSecondsRealtime(0.92f);
+                CaptureFrame(GameObject.Find("CutsceneCamera").GetComponent<Camera>(),
+                    caption.GetComponentInParent<Canvas>().rootCanvas, id, 1280, 720);
+            }
             if (id == "opening_ultimatum")
             {
                 var speaker = GameObject.Find("Speaker").GetComponent<TMP_Text>();
@@ -1637,7 +1708,17 @@ public class DemoSceneTests
             foreach (var actor in actors)
             {
                 string role = Field(actor, "role").ToString();
-                if (role != "Angelo" && role != "Corbo" && role != "Vincenzo") continue;
+                Assert.That(actor.GetComponentsInChildren<Collider>(true).Any(c => c.enabled), Is.False, role);
+                if (role is "Pasquale" or "Lorenzo" or "Felicia" or "Beatrice")
+                {
+                    var parts = actor.GetComponentsInChildren<MeshFilter>();
+                    Assert.That(parts.Length, Is.EqualTo(4), role);
+                    Assert.That(parts.Sum(p => p.sharedMesh.triangles.Length / 3), Is.InRange(1, 2000), role);
+                    var texture = actor.GetComponentInChildren<Renderer>().sharedMaterial.mainTexture;
+                    Assert.That(texture.width, Is.EqualTo(1024));
+                    Assert.That(texture.height, Is.EqualTo(1024));
+                    Assert.That(texture.filterMode, Is.EqualTo(FilterMode.Point));
+                }
                 Assert.That(Field(actor, "isTemporaryFallbackProxy"), Is.False, id + " / " + role);
                 Assert.That(actor.GetComponentInChildren<Renderer>(true), Is.Not.Null, role);
             }

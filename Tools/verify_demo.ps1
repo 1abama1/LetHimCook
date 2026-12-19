@@ -1,7 +1,7 @@
 # Windows / Unity Hub. Run one lane at a time against this checkout.
 [CmdletBinding()]
 param(
-    [ValidateSet("EditMode", "Freezer", "Service", "Presentation", "Regression", "Campaign", "PlayMode", "Build")]
+    [ValidateSet("EditMode", "Freezer", "Service", "Presentation", "Capture", "Regression", "Campaign", "PlayMode", "Build")]
     [string] $Lane = "Freezer",
     [string] $Editor
 )
@@ -36,6 +36,7 @@ $filters = @{
         "NightLootIsAwardedOnceAndArrestIsChargedOnce"
     )
 }
+$filters.Capture = $filters.Presentation
 $filters.Regression = $filters.Freezer + $filters.Service + $filters.Presentation
 $stamp = Get-Date -Format "yyyyMMdd-HHmmss-fff"
 New-Item -ItemType Directory -Path "$root/Logs" -Force | Out-Null
@@ -52,6 +53,7 @@ if ($Lane -eq "Build") {
     }
 }
 Write-Output "Unity $version / $Lane / $prefix.log"
+if ($Lane -eq "Capture") { $arguments += " -captureDemoFrames" }
 $proc = Start-Process -FilePath $Editor -WindowStyle Hidden -ArgumentList $arguments -PassThru
 $proc.WaitForExit()
 if ($proc.ExitCode -ne 0) { throw "Unity exited with $($proc.ExitCode). See $prefix.log" }
