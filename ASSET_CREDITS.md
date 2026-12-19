@@ -5,7 +5,7 @@ RBS Lite's assigned roles are 1ABAMA1 for systems, design and build engineering,
 |Group|Origin and action before public distribution|
 |---|---|
 |Models, rigs, scenes and texture sheets|Inherited from the supplied project. See [model list](docs/evidence/model-table.md) and [images](docs/evidence/texture-audit.csv). Ask Uz0r0 to link source files and identify any third-party components.|
-|Story cast|Original PSX-style models, atlas and rigid-part gestures created for this demo with [CastBuilder](Assets/Editor/CastBuilder.cs) and [StageGesture](Assets/Scripts/Core/StageGesture.cs). No external mesh or texture source.|
+|Story cast|Original rounded low-poly models, shared atlas and scene-timed character poses created for this demo with [CastBuilder](Assets/Editor/CastBuilder.cs) and [StageGesture](Assets/Scripts/Core/StageGesture.cs). No external mesh or texture source.|
 |Cellar, crank and two food meshes|Codex-generated project geometry and materials from CellarArt.cs. Five original menu sprites come from MenuIcons.cs. The grinder body and its materials reuse the existing LOOKOUT asset.|
 |Narrative and dialogue|Team design sources, existing project text and new AI-assisted adaptation. BobbikMan to approve final lines and translations.|
 |Music and effects|[Every serialized key](docs/evidence/cue-map.md) maps to its source file. Twelve synthesized WAVs (including Skillet, PassBell, DoorBell, MorningStrings, Vespers and Knock) were made for the project with Tools/create_foley.py. All other files predate the candidate. Names including freesound_community, universfield, mrstokes302 and sinneschlosen are clues only. Obtain original creator, URL, license text, retrieval date and proof for each file, or replace it.|

@@ -7,7 +7,7 @@ using Object = UnityEngine.Object;
 
 namespace LetHimCook.Editor
 {
-    // Hard-edged profiles, measured in metres. Each moving part has its own pivot.
+    // Each part is measured in metres around the joint that moves it.
     public static class CastBuilder
     {
         const string Folder = "Assets/Models/StoryCast";
@@ -30,18 +30,7 @@ namespace LetHimCook.Editor
                 for (int v = 0; v < 128; v++)
                 for (int u = 0; u < 128; u++)
                 {
-                    var ink = (Ink)tile;
-                    float light = .84f + (v / 16) * .022f;
-                    if (ink == Ink.Suit && (u + 4) % 23 < 2) light += .58f;
-                    if (ink == Ink.Knit && ((u / 6 + v / 4) & 1) == 0) light += .09f;
-                    if (ink == Ink.Apron && (v < 10 || v > 116)) light -= .17f;
-                    var color = dye * light;
-                    if (ink == Ink.Skirt)
-                    {
-                        int x = (u + (v/40 % 2)*19) % 40 - 20, y = v % 40 - 20;
-                        if (Mathf.Abs(x) < 3 && Mathf.Abs(y) < 7 || Mathf.Abs(y) < 3 && Mathf.Abs(x) < 7)
-                            color = new Color(.95f, .72f, .46f);
-                    }
+                    var color = dye * Mathf.Lerp(.90f, 1f, v / 127f);
                     color.a = 1;
                     pixels[(tile / 8 * 128 + v) * 1024 + tile % 8 * 128 + u] = color;
                 }
@@ -73,6 +62,7 @@ namespace LetHimCook.Editor
             readonly List<Vector3> vertices = new();
             readonly List<Vector2> uv = new();
             readonly List<int> indices = new();
+            readonly Dictionary<int, Vector3> sideNormals = new();
             readonly Vector3 pivot;
 
             public Part(float x, float y, float z = 0) => pivot = new Vector3(x, y, z);
@@ -96,14 +86,61 @@ namespace LetHimCook.Editor
                     var r = rings[k];
                     return new Vector3(x+r.rx*Mathf.Sin(a), r.y, z+r.rz*Mathf.Cos(a));
                 }
-                for (int i=0; i<sides; i++)
+                int end = rings.Length - 1;
+                Vector3 Normal(int ring, int side)
                 {
-                    int end = rings.Length-1;
-                    for (int k=0; k<end; k++)
-                        Face(c, Point(k,i), Point(k,i+1), Point(k+1,i+1), Point(k+1,i));
-                    if (i == 0 || i == sides-1) continue;
-                    Cap(c, Point(0,0), Point(0,i+1), Point(0,i));
-                    Cap(c, Point(end,0), Point(end,i), Point(end,i+1));
+                    var around = Point(ring, side + 1) - Point(ring, side - 1);
+                    var up = Point(Mathf.Min(ring + 1, end), side) - Point(Mathf.Max(ring - 1, 0), side);
+                    return Vector3.Cross(around, up).normalized;
+                }
+
+                for (int side = 0; side < sides; side++)
+                {
+                    for (int ring = 0; ring < end; ring++)
+                    {
+                        int first = vertices.Count;
+                        Face(c, Point(ring, side), Point(ring, side + 1),
+                            Point(ring + 1, side + 1), Point(ring + 1, side));
+                        if (sides == 4) continue;
+                        sideNormals.Add(first, Normal(ring, side));
+                        sideNormals.Add(first + 1, Normal(ring, side + 1));
+                        sideNormals.Add(first + 2, Normal(ring + 1, side + 1));
+                        sideNormals.Add(first + 3, Normal(ring + 1, side));
+                    }
+                    if (side == 0 || side == sides - 1) continue;
+                    Cap(c, Point(0, 0), Point(0, side + 1), Point(0, side));
+                    Cap(c, Point(end, 0), Point(end, side), Point(end, side + 1));
+                }
+            }
+
+            public void Round(Ink c, float x, float y, float z, float rx, float ry, float rz,
+                int sides = 8, int bands = 4)
+            {
+                int first = vertices.Count;
+                for (int ring = 0; ring <= bands; ring++)
+                {
+                    float v = ring / (float)bands;
+                    float pitch = Mathf.PI * (v - .5f);
+                    for (int side = 0; side <= sides; side++)
+                    {
+                        float u = side / (float)sides;
+                        float yaw = (side - .5f) * 2f * Mathf.PI / sides;
+                        float radial = Mathf.Cos(pitch);
+                        var unit = new Vector3(Mathf.Sin(yaw) * radial, Mathf.Sin(pitch), Mathf.Cos(yaw) * radial);
+                        vertices.Add(new Vector3(x + unit.x * rx, y + unit.y * ry, z + unit.z * rz) - pivot);
+                        uv.Add(Tex(c, u, v));
+                        sideNormals.Add(vertices.Count - 1, new Vector3(unit.x / rx, unit.y / ry, unit.z / rz).normalized);
+                    }
+                }
+
+                int stride = sides + 1;
+                for (int ring = 0; ring < bands; ring++)
+                for (int side = 0; side < sides; side++)
+                {
+                    int bottom = first + ring * stride + side;
+                    int top = bottom + stride;
+                    if (ring != 0) indices.AddRange(new[] { bottom, bottom + 1, top + 1 });
+                    if (ring != bands - 1) indices.AddRange(new[] { bottom, top + 1, top });
                 }
             }
 
@@ -121,11 +158,11 @@ namespace LetHimCook.Editor
                 Shape(c,x,z,4,(y-h*.5f,rx,rz),(y+h*.5f,rx,rz));
             }
 
-            public int Bake(GameObject root, Material mat, string name)
+            public int Bake(GameObject root, Material mat, string name, Transform parent = null)
             {
                 var part = new GameObject(name, typeof(MeshFilter), typeof(MeshRenderer));
-                part.transform.SetParent(root.transform,false);
-                part.transform.localPosition = pivot;
+                part.transform.SetParent(parent == null ? root.transform : parent, false);
+                part.transform.localPosition = parent == null ? pivot : pivot - parent.localPosition;
                 string path = $"{Folder}/{root.name}_{name}.asset";
                 var mesh = AssetDatabase.LoadAssetAtPath<Mesh>(path);
                 if (mesh) mesh.Clear();
@@ -138,6 +175,9 @@ namespace LetHimCook.Editor
                 mesh.SetUVs(0, uv);
                 mesh.SetTriangles(indices, 0);
                 mesh.RecalculateNormals();
+                var normals = mesh.normals;
+                foreach (var normal in sideNormals) normals[normal.Key] = normal.Value;
+                mesh.normals = normals;
                 mesh.RecalculateBounds();
                 EditorUtility.SetDirty(mesh);
                 part.GetComponent<MeshFilter>().sharedMesh = mesh;
@@ -163,27 +203,30 @@ namespace LetHimCook.Editor
                 foreach (int side in new[]{-1,1})
                 {
                     float x = .128f*side;
-                    body.Shape(Ink.InkBlack,x,.05f,8,(.01f,.123f,.21f),(.082f,.126f,.215f),(.15f,.102f,.159f));
+                    body.Shape(Ink.InkBlack, x, .06f, 8, (.015f, .102f, .153f), (.044f, .134f, .183f),
+                        (.109f, .13f, .177f), (.17f, .078f, .09f));
                     body.Shape(family ? Ink.Socks : coat,x,0,6,(.123f,.096f,.107f),(.34f,.105f,.12f),(.68f,.129f,.137f));
                     var arm = side<0 ? left : right;
                     float a = .29f*side;
-                    arm.Shape(coat,a,0,6,(.655f,.082f,.09f),(.955f,.11f,.114f),(1.086f,.087f,.101f));
-                    arm.Shape(Ink.Linen,a,0,6,(.617f,.081f,.088f),(.668f,.087f,.089f));
-                    arm.Shape(skin,a,.018f,7,(.504f,.05f,.058f),(.565f,.086f,.088f),(.631f,.069f,.071f));
-                    arm.Block(skin,a-side*.063f,.572f,.056f,.049f,.075f,.052f);
+                    arm.Shape(coat, a, 0, 8, (.632f, .068f, .076f), (.69f, .089f, .10f),
+                        (.966f, .114f, .112f), (1.056f, .093f, .096f), (1.107f, .047f, .05f));
+                    arm.Shape(Ink.Linen, a, 0, 6, (.615f, .075f, .083f), (.667f, .088f, .094f));
+                    arm.Round(skin, a - side * .014f, .561f, .029f, .092f, .081f, .08f, 8, 3);
                 }
                 if (family)
                 {
-                    body.Shape(child ? Ink.Plum : Ink.Skirt,0,0,10,(.32f,.352f,.264f),(.39f,.331f,.254f),(.8f,.228f,.172f));
+                    body.Shape(child ? Ink.Plum : Ink.Skirt, 0, 0, 10, (.33f, .29f, .225f),
+                        (.379f, .321f, .249f), (.58f, .281f, .222f), (.8f, .228f, .172f));
                     body.Shape(coat,0,0,8,(.67f,.252f,.186f),(.91f,.24f,.18f),(1.054f,.292f,.169f),(1.125f,.141f,.141f));
                     body.Face(Ink.Apron,new(-.198f,.415f,.264f),new(.198f,.415f,.264f),new(.128f,.816f,.183f),new(-.128f,.816f,.183f));
-                    body.Block(Ink.Apron,0,.883f,.17f,.253f,.253f,.033f);
+                    body.Round(Ink.Apron, 0, .883f, .164f, .134f, .139f, .048f, 8, 3);
                     body.Block(Ink.Wine,0,.765f,.186f,.435f,.046f,.027f);
                     for (int i=0; i<2; i++) body.Block(Ink.Brass,0,.875f+i*.078f,.19f,.032f,.032f,.02f);
                 }
                 else
                 {
-                    body.Shape(coat,0,0,8,(.54f,.31f,.218f),(.77f,.27f,.195f),(1.063f,.357f,.198f),(1.154f,.156f,.145f));
+                    body.Shape(coat, 0, 0, 10, (.53f, .249f, .171f), (.65f, .302f, .217f),
+                        (.92f, .319f, .2f), (1.066f, .312f, .196f), (1.15f, .166f, .128f));
                     body.Face(Ink.Linen,new(-.04f,.813f,.2f),new(.04f,.813f,.2f),new(.15f,1.126f,.166f),new(-.15f,1.126f,.166f));
                     for (int side=-1;side<=1;side+=2)
                     {
@@ -196,31 +239,29 @@ namespace LetHimCook.Editor
                     for (int i=0; i<3; i++) body.Block(Ink.Brass,0,.624f+i*.085f,.206f,.027f,.027f,.016f);
                 }
                 body.Shape(skin,0,0,8,(1.065f,.123f,.106f),(1.265f,.105f,.111f));
-                head.Shape(skin,0,0,10,(1.16f,.145f,.15f),(1.244f,.252f,.228f),(1.414f,.298f,.269f),(1.575f,.263f,.239f),(1.676f,.17f,.172f));
-                head.Shape(hair,0,-.014f,10,(1.51f,.296f,.282f),(1.614f,.289f,.274f),(1.717f,.197f,.19f),(1.738f,.115f,.097f));
-                head.Shape(hair,0,-.149f,8,(family ? 1.188f : 1.312f,.216f,.117f),(1.47f,.303f,.164f),(1.61f,.256f,.145f));
-                foreach (int side in new[]{-1,1})
+                float eyeY = ghost ? 1.479f : 1.483f;
+                float eyeX = child ? .125f : .116f;
+                float faceWidth = child ? .344f : boss ? .333f : .321f;
+                head.Round(skin, 0, 1.431f, 0, faceWidth, .274f, .286f, 12, 7);
+                head.Round(hair, 0, 1.577f, -.059f, faceWidth + .014f, .182f, .234f, 10, 5);
+                head.Round(hair, 0, family ? 1.402f : 1.492f, -.16f,
+                    faceWidth - .009f, family ? .229f : .153f, .154f, 8, 4);
+                foreach (int side in new[] { -1, 1 })
                 {
-                    float x = side*.108f;
-                    head.Shape(skin,side*.272f,0,6,(1.304f,.035f,.042f),(1.387f,.058f,.069f),(1.441f,.04f,.041f));
-                    head.Block(hair,side*.246f,1.464f,.114f,.063f,.174f,.079f);
-                    head.Block(ghost ? Ink.Teal : Ink.Eye,x,1.405f,.252f,.102f,.063f,.022f);
-                    head.Block(Ink.InkBlack,x,1.406f,.267f,.044f,.062f,.018f);
-                    head.Block(Ink.Eye,x-.011f,1.424f,.278f,.014f,.014f,.009f);
-                    float tilt = family ? -.012f : .023f;
-                    head.Face(hair,new(x-.071f,1.451f-side*tilt,.272f),new(x+.071f,1.451f+side*tilt,.272f),
-                        new(x+.071f,1.477f+side*tilt,.272f),new(x-.071f,1.477f-side*tilt,.272f));
-                    if (family) head.Block(Ink.Rose,side*.167f,1.346f,.222f,.06f,.024f,.018f);
+                    head.Round(skin, side * (faceWidth - .011f), 1.411f, .011f, .058f, .077f, .063f, 8, 3);
+                    if (family)
+                        head.Round(Ink.Rose, side * .185f, 1.399f, .228f, .062f, .031f, .024f, 8, 3);
                 }
-                head.Shape(ghost ? Ink.Ash : Ink.Shadow,0,.248f,5,(1.316f,.058f,.069f),(1.349f,.062f,.072f),(1.42f,.024f,.029f));
-                head.Block(Ink.Wine,0,1.259f,.23f,.112f,.019f,.014f);
+                head.Round(skin, 0, 1.412f, .271f, boss ? .074f : .058f, .048f, .067f, 8, 4);
+
                 if (boss)
                 {
-                    head.Shape(Ink.InkBlack,0,.016f,12,(1.537f,.415f,.389f),(1.573f,.412f,.377f));
-                    head.Shape(Ink.Lapel,0,0,10,(1.56f,.321f,.309f),(1.808f,.265f,.262f),(1.839f,.188f,.171f));
-                    head.Shape(Ink.Wine,0,0,10,(1.575f,.331f,.32f),(1.643f,.317f,.304f));
-                    head.Block(Ink.Gold,-.22f,1.617f,.224f,.056f,.044f,.04f);
-                    head.Block(Ink.Hair,0,1.293f,.252f,.221f,.044f,.053f);
+                    head.Round(Ink.InkBlack, 0, 1.65f, .01f, .421f, .046f, .356f, 12, 4);
+                    head.Shape(Ink.Lapel, 0, -.008f, 12, (1.647f, .308f, .272f),
+                        (1.822f, .271f, .244f), (1.867f, .215f, .199f));
+                    head.Shape(Ink.Wine, 0, -.008f, 12, (1.653f, .313f, .277f), (1.701f, .304f, .266f));
+                    head.Round(Ink.Hair, -.058f, 1.362f, .271f, .087f, .03f, .041f, 8, 3);
+                    head.Round(Ink.Hair, .058f, 1.362f, .271f, .087f, .03f, .041f, 8, 3);
                     right.Shape(Ink.Wood,.292f,.067f,6,(.014f,.017f,.017f),(.57f,.026f,.026f));
                     right.Block(Ink.Gold,.29f,.572f,.092f,.126f,.045f,.06f);
                     right.Block(Ink.Brass,.29f,.04f,.067f,.039f,.055f,.039f);
@@ -230,16 +271,16 @@ namespace LetHimCook.Editor
                 }
                 else if (ghost)
                 {
-                    head.Block(Ink.Linen,.133f,1.257f,.306f,.029f,.028f,.196f);
-                    head.Block(Ink.Cherry,.133f,1.257f,.411f,.032f,.032f,.035f);
-                    head.Block(Ink.Hair,-.076f,1.54f,.252f,.094f,.093f,.055f);
+                    head.Round(Ink.Linen, .095f, 1.337f, .297f, .018f, .018f, .087f, 6, 3);
+                    head.Round(Ink.Cherry, .095f, 1.337f, .38f, .019f, .019f, .016f, 6, 3);
+                    head.Round(hair, -.10f, 1.644f, .127f, .205f, .089f, .133f, 10, 4);
                 }
                 else if (child)
                 {
                     for (int side=-1; side<=1; side+=2)
                     {
-                        head.Shape(hair,side*.294f,-.112f,7,(1.17f,.064f,.067f),(1.365f,.104f,.113f),(1.524f,.071f,.08f));
-                        head.Block(Ink.Cherry,side*.268f,1.516f,.005f,.129f,.077f,.141f);
+                        head.Round(hair, side * .302f, 1.348f, -.092f, .104f, .164f, .109f, 8, 4);
+                        head.Round(Ink.Cherry, side * .295f, 1.473f, -.071f, .105f, .045f, .097f, 6, 3);
                     }
                     // A stitched rabbit held by the middle of its blue-green waistcoat.
                     left.Shape(Ink.Jacket,-.292f,.152f,6,(.412f,.074f,.062f),(.599f,.09f,.079f));
@@ -249,18 +290,14 @@ namespace LetHimCook.Editor
                         left.Block(Ink.Sand,-.292f+.047f*side,.807f,.163f,.055f,.168f,.04f);
                         left.Block(Ink.InkBlack,-.292f+.039f*side,.673f,.267f,.025f,.028f,.017f);
                     }
-                    right.Block(Ink.Linen,.284f,.447f,.092f,.291f,.243f,.011f);
-                    right.Block(Ink.Knit,.284f,.446f,.102f,.135f,.079f,.008f);
-                    right.Block(Ink.Jacket,.284f,.437f,.108f,.036f,.064f,.008f);
-                    right.Block(Ink.Cherry,.284f,.497f,.107f,.193f,.029f,.008f);
-                    right.Block(Ink.Sand,.367f,.532f,.105f,.044f,.044f,.008f);
                 }
                 else
                 {
-                    head.Shape(Ink.Chestnut,0,-.276f,9,(1.394f,.096f,.094f),(1.557f,.164f,.145f),(1.68f,.092f,.088f));
-                    head.Shape(Ink.Wine,0,0,10,(1.591f,.298f,.284f),(1.645f,.28f,.262f));
+                    head.Round(hair, 0, 1.545f, -.26f, .168f, .145f, .146f, 8, 4);
+                    head.Shape(Ink.Wine, 0, -.005f, 10, (1.619f, .303f, .236f),
+                        (1.65f, .286f, .225f), (1.674f, .253f, .197f));
                     for (int side=-1;side<=1;side+=2)
-                        head.Block(Ink.Gold,.298f*side,1.30f,.036f,.04f,.081f,.04f);
+                        head.Round(Ink.Gold, .306f * side, 1.355f, .048f, .024f, .033f, .024f, 6, 3);
                     left.Block(Ink.Linen,-.27f,.557f,.119f,.31f,.14f,.18f);
                     left.Block(Ink.Apron,-.27f,.48f,.116f,.311f,.048f,.181f);
                     left.Block(Ink.Wine,-.207f,.55f,.212f,.02f,.167f,.009f);
@@ -268,6 +305,18 @@ namespace LetHimCook.Editor
 
                 int count = body.Bake(root,mat,"Body") + head.Bake(root,mat,"Head")
                     + left.Bake(root,mat,"Left") + right.Bake(root,mat,"Right");
+                if (child)
+                {
+                    // Pivot at the fingers so the picture stays upright as the wrist turns.
+                    var paper = new Part(.284f, .561f, .029f);
+                    paper.Block(Ink.Linen,.284f,.653f,.105f,.39f,.296f,.011f);
+                    paper.Block(Ink.Knit,.284f,.643f,.115f,.193f,.108f,.008f);
+                    paper.Block(Ink.Jacket,.284f,.624f,.121f,.052f,.074f,.008f);
+                    paper.Block(Ink.Cherry,.284f,.708f,.12f,.237f,.036f,.008f);
+                    paper.Block(Ink.Sand,.403f,.753f,.12f,.046f,.046f,.008f);
+                    count += paper.Bake(root, mat, "Drawing", root.transform.Find("Right"));
+                }
+                count += BuildFace(root, mat, hair, eyeX, eyeY, ghost, child);
                 if (count > 2000) throw new InvalidOperationException($"{role} exceeds triangle budget ({count})");
                 Debug.Log($"Cast: {role} {count} triangles");
                 root.transform.localScale = Vector3.one * (child ? .71f : family ? .95f : ghost ? 1.03f : 1);
@@ -277,24 +326,81 @@ namespace LetHimCook.Editor
             finally { Object.DestroyImmediate(root); }
         }
 
+        static int BuildFace(GameObject root, Material mat, Ink browInk, float eyeX, float eyeY,
+            bool ghost, bool child)
+        {
+            Transform head = root.transform.Find("Head");
+            int triangles = 0;
+            foreach (int side in new[] { -1, 1 })
+            {
+                string suffix = side < 0 ? "Left" : "Right";
+                float x = side * eyeX;
+                float y = eyeY + (ghost ? side * .008f : 0f);
+                var eye = new Part(x, y, .264f);
+                eye.Round(ghost ? Ink.Teal : Ink.Eye, x, y, .26f, .075f, child ? .078f : .065f, .036f, 8, 4);
+                eye.Round(Ink.InkBlack, x + side * .004f, y - .003f, .288f, .034f, .046f, .018f, 8, 4);
+                eye.Round(Ink.Eye, x - .009f, y + .014f, .303f, .013f, .014f, .007f, 6, 3);
+                triangles += eye.Bake(root, mat, "Eye" + suffix, head);
+
+                float browY = y + (child ? .098f : .09f);
+                var brow = new Part(x, browY, .226f);
+                brow.Round(browInk, x, browY, .231f, .079f, .021f, .023f, 8, 3);
+                triangles += brow.Bake(root, mat, "Brow" + suffix, head);
+            }
+
+            const float lipY = 1.32f;
+            var mouth = new Part(0, lipY, .248f);
+            mouth.Round(Ink.Wine, 0, lipY, .252f, child ? .08f : .071f, .037f, .025f, 8, 4);
+            mouth.Round(Ink.Shadow, 0, lipY - .012f, .273f, .039f, .011f, .005f, 6, 3);
+            return triangles + mouth.Bake(root, mat, "Mouth", head);
+        }
+
+        // The cook's mouth occupies a diagonal strip in the original 256px atlas.
+        // Bake alternate cels once, leaving the playable model and its material untouched.
+        static void BakeAngeloExpression(string name, bool speaking)
+        {
+            var atlas = new Texture2D(2, 2, TextureFormat.RGB24, false);
+            try
+            {
+                atlas.LoadImage(File.ReadAllBytes("Assets/Models/Cook/RGB.png"));
+                if (atlas.width != 256 || atlas.height != 256)
+                    throw new InvalidDataException("Check the cook's face UVs against the atlas.");
+                Color lip = new Color32(61, 28, 23, 255);
+                for (int y = 49; y <= 68; y++)
+                for (int x = 74; x <= 90; x++)
+                {
+                    float dx = x - 82f, dy = y - 58f;
+                    float across = .62f * dx - .785f * dy;
+                    float down = .785f * dx + .62f * dy;
+                    if (Mathf.Abs(across) > 8.5f || down < -3f || down > 5.7f) continue;
+                    Color cheek = Color.Lerp(atlas.GetPixel(76, 255 - 54),
+                        atlas.GetPixel(88, 255 - 63), (down + 5f) / 12f);
+                    float distance = speaking
+                        ? new Vector2(across * .65f, down - 1f).magnitude - 2.65f
+                        : Mathf.Abs(down - across * across * .033f) + Mathf.Max(0f, Mathf.Abs(across) - 5.7f) - .88f;
+                    atlas.SetPixel(x, 255 - y, Color.Lerp(lip, cheek, Mathf.SmoothStep(0, 1, distance + .36f)));
+                }
+                string path = $"Assets/Resources/{name}.png";
+                File.WriteAllBytes(path, atlas.EncodeToPNG());
+                AssetDatabase.ImportAsset(path);
+                var importer = (TextureImporter)AssetImporter.GetAtPath(path);
+                importer.filterMode = FilterMode.Point;
+                importer.textureCompression = TextureImporterCompression.Uncompressed;
+                importer.SaveAndReimport();
+            }
+            finally { Object.DestroyImmediate(atlas); }
+        }
+
         [MenuItem("Tools/Let Him Cook/Rebuild Story Cast")]
         public static void Generate()
         {
             if (!AssetDatabase.IsValidFolder(Folder)) AssetDatabase.CreateFolder("Assets/Models", "StoryCast");
+            BakeAngeloExpression("AngeloWorried", false);
+            BakeAngeloExpression("AngeloTalking", true);
             var material = MakeFabric();
-            var models = new Dictionary<CutsceneActorRole, GameObject>();
-            foreach (var role in new[]{CutsceneActorRole.Pasquale, CutsceneActorRole.Felicia,
-                         CutsceneActorRole.Beatrice, CutsceneActorRole.Lorenzo})
-                models.Add(role,Build(role,material));
-            foreach (var definition in Resources.LoadAll<CutsceneDefinition>("Cutscenes"))
-            {
-                for (int i = 0; i < definition.actorCues.Length; i++)
-                {
-                    if (!models.TryGetValue(definition.actorCues[i].role, out var model)) continue;
-                    definition.actorCues[i].model = model;
-                    EditorUtility.SetDirty(definition);
-                }
-            }
+            foreach (var role in new[] { CutsceneActorRole.Pasquale, CutsceneActorRole.Felicia,
+                         CutsceneActorRole.Beatrice, CutsceneActorRole.Lorenzo })
+                Build(role, material);
             AssetDatabase.SaveAssets();
         }
     }
