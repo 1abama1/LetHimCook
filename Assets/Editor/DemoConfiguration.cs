@@ -212,29 +212,30 @@ namespace LetHimCook.Editor
             var entries = serialized.FindProperty("sfxList");
             foreach (var cue in new[]
             {
-                (key: "order_success", file: "u_byub5wd934-cashier-quotka-chingquot-sound-effect-129698.mp3", volume: 0.55f),
+                (key: "order_success", file: "u_byub5wd934-cashier-quotka-chingquot-sound-effect-129698.mp3", volume: 0.43f),
                 (key: "order_fail", file: "windowclosing.mp3", volume: 0.40f),
                 (key: "buy_ingredients", file: "freesound_community-money-pickup-2-89563.mp3", volume: 0.48f),
                 (key: "cabinet_open", file: "mouse-click.mp3", volume: 0.30f),
                 (key: "error", file: "windowclosing.mp3", volume: 0.30f),
                 (key: "ui_open", file: "Select.mp3", volume: 0.35f),
-                (key: "night_start", file: "universfield-new-notification-037-485898.mp3", volume: 0.25f),
-                (key: "day_start", file: "universfield-new-notification-037-485898.mp3", volume: 0.25f),
+                (key: "night_start", file: "Vespers.wav", volume: 0.125f),
+                (key: "day_start", file: "MorningStrings.wav", volume: 0.16f),
                 (key: "battery_pickup", file: "Select.mp3", volume: 0.30f),
                 (key: "flashlight_dead", file: "mouse-click.mp3", volume: 0.25f),
                 (key: "plate_pickup", file: "Ceramic Lift.wav", volume: 0.55f),
                 (key: "plate_return", file: "Ceramic Set Down.wav", volume: 0.52f),
                 (key: "plate_place", file: "Ceramic Set Down.wav", volume: 0.48f),
-                (key: "ingredient_add", file: "Food Discard.wav", volume: 0.23f),
+                (key: "ingredient_add", file: "Food Discard.wav", volume: 0.31f),
                 (key: "ingredient_pickup", file: "mouse-click.mp3", volume: 0.23f),
+                (key: "cook_done", file: "PassBell.wav", volume: 0.26f),
                 (key: "cook_start", file: "mouse-click.mp3", volume: 0.24f),
                 (key: "chop", file: "KnifeStab.wav", volume: 0.23f),
-                (key: "cooking_loop", file: "mrstokes302-cooking-frying-sfx-mrstokes302-424258.mp3", volume: 0.32f),
+                (key: "cooking_loop", file: "Skillet.wav", volume: 0.32f),
                 (key: "boiling_loop", file: "Pot Simmer.wav", volume: 0.34f),
                 (key: "trash_throw", file: "Food Discard.wav", volume: 0.60f),
-                (key: "customer_arrive", file: "universfield-new-notification-037-485898.mp3", volume: 0.19f),
+                (key: "customer_arrive", file: "DoorBell.wav", volume: 0.16f),
                 (key: "ui_confirm", file: "Select.mp3", volume: 0.30f),
-                (key: "warning", file: "universfield-new-notification-037-485898.mp3", volume: 0.35f)
+                (key: "warning", file: "Knock.wav", volume: 0.4f)
             })
             {
                 SerializedProperty entry = null;

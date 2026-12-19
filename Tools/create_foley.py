@@ -71,8 +71,59 @@ def skillet(path):
         out.setparams((1, 2, rate, 0, "NONE", ""))
         out.writeframes(frames.tobytes())
 
+# The pass bell, the spring on the door and the church outside have different
+# partials. Each pair of close modes beats slightly as the metal rings down.
+brass = ((1, 1), (1.004, .33), (2.72, .27), (4.14, .16), (5.44, .06))
+steel = ((1, .7), (1.016, .4), (1.48, .56), (2.8, .4), (4.68, .18))
+bronze = ((.5, .5), (1, .72), (1.006, .3), (1.19, .45), (1.51, .28), (2, .4), (2.65, .19))
+
+
+def strike(t, hz, decay, modes):
+    if t <= 0:
+        return 0
+    return (1-exp(-900*t)) * sum(
+        weight * tone(hz*ratio, t) * exp(-decay*(.7 + .3*ratio)*t)
+        for ratio, weight in modes)
+
+
+def pass_bell(t):
+    return .53*strike(t, 1174.66, 5.7, brass) + .11*strike(t-.043, 1174.66, 7, brass)
+
+
+def door_bell(t):
+    # The clapper swings back twice, losing energy on each impact.
+    return (.45*strike(t, 739, 12, steel) + .31*strike(t-.092, 747, 10, steel)
+            + .15*strike(t-.28, 739, 10, steel))
+
+
+def vespers(t):
+    return .38*strike(t, 293.66, 1.65, bronze) + .09*strike(t-.14, 292, 1.8, bronze)
+
+
+def morning(t):
+    # Paired strings of a mandolin answer the same D heard at night.
+    def pluck(x, hz):
+        if x <= 0:
+            return 0
+        return sum((tone(hz*n, x) + .9*tone((hz+1.8)*n, x)) * exp(-(3+n)*x) / n
+                   for n in range(1, 7)) * (1-exp(-680*x))
+    return .18*(pluck(t, 293.66) + pluck(t-.085, 440) + pluck(t-.177, 587.33))
+
+
+def warning(t):
+    # Two short, damped knocks instead of another ringing notification.
+    wood = ((1, .9), (1.64, .47), (2.9, .32), (4.07, .25))
+    return .55*strike(t, 460, 21, wood) + .54*strike(t-.125, 390, 19, wood)
+
+
+service_cues = [
+    ("PassBell", 1.15, pass_bell), ("DoorBell", .88, door_bell),
+    ("Vespers", 2.85, vespers), ("MorningStrings", 1.6, morning), ("Knock", .56, warning),
+]
+
 if __name__ == "__main__":
     skillet(Path("Assets/Audio/Skillet.wav"))
     for name,length,fn in [("MUS_Tension",8,score),("MUS_Critical",8,pulse),("SFX_Cellar",8,room),
-                           ("SFX_Freezer",.8,latch),("SFX_Grinder",2,motor),("SFX_Till",1,chime)]:
+                           ("SFX_Freezer",.8,latch),("SFX_Grinder",2,motor),("SFX_Till",1,chime),
+                           *service_cues]:
         render(Path("Assets/Audio")/(name+".wav"),length,fn)

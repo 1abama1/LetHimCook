@@ -9227,8 +9227,8 @@ MonoBehaviour:
     volume: 0.24
     pitchVariance: 0
   - key: cook_done
-    clip: {fileID: 8300000, guid: 0a229eae8aac4ad41931e54070d64bdf, type: 3}
-    volume: 0.47
+    clip: {fileID: 8300000, guid: 8c2522851785527aa78d927b85c68c09, type: 3}
+    volume: 0.26
     pitchVariance: 0
   - key: inspector_fine
     clip: {fileID: 8300000, guid: 8fcc3b91981adfb4c92b933dba9ef530, type: 3}
@@ -9263,12 +9263,12 @@ MonoBehaviour:
     volume: 0.35
     pitchVariance: 1
   - key: night_start
-    clip: {fileID: 8300000, guid: 0a229eae8aac4ad41931e54070d64bdf, type: 3}
-    volume: 0.25
+    clip: {fileID: 8300000, guid: ec8ad71dbb5255a6914192486547f33c, type: 3}
+    volume: 0.125
     pitchVariance: 1
   - key: day_start
-    clip: {fileID: 8300000, guid: 0a229eae8aac4ad41931e54070d64bdf, type: 3}
-    volume: 0.25
+    clip: {fileID: 8300000, guid: ecf3e28aacf15c63b0c14cd5dec64b5c, type: 3}
+    volume: 0.16
     pitchVariance: 1
   - key: battery_pickup
     clip: {fileID: 8300000, guid: ea423e6f2a373b542aaa62302fda16a7, type: 3}
@@ -9311,16 +9311,16 @@ MonoBehaviour:
     volume: 0.6
     pitchVariance: 1
   - key: customer_arrive
-    clip: {fileID: 8300000, guid: 0a229eae8aac4ad41931e54070d64bdf, type: 3}
-    volume: 0.19
+    clip: {fileID: 8300000, guid: 50a4779b391951fe84b1f6e2fce0e4ea, type: 3}
+    volume: 0.16
     pitchVariance: 1
   - key: ui_confirm
     clip: {fileID: 8300000, guid: ea423e6f2a373b542aaa62302fda16a7, type: 3}
     volume: 0.3
     pitchVariance: 1
   - key: warning
-    clip: {fileID: 8300000, guid: 0a229eae8aac4ad41931e54070d64bdf, type: 3}
-    volume: 0.42
+    clip: {fileID: 8300000, guid: 5ec79c284cef55e3b9a526e89831ee2b, type: 3}
+    volume: 0.4
     pitchVariance: 1
   - key: chop
     clip: {fileID: 8300000, guid: cc90fe93d05a5f44ab57b73523200fb8, type: 3}
