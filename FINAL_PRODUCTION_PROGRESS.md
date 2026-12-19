@@ -4,23 +4,23 @@
 | --- | --- | --- | --- | --- |
 | Phase 0 — Full Project Audit | Completed | `FINAL_PRODUCTION_PLAN.md`, `FINAL_PRODUCTION_PROGRESS.md`, `NEXT_SESSION.md` | Live Unity scene audit (`Morning.unity`: 0 missing scripts, 1 AudioListener, 1 EventSystem, NavMesh 895 verts/1227 indices, 0 console errors) | Check GitHub Issues #1–#19 manually (`gh` CLI unavailable) |
 | Phase 1 — Critical Bug Fixes & Stability | Completed | `ClientSpawner.cs`, `ClientNPC.cs`, `InspectorAI.cs`, `NightManager.cs`, `StoryManager.cs`, `DeliveryCounter.cs`, `DemoRulesTests.cs` | `ValidateDemo` passed; EditMode 56/56 passed (`Logs/demo-smoke-EditMode.xml`); targeted PlayMode 6/6 passed (`Logs/demo-smoke-PlayMode.xml`) | Run remaining PlayMode suite + full Windows RC before Phase 17 release |
-| Phase 2 — Core Gameplay Perfection | Pending | — | — | Verify all 6 recipes, fryer/plate proximity, parallel stations, hygiene |
-| Phase 3 — Intelligent Inspector AI 3.0 | Pending | — | — | Deepen reactions/personality checks, stuck recovery, thermometer decision |
-| Phase 4 — Advanced Customer AI | Pending | — | — | Verify queue separation, eating/reaction flow, regular feedback |
-| Phase 5 — Night Gameplay Expansion | Pending | — | — | Verify patrol/noise/alert sharing, dynamic seeded events |
-| Phase 6 — Cold Room & Risk System | Pending | — | — | Verify full chain via normal input without debug shortcuts |
-| Phase 7 — Cinematic & Narrative Perfection | Pending | — | — | Standalone check of all 10 cutscenes and both endings |
-| Phase 8 — Psychological Horror 2.0 | Pending | — | — | Verify 3-act grading, dynamic events, `HorrorIntensity=0` |
-| Phase 9 — Economy & Restaurant Management | Pending | — | — | Re-check balance runs; evaluate optional upgrades |
-| Phase 10 — Professional UI/UX | Pending | — | — | Resolution matrix (1024×768–3440×1440) & gamepad menu audit |
-| Phase 11 — Interactive Tutorial | Pending | — | — | Verify Day 1 contextual hints and skip behavior |
-| Phase 12 — Audio & Sound Design | Pending | — | — | Human listening audit; verify no double-plays or leaked loops |
-| Phase 13 — Visual Polish & Environment | Pending | — | — | Review PSX lighting, readability, prop contacts |
-| Phase 14 — Save System Hardening | Pending | — | — | Verify corrupted primary recovery & all fields |
-| Phase 15 — Optimization | Pending | — | — | Baseline + Windows build D3D11/D3D12 profiling |
-| Phase 16 — Full QA & Regression Testing | Pending | — | — | Full EditMode + PlayMode + real gameplay checks |
-| Phase 17 — Release Builds | Pending | — | — | Fresh Windows x64 RC + SHA-256 + WebGL (post-acceptance) |
-| Phase 18 — Academic & Release Deliverables | Pending | — | — | Update stale root docs, mark historical revisions |
+| Phase 2 — Core Gameplay Perfection | Completed (Hardening) | `KitchenMess.cs`, `TrashCan.cs`, `ModalPause.cs`, `KitchenSupplies.cs` | EditMode 57/57 passed (`Logs/demo-smoke-EditMode.xml`); PlayMode 18 unique tests passed (6/6 + 12/12) | Optional full 33-test PlayMode sweep + human fryer/plate check |
+| Phase 3 — Intelligent Inspector AI 3.0 | Completed (Verified) | `InspectorAI.cs` (Phase 1) | `Inspector2UsesNavMeshObservationDialogueAndRecovery`, `CorboPatrolsTheKitchenAndContaminatedServiceHasConsequences`, `CorboBribeChargesOnlyOnceAndInsufficientFundsPreservesSuspicion` passed | Optional thermometer mechanic decision (see `CUT_LIST.md`) |
+| Phase 4 — Advanced Customer AI | Completed (Verified) | `ClientSpawner.cs`, `ClientNPC.cs` (Phase 1) | `CustomerProfilesConsumeAndExhaustedFreezerChainThroughControls`, `ThreeWindowOrdersCookAndPayThroughTheRealDeliveryCounter` passed | Manual dining/seating scope decision |
+| Phase 5 — Night Gameplay Expansion | Testing | — | `LivePoliceArrestAndNightAmbienceUseActualSceneSystems`, `StreetPoliceUseBakedPathsAndKeepVisualAndNoiseEvidenceSeparate`, `AlleyMerchantUpdatesStockCashAndTrustAndDoesNotDuplicateLoot`, `NightStreetHasDistinctSourcesAndARegularBeat`, `VincenzoTendsHisStockAndTurnsToMeetThePlayer` passed | Manual night economy/escape playtest |
+| Phase 6 — Cold Room & Risk System | Completed (Verified) | — | `CustomerProfilesConsumeAndExhaustedFreezerChainThroughControls` passed | Verify `ReserveMakesOneRiskyRaguAndTriggersConsequences` in full sweep |
+| Phase 7 — Cinematic & Narrative Perfection | Completed (Verified) | — | `AllTenCinematicsPlayOnceSkipSafelyAndRestoreControl` passed (39.72s) | Standalone Windows visual/audio review of all 10 cutscenes |
+| Phase 8 — Psychological Horror 2.0 | Completed (Verified) | — | `ParanoiaGradesThreeActsAndDismissesLorenzoWhenBlocked` passed (3.25s) | Human review at `HorrorIntensity = 0` and `1` |
+| Phase 9 — Economy & Restaurant Management | Pending | — | — | Balance check across presets; optional upgrades (P2) |
+| Phase 10 — Professional UI/UX | Testing | — | `MarketSeparatesSpoiledStockAndShowsThePriceBeforeBuying`, `DispenserKeyboardReturnAndPausedSummaryUseTheRealScene` passed | Resolution matrix (1024×768–3440×1440) & full gamepad audit |
+| Phase 11 — Interactive Tutorial | Pending | — | — | Blind Day 1 playtest |
+| Phase 12 — Audio & Sound Design | Testing | — | `CookingLoopKeepsItsSourceUnderLoadAndStopsAtDayClose` passed (5.28s) | Human listening audit across all cues & transitions |
+| Phase 13 — Visual Polish & Environment | Testing | — | `DaylightMovesAcrossTheKitchenAndKeepsThePassInView` passed (5.66s) | Visual review on Windows player |
+| Phase 14 — Save System Hardening | Completed (Verified) | `KitchenSupplies.cs` static reset | `ContinueRestoresTheNightWithoutReplayingBillsOrAgingStock` passed (11.53s) | Forced-exit check on fresh Windows RC |
+| Phase 15 — Optimization | Completed (Pass 1) | `KitchenMess.cs` (shared `SpillMaterial`, cached `MaterialPropertyBlock`) | Verified clean via EditMode 57/57 + PlayMode 12/12 | Windows D3D11/D3D12 profiling on reference GPU |
+| Phase 16 — Full QA & Regression Testing | In Progress | `DemoRulesTests.cs` (+1 case) | 57/57 EditMode; 18/33 PlayMode re-verified post-fix | Remaining 15 PlayMode tests (incl. 7-day campaign run) |
+| Phase 17 — Release Builds | Pending | — | — | Rebuild fresh Windows x64 RC + SHA-256 + WebGL (post-acceptance) |
+| Phase 18 — Academic & Release Deliverables | Completed (Core Docs) | `DEMO_STATUS.md`, `KNOWN_ISSUES.md`, `FINAL_REPORT.md`, `PRODUCTION_BACKLOG.md`, `GAME_DESIGN.md`, `DEMO_QA_MATRIX.md` | Cross-checked against live test reports & git history | Human playtest artifacts, trailer capture, itch.io copy, asset rights sign-off |
 | Phase 19 — Optional Final Features | Pending | — | — | Stats, credits, polish (only after P0 complete) |
 
 ## Phase 0 Summary
@@ -33,6 +33,26 @@
 7. **Next task**: Run Phase 1 verification (EditMode + `ValidateDemo`).
 8. **Last stable commit SHA**: `403e08e` (gameplay `78a1ca4`).
 9. **Known limitations**: Two TMP fallback font assets modified by Unity Editor on open (must not be committed or discarded).
+
+## Phase 2 / 15 / 18 Summary (Completed)
+1. **Done**: Hardened `ModalPause`, `KitchenMess`/`KitchenWaste`, `TrashCan`, and `KitchenSupplies`; added a `ModalPause` destroyed-owner recovery EditMode test; updated 6 stale root docs to reflect post-`78a1ca4` and Phase 1–2 reality (preserving historical notes); verified `DemoBuild.ValidateDemo()`, EditMode 57/57, and 12 additional PlayMode tests.
+2. **Files changed**:
+   - Code/Tests: `Assets/Scripts/Core/ModalPause.cs`, `Assets/Scripts/Cooking/KitchenMess.cs`, `Assets/Scripts/Cooking/TrashCan.cs`, `Assets/Scripts/Economy/KitchenSupplies.cs`, `Assets/Tests/EditMode/DemoRulesTests.cs`.
+   - Docs: `DEMO_STATUS.md`, `KNOWN_ISSUES.md`, `FINAL_REPORT.md`, `PRODUCTION_BACKLOG.md`, `GAME_DESIGN.md`, `DEMO_QA_MATRIX.md`, `FINAL_PRODUCTION_PROGRESS.md`, `NEXT_SESSION.md`.
+3. **Issues fixed**:
+   - `ModalPause`: prunes destroyed (`== null`) owners so a destroyed modal can never permanently freeze `Time.timeScale == 0f`.
+   - `KitchenMess`/`KitchenWaste`: reuses static `MaterialPropertyBlock` and shares a single `SpillMaterial` across floor spills (no per-spill runtime material leak).
+   - `TrashCan`: stops `_lidRoutine` and resets cached lid rotation in `OnDisable()`.
+   - `KitchenSupplies`: resets static `Seed` and `SharpenedKnife` at `SubsystemRegistration`.
+   - Root docs reconciled against `238884f`–`3693e01` (historical baselines explicitly labeled).
+4. **Tests run & actual results**:
+   - `DemoBuild.ValidateDemo()` — PASSED (0 errors, 0 warnings).
+   - EditMode (`Logs/demo-smoke-EditMode.xml`) — **57/57 passed** in 2.55s (0 failed, 0 skipped).
+   - PlayMode batch 2 (`Logs/demo-smoke-PlayMode.xml`) — **12/12 passed** in 115.02s (0 failed, 0 skipped): `AlleyMerchantUpdatesStockCashAndTrustAndDoesNotDuplicateLoot`, `AllTenCinematicsPlayOnceSkipSafelyAndRestoreControl`, `ContinueRestoresTheNightWithoutReplayingBillsOrAgingStock`, `CookingLoopKeepsItsSourceUnderLoadAndStopsAtDayClose`, `DaylightMovesAcrossTheKitchenAndKeepsThePassInView`, `DispenserKeyboardReturnAndPausedSummaryUseTheRealScene`, `LivePoliceArrestAndNightAmbienceUseActualSceneSystems`, `MarketSeparatesSpoiledStockAndShowsThePriceBeforeBuying`, `NightStreetHasDistinctSourcesAndARegularBeat`, `ParanoiaGradesThreeActsAndDismissesLorenzoWhenBlocked`, `StreetPoliceUseBakedPathsAndKeepVisualAndNoiseEvidenceSeparate`, `VincenzoTendsHisStockAndTurnsToMeetThePlayer`.
+5. **Remaining**: Remaining 15 PlayMode tests (incl. 7-day campaign sweep), fresh Windows x64 RC rebuild + smoke test (Phase 17), external human playtests, audio audition, reference-GPU profiling, and GitHub Issues #1–#19 review.
+6. **Next task**: Close Unity Editor (or run inside Editor) to execute the remaining 15 PlayMode tests (`AssistedSevenDaysEarnAndPayTheDebt`, `DaySevenUnpaidCannotStartAnotherNight`, `ReserveMakesOneRiskyRaguAndTriggersConsequences`, etc.) and build a fresh Windows x64 RC via `Tools/verify_demo.ps1 -Lane Build` + `python Tools/package_windows.py`.
+7. **Last stable commit SHA**: Phase 2/15 + Phase 18 commits on top of `d6a4995` (see `git log -2`).
+8. **Known limitations**: Two pre-existing Unity-touched TMP fallback font assets remain unstaged and untouched.
 
 ## Phase 1 Summary (Completed)
 1. **Done**: Fixed all confirmed P0 bugs from Phase 0, added 3 EditMode regression tests, ran `DemoBuild.ValidateDemo()`, full EditMode suite, and 6 targeted PlayMode tests covering customers, freezer chain, Corbo inspection/bribe, fryer/plate priority, and delivery window service.

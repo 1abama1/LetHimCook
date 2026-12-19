@@ -1,5 +1,8 @@
 # Production backlog
 
+> [!NOTE]
+> **Historical baseline notice:** This backlog reflects the pre-overhaul snapshot (`7e10214` / `b8342f0`). Since then, dedicated hero rigs (`Pasquale`, `Lorenzo`, `Felicia`, `Beatrice`), 10 staged cutscenes, nightly checkpoint saves (`CampaignSave`), knife sharpening, seeded market discounts, PSX grading, and Phase 1 bug fixes (`3693e01`) have landed. Track active release status in [FINAL_PRODUCTION_PLAN.md](FINAL_PRODUCTION_PLAN.md) and [FINAL_PRODUCTION_PROGRESS.md](FINAL_PRODUCTION_PROGRESS.md).
+
 Work from the [169 acceptance checks](REQUIREMENTS_TRACEABILITY.md). Each group below shares a follow-up action. A successful control run covers only the events it logged. Preserve that coverage when closing gaps. Suggested ownership follows the team roles and does not certify individual authorship.
 
 ## P0 • acceptance before release

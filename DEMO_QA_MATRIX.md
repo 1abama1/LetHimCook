@@ -1,5 +1,8 @@
 # Verification record
 
+> [!NOTE]
+> **Historical baseline notice:** The table and scenarios below record the pre-overhaul verification pass (`7e10214` / `b8342f0`). For subsequent overhaul runs see [docs/evidence/78a1ca4-EditMode.xml](docs/evidence/78a1ca4-EditMode.xml) (45/45 passed) and [docs/evidence/78a1ca4-PlayMode.xml](docs/evidence/78a1ca4-PlayMode.xml) (33/33 passed). For Phase 1–2 hardening runs see [FINAL_PRODUCTION_PROGRESS.md](FINAL_PRODUCTION_PROGRESS.md).
+
 Unity 6000.3.11f1 on the development PC. Use the evidence corresponding to the revision under review.
 
 The [test index](docs/evidence/test-index.md) lists each case and duration from the two final XML reports.

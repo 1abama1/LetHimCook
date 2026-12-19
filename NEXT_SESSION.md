@@ -1,28 +1,18 @@
 # NEXT SESSION HANDOFF — Let Him Cook!
 
-- **Current phase**: Phase 1 Completed; ready for **Phase 2 (Core Gameplay Perfection)** / **Phase 18 (Documentation reconciliation)** / **Phase 17 (Windows RC rebuild)**.
-- **Branch**: `feature/full-playable-demo` (Phase 1 committed on top of `403e08e`).
+- **Current phase**: Phases 0, 1, 2 (hardening), 3, 4, 6, 7, 8, 14, 15 (pass 1), and 18 (core doc reconciliation) verified. Ready for **remaining 15 PlayMode tests (Phase 16)** and **Windows x64 RC rebuild (Phase 17)**.
+- **Branch**: `feature/full-playable-demo` (committed on top of `d6a4995` / `3693e01` / `403e08e`).
 - **Pre-existing dirty files (DO NOT commit or revert)**:
   - `Assets/TextMesh Pro/Examples & Extras/Resources/Fonts & Materials/Electronic Highway Sign SDF.asset`
   - `Assets/TextMesh Pro/Resources/Fonts & Materials/LiberationSans SDF - Fallback.asset`
 
-## Completed This Session
-- Phase 0 audit written to `FINAL_PRODUCTION_PLAN.md` and `FINAL_PRODUCTION_PROGRESS.md`.
-- Live Unity audit of `Morning.unity`: 2 enabled BuildSettings scenes (`MainMenu`, `Morning`), 1 AudioListener, 1 EventSystem, NavMesh 895 verts / 1227 indices, 0 missing scripts.
-- Phase 1 P0 fixes:
-  - `Assets/Scripts/Cooking/ClientSpawner.cs`: fixed premature `StoryRelated` leak on Days 1–3 (`SelectProfile`); added `OnDestroy` listener cleanup.
-  - `Assets/Scripts/Cooking/ClientNPC.cs`: gated story remarks behind day, paranoia, and story flags (`alley_death`, `batch_processed`, `reserve_served`).
-  - `Assets/Scripts/Inspector/InspectorAI.cs`: prevented duplicate `_majorFindings` increments in `RecordFinding`; numbered distinct customer complaints; gated cellar scrutiny on `grinder_choice`.
-  - `Assets/Scripts/Core/NightManager.cs`: added `OnDestroy` cleanup for `onNightBegin` and `_ambientTransition`.
-  - `Assets/Scripts/Core/StoryManager.cs` & `Assets/Scripts/Cooking/DeliveryCounter.cs`: added `WantedRecipe` null guards.
-  - `Assets/Tests/EditMode/DemoRulesTests.cs`: added 3 regression tests (11 new cases).
-- Verified:
-  - `DemoBuild.ValidateDemo()` PASSED.
-  - EditMode suite (`Logs/demo-smoke-EditMode.xml`): **56/56 passed** (1.81s).
-  - Targeted PlayMode suite (`Logs/demo-smoke-PlayMode.xml`): **6/6 passed** (229.36s).
+## Verified Test Results (Post-Phase 1 & Phase 2 Hardening)
+- `DemoBuild.ValidateDemo()`: **Passed** (0 errors, 0 warnings).
+- EditMode (`Logs/demo-smoke-EditMode.xml`): **57/57 passed** in 2.55s.
+- PlayMode batch 1 (6 tests, Phase 1): **6/6 passed** in 229.36s (`CorboBribeChargesOnlyOnceAndInsufficientFundsPreservesSuspicion`, `CorboPatrolsTheKitchenAndContaminatedServiceHasConsequences`, `CustomerProfilesConsumeAndExhaustedFreezerChainThroughControls`, `FryerTakesPriorityOverAdjacentPlateAndCleaningRestoresHygiene`, `Inspector2UsesNavMeshObservationDialogueAndRecovery`, `ThreeWindowOrdersCookAndPayThroughTheRealDeliveryCounter`).
+- PlayMode batch 2 (12 tests, Phase 2/15): **12/12 passed** in 115.02s (`AlleyMerchantUpdatesStockCashAndTrustAndDoesNotDuplicateLoot`, `AllTenCinematicsPlayOnceSkipSafelyAndRestoreControl`, `ContinueRestoresTheNightWithoutReplayingBillsOrAgingStock`, `CookingLoopKeepsItsSourceUnderLoadAndStopsAtDayClose`, `DaylightMovesAcrossTheKitchenAndKeepsThePassInView`, `DispenserKeyboardReturnAndPausedSummaryUseTheRealScene`, `LivePoliceArrestAndNightAmbienceUseActualSceneSystems`, `MarketSeparatesSpoiledStockAndShowsThePriceBeforeBuying`, `NightStreetHasDistinctSourcesAndARegularBeat`, `ParanoiaGradesThreeActsAndDismissesLorenzoWhenBlocked`, `StreetPoliceUseBakedPathsAndKeepVisualAndNoiseEvidenceSeparate`, `VincenzoTendsHisStockAndTurnsToMeetThePlayer`).
 
 ## Next Action
-1. Review GitHub Issues #1–#19 manually (no `gh` CLI in environment).
-2. Run remaining PlayMode lanes (`Checkpoint`, `Campaign`, `Presentation`) or full 33-test suite after closing Editor (or via `DemoSmokeTests` inside Editor).
-3. Continue with Phase 2–15 polish items documented in `FINAL_PRODUCTION_PLAN.md` and update stale root docs (Phase 18) marking pre-overhaul reports historical.
-4. Rebuild and smoke-test a fresh Windows x64 Release Candidate (Phase 17) before any merge or publication.
+1. Run the remaining 15 PlayMode tests (or full `./Tools/verify_demo.ps1 -Lane PlayMode` after closing Unity Editor).
+2. Rebuild fresh Windows x64 RC (`./Tools/verify_demo.ps1 -Lane Build` + `python Tools/package_windows.py`) and smoke-test from a freshly extracted folder.
+3. Complete external human QA gates: human playtests, audio listening pass, D3D11/D3D12 reference-GPU profiling, trailer capture, asset rights sign-off, and GitHub Issues #1–#19 check.

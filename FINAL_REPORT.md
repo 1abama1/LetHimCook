@@ -1,5 +1,8 @@
 # LET HIM COOK! • RBS Lite handoff
 
+> [!NOTE]
+> **Historical baseline notice:** The body below preserves the verified pre-overhaul handoff (runtime scene `7e10214`, packaged candidate `LetHimCook-Win64-Candidate.zip`). Subsequent overhaul commits (`238884f`–`78a1ca4`) added staged cast models (`Pasquale`, `Lorenzo`, `Felicia`, `Beatrice`), 10 Timeline cutscenes, nightly checkpoint saves (`CampaignSave`) with backup recovery, knife sharpening and seeded market discounts, PSX post-processing, and refreshed HUD/menus — passing **45/45 EditMode** (`docs/evidence/78a1ca4-EditMode.xml`) and **33/33 PlayMode** (`docs/evidence/78a1ca4-PlayMode.xml`). Phase 1 (`3693e01`) fixed premature story guests/remarks, duplicate inspector finding counts, premature cellar scrutiny, and event listener leaks — passing **56/56 EditMode** and **6/6 targeted PlayMode**. See [FINAL_PRODUCTION_PLAN.md](FINAL_PRODUCTION_PLAN.md) and [FINAL_PRODUCTION_PROGRESS.md](FINAL_PRODUCTION_PROGRESS.md) for current status. A fresh Windows x64 RC rebuild is required to package these newer commits.
+
 **Private Windows candidate. Release acceptance remains open.** Use the [installation guide](README.md) and [rehearsal checklist](DEMO_CHECKLIST.md). The chronological [QA matrix](DEMO_QA_MATRIX.md) separates scene tests, keyboard and mouse evidence, and actual Windows observations.
 
 ## What changed
