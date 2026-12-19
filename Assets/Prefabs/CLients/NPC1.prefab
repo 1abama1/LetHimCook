@@ -85,8 +85,7 @@ MonoBehaviour:
   patienceTime: 30
   moveSpeed: 2
   arrivalThreshold: 0.15
-  sliderHeightOffset: 2.2
-  orderBubbleHeightOffset: 3
+  orderBubbleHeightOffset: 1.65
   onClientAngry:
     m_PersistentCalls:
       m_Calls: []

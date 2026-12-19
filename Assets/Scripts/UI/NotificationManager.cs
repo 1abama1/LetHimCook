@@ -6,24 +6,20 @@ using System.Collections.Generic;
 
 public class NotificationManager : MonoBehaviour
 {
-    private const int MaxVisible = 4;
+    private const int MaxVisible = 2;
     public static NotificationManager Instance { get; private set; }
 
     private GameObject _container;
-    private VerticalLayoutGroup _layoutGroup;
     private readonly List<(GameObject item, Coroutine animation)> _notices = new();
     
     // Переменные для отслеживания дельты (разницы)
     private int _prevMoney = -1;
-    private Dictionary<ResourceType, int> _prevResources = new Dictionary<ResourceType, int>();
+    private readonly Dictionary<ResourceType, int> _prevResources = new();
 
     void Awake()
     {
         if (Instance != null && Instance != this) { Destroy(gameObject); return; }
         Instance = this;
-
-
-        BuildContainer();
     }
 
     // Кеш экономики для корректного OnDestroy.
@@ -67,9 +63,9 @@ public class NotificationManager : MonoBehaviour
         if (ShopUI.Instance?.IsShopping == true) return;
 
         if (delta > 0)
-            ShowNotification($"+${delta}", new Color(0.2f, 0.85f, 0.3f)); // Зеленый
+            ShowNotification($"+${delta}", TrattoriaUI.Sage);
         else if (delta < 0)
-            ShowNotification($"-${Mathf.Abs(delta)}", new Color(0.9f, 0.2f, 0.2f)); // Красный
+            ShowNotification($"-${Mathf.Abs(delta)}", TrattoriaUI.Tomato);
     }
 
     // ── Авто-определение изменения ресурсов (Лут/Мясо) ──────────────
@@ -79,40 +75,31 @@ public class NotificationManager : MonoBehaviour
         int delta = newTotal - _prevResources[type];
         _prevResources[type] = newTotal;
 
-        if (delta == 0 || ShopUI.Instance?.IsShopping == true) return;
-
-        string resourceName = "";
-        Color textColor = Color.white;
+        if (delta <= 0 || ShopUI.Instance?.IsShopping == true) return;
 
         switch (type)
         {
             case ResourceType.FreshIngredient:
-                resourceName = "Safe stock";
-                textColor = new Color(0.3f, 0.75f, 1f); // Голубой
+                ShowNotification($"+{delta} safe stock", TrattoriaUI.Cream);
                 break;
             case ResourceType.SpoiledIngredient:
-                resourceName = "Risky stock";
-                textColor = new Color(0.7f, 0.5f, 0.3f); // Коричневый
+                ShowNotification($"+{delta} risky stock", TrattoriaUI.Tomato);
                 break;
             case ResourceType.JunkLoot:
-                resourceName = "Salvage";
-                textColor = new Color(0.95f, 0.8f, 0.2f); // Золотой
+                ShowNotification($"+{delta} salvage", TrattoriaUI.Gold);
                 break;
         }
-
-        if (delta > 0)
-            ShowNotification($"+{delta} {resourceName}", textColor);
-        else
-            ShowNotification($"-{Mathf.Abs(delta)} {resourceName}", Color.gray);
     }
 
-    // ── Ручной вызов (например, для надписей вроде "Убийство!") ─────
     public void ShowCustom(string message, Color color)
     {
-        ShowNotification(message, color);
+        // Custom callers mark warnings yellow or red and confirmations green.
+        bool red = color.r > color.g + .18f && color.r > color.b + .22f;
+        bool yellow = color.r > .8f && color.g > .65f && color.b < .4f;
+        bool green = color.g > color.r + .07f && color.g > color.b;
+        ShowNotification(message, red || yellow ? TrattoriaUI.Tomato : green ? TrattoriaUI.Sage : TrattoriaUI.Cream);
     }
 
-    // ── Генерация Уведомления ──────────────────────────────────────
     private void ShowNotification(string text, Color color)
     {
         if (_container == null) BuildContainer();
@@ -131,12 +118,11 @@ public class NotificationManager : MonoBehaviour
 
         // Красивый темный полупрозрачный фон для читаемости
         Image bg = itemGo.AddComponent<Image>();
-        bg.color = new Color(0.07f, 0.07f, 0.09f, 0.85f);
+        bg.color = TrattoriaUI.Panel;
         bg.raycastTarget = false;
 
         LayoutElement le = itemGo.AddComponent<LayoutElement>();
-        le.preferredHeight = 40f;
-        le.preferredWidth = 280f;
+        le.preferredWidth = 328f;
 
         // Создаем текст
         GameObject textGo = new GameObject("Text", typeof(RectTransform));
@@ -149,12 +135,13 @@ public class NotificationManager : MonoBehaviour
         textRt.offsetMax = new Vector2(-15f, 0f);
 
         TextMeshProUGUI tmp = textGo.AddComponent<TextMeshProUGUI>();
-        StoryManager.ApplyFont(tmp); // Применяем кастомный шрифт
+        if (TrattoriaUI.Font != null) tmp.font = TrattoriaUI.Font;
+        else StoryManager.ApplyFont(tmp);
         tmp.text = text;
-        tmp.fontSize = 16f;
+        tmp.fontSize = 19f;
         tmp.color = color;
         tmp.alignment = TextAlignmentOptions.MidlineLeft;
-        tmp.fontStyle = FontStyles.Bold;
+        le.preferredHeight = Mathf.Max(38f, Mathf.Ceil(tmp.GetPreferredValues(text, 298f, 0f).y) + 14f);
         tmp.raycastTarget = false;
 
         // CanvasGroup для плавного затухания
@@ -195,21 +182,8 @@ public class NotificationManager : MonoBehaviour
     // ── Построение контейнера на Canvas ─────────────────────────────
     private void BuildContainer()
     {
-        // Ищем существующий HUD Canvas на сцене
-        Canvas hudCanvas = null;
-        Canvas[] allCanvases = Object.FindObjectsByType<Canvas>(FindObjectsSortMode.None);
-        foreach(var c in allCanvases)
-        {
-            if (c.renderMode == RenderMode.ScreenSpaceOverlay && c.gameObject.name.Contains("HUD"))
-            {
-                hudCanvas = c;
-                break;
-            }
-        }
-        
-        if (hudCanvas == null && allCanvases.Length > 0) hudCanvas = allCanvases[0];
-
-        Transform parentTransform = hudCanvas != null ? hudCanvas.transform : null;
+        var hud = GameObject.Find("Debt HUD");
+        Transform parentTransform = hud != null ? hud.transform : null;
 
         // Если Canvas не найден, делаем свой временный overlay
         if (parentTransform == null)
@@ -217,10 +191,11 @@ public class NotificationManager : MonoBehaviour
             GameObject canvasGo = new GameObject("[FallbackNotifCanvas]", typeof(RectTransform));
             Canvas c = canvasGo.AddComponent<Canvas>();
             c.renderMode = RenderMode.ScreenSpaceOverlay;
-            c.sortingOrder = 999;
+            c.sortingOrder = 20;
             CanvasScaler cs = canvasGo.AddComponent<CanvasScaler>();
             cs.uiScaleMode = CanvasScaler.ScaleMode.ScaleWithScreenSize;
             cs.referenceResolution = new Vector2(1920, 1080);
+            cs.matchWidthOrHeight = .5f;
             parentTransform = canvasGo.transform;
 
         }
@@ -229,19 +204,18 @@ public class NotificationManager : MonoBehaviour
         _container.transform.SetParent(parentTransform, false);
 
         RectTransform rt = _container.GetComponent<RectTransform>();
-        // Позиционируем в ПРАВЫЙ ВЕРХНИЙ угол экрана (чуть ниже таймера фаз)
         rt.anchorMin = rt.anchorMax = Vector2.one;
         rt.pivot = new Vector2(1f, 1f);
-        rt.sizeDelta = new Vector2(300f, 178f);
-        rt.anchoredPosition = new Vector2(-20f, -165f);
+        rt.sizeDelta = new Vector2(328f, 178f);
+        rt.anchoredPosition = new Vector2(-28f, -134f);
 
         // Вертикальная автоматическая укладка плашек
-        _layoutGroup = _container.AddComponent<VerticalLayoutGroup>();
-        _layoutGroup.childAlignment = TextAnchor.UpperRight;
-        _layoutGroup.spacing = 6f;
-        _layoutGroup.childControlHeight = true;
-        _layoutGroup.childControlWidth = true;
-        _layoutGroup.childForceExpandHeight = false;
-        _layoutGroup.childForceExpandWidth = true;
+        var layout = _container.AddComponent<VerticalLayoutGroup>();
+        layout.childAlignment = TextAnchor.UpperRight;
+        layout.spacing = 6f;
+        layout.childControlHeight = true;
+        layout.childControlWidth = true;
+        layout.childForceExpandHeight = false;
+        layout.childForceExpandWidth = true;
     }
 }

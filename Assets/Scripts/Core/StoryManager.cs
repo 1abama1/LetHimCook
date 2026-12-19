@@ -24,10 +24,15 @@ public class StoryManager : MonoBehaviour
     private TMP_Text _debtHud;
     private TMP_Text _orderHud;
     private TMP_Text _contextHud;
-    private TMP_Text _tutorialHud;
+    private TMP_Text _statusHud;
+    private TMP_Text _orderCaption;
+    private RectTransform _patienceFill;
+    private Image _patienceColor;
     private TMP_Text _ledger;
     private int _lastMinute = -1;
-    private float _ticketTime;
+    private int _lastPhaseMinute = -1;
+    private int _displayedDay;
+    private CampaignState _displayedPhase;
     private float _nextLedgerUpdate;
     private static readonly string[] ChopHints =
     {
@@ -56,23 +61,41 @@ public class StoryManager : MonoBehaviour
         int minute = ClockMinute(game);
         if (minute != _lastMinute && minute % 180 == 0 && _lastMinute >= 0) AudioManager.Instance?.Play("till");
         _lastMinute = minute;
+        if (_displayedDay != game.Day || _displayedPhase != game.State)
+        {
+            _displayedDay = game.Day;
+            _displayedPhase = game.State;
+            string phase = game.State switch
+            {
+                CampaignState.NightScavenging => "ALLEY",
+                CampaignState.MorningPreparation => "PREP",
+                _ => "SERVICE"
+            };
+            _ledger.text = $"DAY {game.Day}/{totalDays}  {phase}";
+            _lastPhaseMinute = -1;
+        }
+        if (_lastPhaseMinute != minute)
+        {
+            _lastPhaseMinute = minute;
+            _clock.text = $"{minute / 60:00}:{minute % 60:00}";
+        }
+
         var inspector = InspectorAI.Current;
         string status = inspector != null && inspector.Present
-            ? $"CORBO  {inspector.SecondsLeft}s   /   Suspicion {inspector.SuspicionPercent:P0}"
-            : game.Freezer != null && game.Freezer.Inside ? $"FREEZER   /   {BatchesRemaining} sealed"
-            : game.State == CampaignState.MorningPreparation && StoryBatchAvailable ? "PREP   /   FREEZER BY THE BACK WALL"
-            : game.State == CampaignState.NightScavenging ? "ALLEY" : game.State == CampaignState.MorningPreparation ? "PREP" : "SERVICE";
-        _ledger.text = $"{minute/60:00}:{minute%60:00}   {status}   /   Hygiene {Hygiene}   /   Dread {Paranoia:F0}";
+            ? $"CORBO   {inspector.SecondsLeft}s   /   SUSPICION {inspector.SuspicionPercent:P0}"
+            : game.Freezer != null && game.Freezer.Inside ? $"CELLAR   /   {BatchesRemaining} SEALED"
+            : game.State == CampaignState.NightScavenging && game.Heat > 0
+                ? $"HEAT {Mathf.CeilToInt(game.Heat)}   /   WANTED {game.WantedLevel}/5"
+            : Hygiene < 65 && game.State != CampaignState.NightScavenging ? $"HYGIENE   {Hygiene}%"
+            : Paranoia >= 60f ? $"DREAD   {Paranoia:F0}%"
+            : "";
+        SetHudText(_statusHud, status);
     }
     private PlayerController _player;
     private ClientSpawner _clients;
     private ClientNPC _lastCustomer;
-    private string _lastPrompt;
-    private IngredientData _lastIngredient;
-    private int _lastStamina = -1;
-    private int _lastHeat = -1;
-    private bool _lastRuined;
-    private int _lastPlateCount = -2;
+    private TMP_Text _clock;
+    private Image _stamina;
     private DaySummaryUI _daySummary;
     private int _serviceDay;
     private int _dailyOrders;
@@ -143,77 +166,86 @@ public class StoryManager : MonoBehaviour
         if (_player == null || GameManager.Instance == null) return;
         var game = GameManager.Instance;
         bool visible = game.IsWorldAvailable && !ModalPause.IsPaused;
-        _contextHud.transform.parent.gameObject.SetActive(visible);
-        _ledger.transform.parent.gameObject.SetActive(visible);
-        if (visible) UpdateLedger(game);
-        bool showTutorial = visible && TutorialActive;
-        _tutorialHud.transform.parent.gameObject.SetActive(showTutorial);
-        var customer = visible ? _clients?.WindowCustomer : null;
+        if (_hudCanvas.enabled != visible) _hudCanvas.enabled = visible;
+        if (!visible) return;
+
+        UpdateLedger(game);
+        var customer = _clients?.WindowCustomer;
         if (!ReferenceEquals(customer, _lastCustomer))
         {
-            _ticketTime = Time.time;
             _lastCustomer = customer;
             _orderHud.transform.parent.gameObject.SetActive(customer != null);
-            if (customer != null) _orderHud.text = $"ORDER  {customer.WantedRecipe.recipeName}";
+            if (customer != null) _orderHud.text = customer.WantedRecipe.recipeName;
         }
-        if (!visible) return;
 
         if (customer != null)
         {
-            var ticket = _orderHud.transform.parent;
-            float ease = Mathf.SmoothStep(0, 1, (Time.time - _ticketTime) * 5);
-            ticket.localScale = new Vector3(1, 0.8f + 0.2f * ease, 1);
-            _orderHud.color = customer.PatiencePercent < 0.22f ? new Color(1f,0.54f,0.41f) : new Color(1f,0.83f,0.55f);
-        }
-        int stamina = Mathf.RoundToInt(_player.Stamina * 100f);
-        IngredientData ingredient = _player.HeldIngredient;
-        int plateCount = _player.HeldPlate != null ? _player.HeldPlate.Contents.Count : -1;
-        string prompt = _player.CurrentPrompt;
-        bool ruined = _player.HeldPortion.ruined;
-        int heat = game.State == CampaignState.NightScavenging ? Mathf.RoundToInt(game.Heat) : -1;
-        if (_lastPrompt != prompt || _lastIngredient != ingredient || _lastStamina != stamina || _lastPlateCount != plateCount
-            || _lastHeat != heat || _lastRuined != ruined)
-        {
-            _lastHeat = heat;
-            _lastRuined = ruined;
-            _lastPrompt = prompt;
-            _lastIngredient = ingredient;
-            _lastStamina = stamina;
-            _lastPlateCount = plateCount;
-            string holding = ingredient != null ? $"   Held: {FoodPresentation.FormatHeldLabel(_player.HeldPortion)}"
-                : plateCount >= 0 ? $"   Plate ({plateCount})" : "";
-            string status = $"Stamina {stamina}%{holding}";
-            if (heat >= 0) status += $"   Heat {heat} · Wanted {game.WantedLevel}/5";
-            _contextHud.text = string.IsNullOrEmpty(prompt) ? status : $"{prompt}\n{status}";
+            float patience = customer.PatiencePercent;
+            _patienceFill.anchorMax = new Vector2(patience, 1f);
+            _patienceColor.color = patience < 0.22f ? TrattoriaUI.Tomato : TrattoriaUI.Gold;
+            _orderCaption.color = _patienceColor.color;
+            _orderCaption.text = patience < 0.22f ? "ABOUT TO LEAVE" : "AT THE WINDOW";
         }
 
-        if (!showTutorial) return;
+        float stamina = _player.Stamina;
+        _stamina.transform.parent.gameObject.SetActive(stamina < 0.985f);
+        _stamina.rectTransform.anchorMax = new Vector2(stamina, 1f);
+        _stamina.color = stamina < 0.25f ? TrattoriaUI.Tomato : TrattoriaUI.Muted;
+
         if (_player.IsMoving) _moved = true;
-        if (game.State == CampaignState.NightScavenging)
-            _tutorialHud.text = !_moved ? "WASD to move." : !_looted
-                ? "Find a dumpster and press E. Crouch with Ctrl and watch for police."
-                : "Keep out of sight. Wait for dawn or return to where you entered.";
-        else if (plateCount > 0 && plateCount == customer?.WantedRecipe.requiredIngredientNames.Length)
-            _tutorialHud.text = "Check the dish against the recipe, then serve it at the window with E.";
-        else if (plateCount >= 0)
-            _tutorialHud.text = "Set the plate on a counter. Check the recipe with R.";
-        else if (_player.HeldIngredient != null)
+        string prompt = _player.CurrentPrompt;
+        if (string.IsNullOrEmpty(prompt) && TutorialActive) prompt = TutorialHint(game, customer);
+        if (string.IsNullOrEmpty(prompt) && _player.HeldIngredient != null)
+            prompt = FoodPresentation.FormatHeldLabel(_player.HeldPortion);
+        if (string.IsNullOrEmpty(prompt) && _player.HeldPlate != null)
         {
-            var ingredientToPrepare = _player.HeldIngredient;
-            _tutorialHud.text = ingredientToPrepare.requiredProcess == IngredientData.ProcessType.None
-                || ingredientToPrepare.requiredProcess == _player.HeldPortion.processed
-                ? "Add the ingredient to the plate."
-                : ingredientToPrepare.requiredProcess == IngredientData.ProcessType.Chop
-                    ? ChopHints[_player.UsesGamepad ? 1 : 0]
-                    : "Place it on the matching stove. Collect it before it burns.";
+            int portions = _player.HeldPlate.Contents.Count;
+            prompt = portions > 0 ? $"Plate  /  {portions} items" : "Clean plate";
         }
-        else if (_needsPlate)
-            _tutorialHud.text = HasTakenPlate ? "Take another clean plate from the stack with E."
-                : "Take a clean plate from the stack with E.";
-        else
-            _tutorialHud.text = _prepared ? "Finish the recipe, then pick up the plate."
-                : _purchased || _checkedInventory ? "Collect ingredients from the cupboard. Check the recipe with R."
-                : "Open the cupboard with E. Press R for recipes or B for the market.";
+        SetHudText(_contextHud, prompt);
+    }
+
+    private string TutorialHint(GameManager game, ClientNPC customer)
+    {
+        bool pad = _player.UsesGamepad;
+        string use = pad ? "South" : "E";
+        if (game.State == CampaignState.NightScavenging)
+        {
+            if (!_moved) return pad ? "Left stick   Move" : "WASD   Move";
+            if (!_looted) return $"Find a dumpster   /   {use} to search";
+            return "Keep out of sight until dawn";
+        }
+
+        if (_player.HeldPlate != null)
+        {
+            if (_player.HeldPlate.Contents.Count == customer?.WantedRecipe.requiredIngredientNames.Length)
+                return "Check the recipe, then serve at the window";
+            return "Set the plate on a counter";
+        }
+
+        var ingredient = _player.HeldIngredient;
+        if (ingredient != null)
+        {
+            if (ingredient.requiredProcess == IngredientData.ProcessType.None
+                || ingredient.requiredProcess == _player.HeldPortion.processed)
+                return "Add the ingredient to the plate";
+            if (ingredient.requiredProcess == IngredientData.ProcessType.Chop)
+                return ChopHints[pad ? 1 : 0];
+            return "Cook it on the matching stove";
+        }
+
+        if (_needsPlate) return "Take a clean plate from the stack";
+        if (_prepared) return "Finish the recipe, then pick up the plate";
+        if (_purchased || _checkedInventory) return "Collect ingredients from the cupboard";
+        return pad ? "Open the cupboard for ingredients" : "R   Recipes     B   Market";
+    }
+
+    private static void SetHudText(TMP_Text label, string message)
+    {
+        if (label.text != message) label.text = message;
+        bool visible = !string.IsNullOrEmpty(message);
+        if (label.transform.parent.gameObject.activeSelf != visible)
+            label.transform.parent.gameObject.SetActive(visible);
     }
 
     void OnDestroy()
@@ -446,6 +478,7 @@ public class StoryManager : MonoBehaviour
         _body.maxVisibleCharacters = 0;
         _continue.GetComponentInChildren<TMP_Text>().text = primary;
         _alternate.gameObject.SetActive(alternate != null);
+        ((RectTransform)_continue.transform).anchoredPosition = new Vector2(alternate == null ? 0f : -135f, -185f);
         if (alternate != null) _alternate.GetComponentInChildren<TMP_Text>().text = alternate;
         _continue.onClick.RemoveAllListeners();
         _alternate.onClick.RemoveAllListeners();
@@ -475,21 +508,36 @@ public class StoryManager : MonoBehaviour
 
     private void RefreshDebt(int cash)
     {
-        _debtHud.SetText("DAY {0}/{1}   DEBT ${2}   SHORTFALL ${3}",
-            CurrentDay, totalDays, totalDebt, Mathf.Max(0, totalDebt - cash));
+        _debtHud.text = $"CASH  ${cash:N0} / ${totalDebt:N0}";
     }
 
     private void BuildUI()
     {
         _hudCanvas = MakeCanvas("Debt HUD", 20, false);
-        _debtHud = HudLabel("Debt", 25f, new Vector2(0.5f, 1f), new Vector2(650f, 42f), new Vector2(0f, -29f));
-        _ledger = HudLabel("Ledger clock", 20f, new Vector2(0.5f, 1f), new Vector2(820f, 34f), new Vector2(0f, -70f));
-        _orderHud = HudLabel("Window order", 26f, new Vector2(0.5f, 1f), new Vector2(430f, 46f), new Vector2(0f, -115f));
-        _orderHud.color = new Color(1f, 0.83f, 0.55f);
-        _orderHud.transform.parent.gameObject.SetActive(false);
-        _contextHud = HudLabel("Interaction and stamina", 26f, new Vector2(0.5f, 0f), new Vector2(680f, 72f), new Vector2(0f, 48f));
-        _tutorialHud = HudLabel("Day 1 tutorial", 23f, new Vector2(0.5f, 0f), new Vector2(980f, 42f), new Vector2(0f, 113f));
-        _tutorialHud.color = new Color(1f, 0.83f, 0.55f);
+        var session = HudPanel("Service clock", new Vector2(0, 1), new Vector2(280, 104), new Vector2(28, -28));
+        _ledger = HudText(session, "Day and phase", 18, 18, 9, 244, 22, TrattoriaUI.Muted);
+        _clock = HudText(session, "Clock", 38, 18, 30, 196, 43, TrattoriaUI.Cream);
+        _debtHud = HudText(session, "Cash and debt", 19, 18, 74, 244, 22, TrattoriaUI.Gold);
+        var status = HudPanel("Warning", new Vector2(0, 1), new Vector2(416, 38), new Vector2(28, -142));
+        _statusHud = HudText(status, "Status", 20, 14, 4, 388, 30, TrattoriaUI.Tomato);
+        status.gameObject.SetActive(false);
+
+        var order = HudPanel("Window order", Vector2.one, new Vector2(328, 96), new Vector2(-28, -28));
+        _orderCaption = HudText(order, "Order status", 17, 18, 10, 292, 26, TrattoriaUI.Gold);
+        _orderHud = HudText(order, "Dish", 32, 18, 33, 292, 41, TrattoriaUI.Cream);
+        var rail = HudRule(order, "Patience", TrattoriaUI.Rule, 18, 79, 292, 4);
+        _patienceColor = HudFill(rail, TrattoriaUI.Gold);
+        _patienceFill = _patienceColor.rectTransform;
+        order.gameObject.SetActive(false);
+
+        var context = HudPanel("Action", new Vector2(0.5f, 0), new Vector2(740, 54), new Vector2(0, 30));
+        _contextHud = HudText(context, "Prompt", 25, 18, 5, 704, 44, TrattoriaUI.Cream);
+        _contextHud.alignment = TextAlignmentOptions.Center;
+        context.gameObject.SetActive(false);
+
+        var stamina = HudPanel("Stamina", Vector2.zero, new Vector2(162, 8), new Vector2(28, 30));
+        _stamina = HudFill(stamina, TrattoriaUI.Muted);
+        stamina.gameObject.SetActive(false);
 
         _canvas = MakeCanvas("Campaign panels", 997, true);
         var background = new GameObject("Scrim", typeof(RectTransform), typeof(Image));
@@ -498,12 +546,13 @@ public class StoryManager : MonoBehaviour
         scrim.anchorMax = Vector2.one;
         scrim.anchorMin = Vector2.zero;
         scrim.offsetMin = scrim.offsetMax = Vector2.zero;
-        background.GetComponent<Image>().color = new Color(0.067f, 0.078f, 0.024f, 0.78f);
+        background.GetComponent<Image>().color = new Color(TrattoriaUI.Ink.r, TrattoriaUI.Ink.g, TrattoriaUI.Ink.b, 0.88f);
 
         _title = AddLabel(scrim, "Title", 60f);
-        _title.color = new Color(0.86f, 0.72f, 0.51f);
+        _title.color = TrattoriaUI.Gold;
         SetRect(_title.rectTransform, Vector2.one * 0.5f, new Vector2(1250f, 110f), new Vector2(0f, 210f));
         _body = AddLabel(scrim, "Body", 31f);
+        _body.color = TrattoriaUI.Cream;
         _body.enableAutoSizing = true;
         _body.fontSizeMin = 24f;
         _body.fontSizeMax = 31f;
@@ -513,23 +562,58 @@ public class StoryManager : MonoBehaviour
         _canvas.gameObject.SetActive(false);
     }
 
-    private TMP_Text HudLabel(string name, float fontSize, Vector2 anchor, Vector2 size, Vector2 position)
+    private RectTransform HudPanel(string name, Vector2 anchor, Vector2 size, Vector2 position)
     {
         var go = new GameObject(name, typeof(RectTransform), typeof(Image));
         go.transform.SetParent(_hudCanvas.transform, false);
         var image = go.GetComponent<Image>();
         image.raycastTarget = false;
-        image.color = new Color(0.025f, 0.033f, 0.025f, 0.80f);
+        image.color = TrattoriaUI.Panel;
+        image.rectTransform.pivot = anchor;
         SetRect(image.rectTransform, anchor, size, position);
-        var label = AddLabel(go.transform, "Label", fontSize);
+        return image.rectTransform;
+    }
+
+    private static TMP_Text HudText(Transform parent, string name, float fontSize, float left, float top,
+        float width, float height, Color color)
+    {
+        var label = AddLabel(parent, name, fontSize);
+        label.alignment = TextAlignmentOptions.MidlineLeft;
+        label.textWrappingMode = TextWrappingModes.NoWrap;
+        label.overflowMode = TextOverflowModes.Ellipsis;
         label.enableAutoSizing = true;
-        label.fontSizeMin = 16;
+        label.fontSizeMin = 17f;
         label.fontSizeMax = fontSize;
-        label.rectTransform.anchorMin = Vector2.zero;
-        label.rectTransform.anchorMax = Vector2.one;
-        label.rectTransform.offsetMin = new Vector2(10f, 0f);
-        label.rectTransform.offsetMax = new Vector2(-10f, 0f);
+        label.color = color;
+        label.rectTransform.pivot = Vector2.up;
+        SetRect(label.rectTransform, Vector2.up, new Vector2(width, height), new Vector2(left, -top));
         return label;
+    }
+
+    private static RectTransform HudRule(Transform parent, string name, Color color, float left, float top,
+        float width, float height)
+    {
+        var go = new GameObject(name, typeof(RectTransform), typeof(Image));
+        go.transform.SetParent(parent, false);
+        var image = go.GetComponent<Image>();
+        image.raycastTarget = false;
+        image.color = color;
+        image.rectTransform.pivot = Vector2.up;
+        SetRect(image.rectTransform, Vector2.up, new Vector2(width, height), new Vector2(left, -top));
+        return image.rectTransform;
+    }
+
+    private static Image HudFill(Transform parent, Color color)
+    {
+        var go = new GameObject("Fill", typeof(RectTransform), typeof(Image));
+        go.transform.SetParent(parent, false);
+        var image = go.GetComponent<Image>();
+        image.raycastTarget = false;
+        image.color = color;
+        image.rectTransform.anchorMin = Vector2.zero;
+        image.rectTransform.anchorMax = Vector2.one;
+        image.rectTransform.offsetMin = image.rectTransform.offsetMax = Vector2.zero;
+        return image;
     }
 
     private Canvas MakeCanvas(string title, int order, bool interactive)
@@ -553,7 +637,8 @@ public class StoryManager : MonoBehaviour
         var go = new GameObject(name, typeof(RectTransform));
         go.transform.SetParent(parent, false);
         var text = go.AddComponent<TextMeshProUGUI>();
-        ApplyFont(text);
+        if (TrattoriaUI.Font != null) text.font = TrattoriaUI.Font;
+        else ApplyFont(text);
         text.fontSize = size;
         text.alignment = TextAlignmentOptions.Center;
         text.raycastTarget = false;
@@ -565,9 +650,22 @@ public class StoryManager : MonoBehaviour
         var go = new GameObject(name, typeof(RectTransform), typeof(Image), typeof(Button));
         go.transform.SetParent(parent, false);
         SetRect((RectTransform)go.transform, Vector2.one * 0.5f, new Vector2(235f, 60f), new Vector2(x, -185f));
-        go.GetComponent<Image>().color = new Color(0.13f, 0.25f, 0.13f);
-        SetRect(AddLabel(go.transform, "Text", 25f).rectTransform, Vector2.one * 0.5f, new Vector2(225f, 52f), Vector2.zero);
-        return go.GetComponent<Button>();
+        go.GetComponent<Image>().color = Color.white;
+        var label = AddLabel(go.transform, "Text", 24f);
+        label.color = TrattoriaUI.Ink;
+        label.enableAutoSizing = true;
+        label.fontSizeMin = 18f;
+        label.fontSizeMax = 24f;
+        SetRect(label.rectTransform, Vector2.one * 0.5f, new Vector2(215f, 52f), Vector2.zero);
+        var button = go.GetComponent<Button>();
+        var colors = button.colors;
+        colors.normalColor = TrattoriaUI.Muted;
+        colors.selectedColor = TrattoriaUI.Gold;
+        colors.highlightedColor = TrattoriaUI.Cream;
+        colors.pressedColor = TrattoriaUI.Gold;
+        colors.disabledColor = TrattoriaUI.Rule;
+        button.colors = colors;
+        return button;
     }
 
     private static void SetRect(RectTransform rect, Vector2 anchor, Vector2 size, Vector2 position)
@@ -579,6 +677,7 @@ public class StoryManager : MonoBehaviour
 
     public static void ApplyFont(TMP_Text text)
     {
-        if (Instance != null && Instance.globalFont != null && text != null) text.font = Instance.globalFont;
+        if (text == null) return;
+        text.font = Instance != null && Instance.globalFont != null ? Instance.globalFont : TrattoriaUI.Font;
     }
 }

@@ -27,10 +27,8 @@ public class ClientNPC : MonoBehaviour
     public float arrivalThreshold = 0.15f;
 
     [Header("UI Settings")]
-    [Tooltip("Высота слайдера над головой NPC")]
-    public float sliderHeightOffset = 2.2f;
     [Tooltip("Высота окошка заказа над головой NPC")]
-    public float orderBubbleHeightOffset = 3.0f;
+    public float orderBubbleHeightOffset = 1.65f;
 
     public UnityEvent onClientAngry;
 
@@ -64,11 +62,9 @@ public class ClientNPC : MonoBehaviour
 
     private static readonly int IsWalkingHash = Animator.StringToHash("IsWalking");
 
-    private Slider _patienceSlider;
-    private Image _sliderFillImg;
     private Image _bubbleBg;
     private TMP_Text _bubbleLabel;
-    private GameObject _patienceSliderGO;
+    private Image _dishIcon;
     private GameObject _orderBubbleGO;
     private Canvas _worldCanvas;
     private Camera _mainCamera;
@@ -116,7 +112,6 @@ public class ClientNPC : MonoBehaviour
         _mainCamera = Camera.main;
 
         CreateWorldCanvas();
-        CreatePatienceSlider();
         CreateOrderBubble();
     }
 
@@ -135,56 +130,7 @@ public class ClientNPC : MonoBehaviour
 
         var scaler = go.AddComponent<CanvasScaler>();
         scaler.dynamicPixelsPerUnit = 100f;
-        go.AddComponent<GraphicRaycaster>();
         go.transform.localScale = Vector3.one * 0.01f;
-    }
-
-    void CreatePatienceSlider()
-    {
-        _patienceSliderGO = new GameObject("PatienceSlider");
-        _patienceSliderGO.transform.SetParent(_worldCanvas.transform, false);
-
-        var rect = _patienceSliderGO.AddComponent<RectTransform>();
-        rect.sizeDelta = new Vector2(120f, 14f);
-        rect.anchoredPosition = new Vector2(0f, sliderHeightOffset * 100f);
-
-        var bg = new GameObject("Background");
-        bg.transform.SetParent(_patienceSliderGO.transform, false);
-        var bgRect = bg.AddComponent<RectTransform>();
-        bgRect.anchorMin = Vector2.zero;
-        bgRect.anchorMax = Vector2.one;
-        bgRect.sizeDelta = Vector2.zero;
-        var bgImg = bg.AddComponent<Image>();
-        bgImg.color = new Color(0.15f, 0.15f, 0.15f, 0.85f);
-
-        var fillArea = new GameObject("Fill Area");
-        fillArea.transform.SetParent(_patienceSliderGO.transform, false);
-        var faRect = fillArea.AddComponent<RectTransform>();
-        faRect.anchorMin = Vector2.zero;
-        faRect.anchorMax = Vector2.one;
-        faRect.offsetMin = new Vector2(2f, 2f);
-        faRect.offsetMax = new Vector2(-2f, -2f);
-
-        var fill = new GameObject("Fill");
-        fill.transform.SetParent(fillArea.transform, false);
-        var fillRect = fill.AddComponent<RectTransform>();
-        fillRect.anchorMin = Vector2.zero;
-        fillRect.anchorMax = Vector2.one;
-        fillRect.sizeDelta = Vector2.zero;
-        var fillImg = fill.AddComponent<Image>();
-        fillImg.color = new Color(0.2f, 0.85f, 0.3f);
-        _sliderFillImg = fillImg;
-
-        _patienceSlider = _patienceSliderGO.AddComponent<Slider>();
-        _patienceSlider.fillRect = fillRect;
-        _patienceSlider.targetGraphic = fillImg;
-        _patienceSlider.direction = Slider.Direction.LeftToRight;
-        _patienceSlider.minValue = 0f;
-        _patienceSlider.maxValue = 1f;
-        _patienceSlider.value = 1f;
-        _patienceSlider.interactable = false;
-
-        _patienceSliderGO.SetActive(false);
     }
 
     void CreateOrderBubble()
@@ -193,7 +139,7 @@ public class ClientNPC : MonoBehaviour
         _orderBubbleGO.transform.SetParent(_worldCanvas.transform, false);
 
         var rect = _orderBubbleGO.AddComponent<RectTransform>();
-        rect.sizeDelta = new Vector2(108f, 96f);
+        rect.sizeDelta = new Vector2(74f, 74f);
         rect.anchoredPosition = new Vector2(0f, orderBubbleHeightOffset * 100f);
 
         var bubble = new GameObject("Bubble");
@@ -217,37 +163,40 @@ public class ClientNPC : MonoBehaviour
             var iconGO = new GameObject("DishIcon");
             iconGO.transform.SetParent(_orderBubbleGO.transform, false);
             var iconRect = iconGO.AddComponent<RectTransform>();
-            iconRect.anchorMin = new Vector2(0.14f, 0.36f);
-            iconRect.anchorMax = new Vector2(0.86f, 0.94f);
+            iconRect.anchorMin = new Vector2(0.08f, 0.08f);
+            iconRect.anchorMax = new Vector2(0.92f, 0.92f);
             iconRect.sizeDelta = Vector2.zero;
-            var iconImg = iconGO.AddComponent<Image>();
-            iconImg.sprite = wantedRecipe.icon;
-            iconImg.preserveAspect = true;
+            _dishIcon = iconGO.AddComponent<Image>();
+            _dishIcon.sprite = wantedRecipe.icon;
+            _dishIcon.preserveAspect = true;
         }
 
         var labelGO = new GameObject("DishLabel");
         labelGO.transform.SetParent(_orderBubbleGO.transform, false);
         var labelRect = labelGO.AddComponent<RectTransform>();
         labelRect.anchorMin = new Vector2(0f, 0f);
-        labelRect.anchorMax = new Vector2(1f, 0.38f);
+        labelRect.anchorMax = Vector2.one;
         labelRect.sizeDelta = Vector2.zero;
         labelRect.offsetMin = new Vector2(4f, 2f);
         labelRect.offsetMax = new Vector2(-4f, -2f);
 
-        var tmp = labelGO.AddComponent<TextMeshProUGUI>();
-        if (tmp != null)
-        {
-            StoryManager.ApplyFont(tmp);
-            tmp.text = wantedRecipe != null ? wantedRecipe.recipeName : "?";
-            tmp.enableAutoSizing = true;
-            tmp.fontSizeMin = 6f;
-            tmp.fontSizeMax = 10f;
-            tmp.alignment = TextAlignmentOptions.Center;
-            tmp.color = new Color(0.2f, 0.1f, 0f);
-            _bubbleLabel = tmp;
-        }
-
+        _bubbleLabel = labelGO.AddComponent<TextMeshProUGUI>();
+        StoryManager.ApplyFont(_bubbleLabel);
+        _bubbleLabel.enableAutoSizing = true;
+        _bubbleLabel.fontSizeMin = 12f;
+        _bubbleLabel.fontSizeMax = 21f;
+        _bubbleLabel.alignment = TextAlignmentOptions.Center;
+        _bubbleLabel.color = TrattoriaUI.Ink;
+        if (_dishIcon == null) ShowRemark(wantedRecipe != null ? wantedRecipe.recipeName : "?");
         _orderBubbleGO.SetActive(false);
+    }
+
+    void ShowRemark(string message)
+    {
+        if (_bubbleLabel == null) return;
+        if (_dishIcon != null) _dishIcon.enabled = false;
+        ((RectTransform)_orderBubbleGO.transform).sizeDelta = new Vector2(186f, 70f);
+        _bubbleLabel.text = message;
     }
 
     public void SetQueueTarget(Vector3 position, bool isFirst)
@@ -265,17 +214,8 @@ public class ClientNPC : MonoBehaviour
 
     void Update()
     {
-        if (_worldCanvas != null && _mainCamera != null)
-        {
-            if ((_patienceSliderGO != null && _patienceSliderGO.activeSelf) ||
-                (_orderBubbleGO != null && _orderBubbleGO.activeSelf))
-            {
-                _worldCanvas.transform.rotation = _mainCamera.transform.rotation;
-            }
-        }
-
-        if (_state == State.AtWindow)
-            UpdateSliderColor();
+        if (_worldCanvas != null && _mainCamera != null && _orderBubbleGO != null && _orderBubbleGO.activeSelf)
+            _worldCanvas.transform.rotation = _mainCamera.transform.rotation;
 
         if (_animator != null)
         {
@@ -367,16 +307,6 @@ public class ClientNPC : MonoBehaviour
             transform.rotation = Quaternion.Slerp(transform.rotation, Quaternion.LookRotation(forward), 10f * Time.deltaTime);
     }
 
-    void UpdateSliderColor()
-    {
-        if (_sliderFillImg == null) return;
-        float t = _currentPatience / patienceTime;
-        Color c = t > 0.5f
-            ? Color.Lerp(new Color(1f, 0.8f, 0f), new Color(0.2f, 0.85f, 0.3f), (t - 0.5f) * 2f)
-            : Color.Lerp(new Color(0.9f, 0.1f, 0.1f), new Color(1f, 0.8f, 0f), t * 2f);
-        _sliderFillImg.color = c;
-    }
-
     void MoveTowards(Vector3 target)
     {
         Vector3 flat = new Vector3(target.x, transform.position.y, target.z);
@@ -424,7 +354,6 @@ public class ClientNPC : MonoBehaviour
     void ArriveAtWindow()
     {
         _state = State.AtWindow;
-        if (_patienceSliderGO != null) _patienceSliderGO.SetActive(true);
         if (_orderBubbleGO != null) _orderBubbleGO.SetActive(true);
         if (RecipeManager.Instance != null)
             RecipeManager.Instance.AssignRecipe(wantedRecipe);
@@ -434,7 +363,6 @@ public class ClientNPC : MonoBehaviour
     {
         if (_isServed) return;
         _currentPatience -= Time.deltaTime;
-        if (_patienceSlider != null) _patienceSlider.value = _currentPatience / patienceTime;
         if (_currentPatience <= 0f) LeaveAngry();
     }
 
@@ -469,8 +397,7 @@ public class ClientNPC : MonoBehaviour
 
     public void RecordWrongDish()
     {
-        if (_bubbleLabel != null && wantedRecipe != null)
-            _bubbleLabel.text = $"Wanted {wantedRecipe.recipeName}!";
+        if (wantedRecipe != null) ShowRemark($"Wanted {wantedRecipe.recipeName}!");
         if (_bubbleBg != null) _bubbleBg.color = new Color(1f, 0.82f, 0.52f, 0.98f);
         if (_wrongDishReported) return;
         _wrongDishReported = true;
@@ -484,25 +411,20 @@ public class ClientNPC : MonoBehaviour
         _state = State.Reacting;
         _reactionRemaining = sick ? 1.4f : 0.45f;
         _consumeRemaining = (!sick && !unsafeFood) ? 2.0f : 0f;
-        _patienceSliderGO?.SetActive(false);
 
         if (!sick && !unsafeFood)
         {
             if (_bubbleBg != null) _bubbleBg.color = new Color(0.84f, 0.98f, 0.84f, 0.96f);
-            if (_bubbleLabel != null)
-            {
-                _bubbleLabel.text = profile == CustomerProfile.StoryRelated
-                    ? StoryRemarks[Mathf.Abs((int)OrderId) % StoryRemarks.Length]
-                    : HappyRemarks[Mathf.Abs((int)OrderId) % HappyRemarks.Length];
-            }
+            ShowRemark(profile == CustomerProfile.StoryRelated
+                ? StoryRemarks[Mathf.Abs((int)OrderId) % StoryRemarks.Length]
+                : HappyRemarks[Mathf.Abs((int)OrderId) % HappyRemarks.Length]);
             AudioManager.Instance?.Play("order_success");
         }
         else
         {
             if (_bubbleBg != null)
                 _bubbleBg.color = sick ? new Color(0.82f, 0.92f, 0.72f, 0.96f) : new Color(1f, 0.78f, 0.72f, 0.96f);
-            if (_bubbleLabel != null)
-                _bubbleLabel.text = sick ? "I feel ill..." : "This tastes off.";
+            ShowRemark(sick ? "I feel ill..." : "This tastes off.");
             AudioManager.Instance?.Play("order_fail");
         }
     }
@@ -542,7 +464,6 @@ public class ClientNPC : MonoBehaviour
 
     void HideUI()
     {
-        if (_patienceSliderGO != null) _patienceSliderGO.SetActive(false);
         if (_orderBubbleGO != null) _orderBubbleGO.SetActive(false);
     }
 }

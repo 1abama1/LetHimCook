@@ -8,12 +8,12 @@ using UnityEngine.UI;
 
 public sealed class InspectorPanelUI : MonoBehaviour
 {
-    private static readonly Color Paper = new(0.13f, 0.14f, 0.13f, 0.97f);
-    private static readonly Color Border = new(0.45f, 0.42f, 0.33f, 1f);
-    private static readonly Color Ink = new(0.93f, 0.90f, 0.80f, 1f);
-    private static readonly Color Muted = new(0.70f, 0.72f, 0.67f, 1f);
-    private static readonly Color Gold = new(0.88f, 0.70f, 0.38f, 1f);
-    private static readonly Color Warn = new(0.95f, 0.56f, 0.32f, 1f);
+    private static readonly Color Paper = TrattoriaUI.Panel;
+    private static readonly Color Border = TrattoriaUI.Rule;
+    private static readonly Color Ink = TrattoriaUI.Cream;
+    private static readonly Color Muted = TrattoriaUI.Muted;
+    private static readonly Color Gold = TrattoriaUI.Gold;
+    private static readonly Color Warn = TrattoriaUI.Tomato;
 
     private GameObject _modalRoot;
     private GameObject _hudBanner;
@@ -105,7 +105,7 @@ public sealed class InspectorPanelUI : MonoBehaviour
         scaler.matchWidthOrHeight = 0.5f;
 
         // Compact live activity strip under the top HUD
-        _hudBanner = Panel(canvasGo.transform, "InspectionBanner", new Color(0.06f, 0.07f, 0.06f, 0.86f),
+        _hudBanner = Panel(canvasGo.transform, "InspectionBanner", TrattoriaUI.Ink,
             new Vector2(0.5f, 1f), new Vector2(820f, 34f), new Vector2(0f, -158f));
         _bannerText = Label(_hudBanner.transform, "BannerText", 18f, Gold, Vector2.zero, new Vector2(790f, 30f), TextAlignmentOptions.Center);
         _hudBanner.SetActive(false);
@@ -135,12 +135,12 @@ public sealed class InspectorPanelUI : MonoBehaviour
         _consequenceValue = Row(box.transform, "Financial Terms", 30f);
 
         Label(box.transform, "FindingsTitle", 20f, Gold, new Vector2(0f, -20f), new Vector2(780f, 28f), TextAlignmentOptions.Left, "OBSERVED PROBLEMS");
-        var findingsBox = Panel(box.transform, "FindingsBox", new Color(0.08f, 0.09f, 0.08f, 0.95f), new Vector2(0.5f, 0.5f), new Vector2(780f, 150f), new Vector2(0f, -112f));
+        var findingsBox = Panel(box.transform, "FindingsBox", TrattoriaUI.Ink, new Vector2(0.5f, 0.5f), new Vector2(780f, 150f), new Vector2(0f, -112f));
         _findingsBody = Label(findingsBox.transform, "FindingsBody", 19f, Ink, Vector2.zero, new Vector2(746f, 132f), TextAlignmentOptions.TopLeft);
         _findingsBody.textWrappingMode = TextWrappingModes.Normal;
 
-        _bribeButton = MakeButton(box.transform, "InspectorBribeBtn", new Color(0.35f, 0.25f, 0.11f), new Vector2(-195f, -236f), new Vector2(370f, 56f), HandleBribe, out _bribeLabel);
-        _closeButton = MakeButton(box.transform, "InspectorCloseBtn", new Color(0.16f, 0.26f, 0.18f), new Vector2(195f, -236f), new Vector2(370f, 56f), HandleClose, out var closeLabel);
+        _bribeButton = MakeButton(box.transform, "InspectorBribeBtn", TrattoriaUI.Raised, new Vector2(-195f, -236f), new Vector2(370f, 56f), HandleBribe, out _bribeLabel);
+        _closeButton = MakeButton(box.transform, "InspectorCloseBtn", TrattoriaUI.Raised, new Vector2(195f, -236f), new Vector2(370f, 56f), HandleClose, out var closeLabel);
         closeLabel.text = "Continue Inspection";
 
         _modalRoot.SetActive(false);
