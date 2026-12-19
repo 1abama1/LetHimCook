@@ -1719,6 +1719,7 @@ public partial class DemoSceneTests
     }
 
     [UnityTest]
+    [Timeout(180000)]
     public IEnumerator AllTenCinematicsPlayOnceSkipSafelyAndRestoreControl()
     {
         yield return EnterCampaign();
@@ -1754,11 +1755,15 @@ public partial class DemoSceneTests
             var caption = GameObject.Find("Caption").GetComponent<TMP_Text>();
             yield return WaitUntil(() => director.playableAsset != null && director.time > 0 && caption.text.Length > 0,
                 id + " plays the Timeline and shows dialogue");
+            var cutsceneCamera = GameObject.Find("CutsceneCamera").GetComponent<Camera>();
+            var definition = Resources.Load("Cutscenes/" + id);
+            var shots = (Array)Field(definition, "cameraShots");
+            Assert.That(shots.Length, Is.GreaterThan(0), id + " has authored coverage");
+            Assert.That(cutsceneCamera.fieldOfView, Is.EqualTo((float)Field(definition, "fieldOfView")), id + " starts wide");
             if (CaptureFrames)
             {
                 yield return new WaitForSecondsRealtime(0.92f);
-                CaptureFrame(GameObject.Find("CutsceneCamera").GetComponent<Camera>(),
-                    caption.GetComponentInParent<Canvas>().rootCanvas, id, 1280, 720);
+                CaptureFrame(cutsceneCamera, caption.GetComponentInParent<Canvas>().rootCanvas, id, 1280, 720);
             }
             if (id == "opening_ultimatum")
             {
@@ -1776,10 +1781,24 @@ public partial class DemoSceneTests
             {
                 string role = Field(actor, "role").ToString();
                 Assert.That(actor.GetComponentsInChildren<Collider>(true).Any(c => c.enabled), Is.False, role);
+                if (role == "Angelo" && id == "opening_ultimatum")
+                {
+                    var expression = new MaterialPropertyBlock();
+                    Assert.That(actor.GetComponentsInChildren<Renderer>().Any(part =>
+                    {
+                        part.GetPropertyBlock(expression);
+                        return expression.GetTexture("_BaseMap")?.name == "AngeloWorried";
+                    }), Is.True, "Angelo reacts to the ultimatum");
+                }
                 if (role is "Pasquale" or "Lorenzo" or "Felicia" or "Beatrice")
                 {
                     var parts = actor.GetComponentsInChildren<MeshFilter>();
-                    Assert.That(parts.Length, Is.EqualTo(4), role);
+                    Assert.That(parts.Length, Is.EqualTo(role == "Beatrice" ? 10 : 9), role);
+                    Assert.That(actor.transform.Find("Head/EyeLeft"), Is.Not.Null, role);
+                    Assert.That(actor.transform.Find("Head/EyeRight"), Is.Not.Null, role);
+                    Assert.That(actor.transform.Find("Head/BrowLeft"), Is.Not.Null, role);
+                    Assert.That(actor.transform.Find("Head/BrowRight"), Is.Not.Null, role);
+                    Assert.That(actor.transform.Find("Head/Mouth"), Is.Not.Null, role);
                     Assert.That(parts.Sum(p => p.sharedMesh.triangles.Length / 3), Is.InRange(1, 2000), role);
                     var texture = actor.GetComponentInChildren<Renderer>().sharedMaterial.mainTexture;
                     Assert.That(texture.width, Is.EqualTo(1024));
@@ -1791,6 +1810,12 @@ public partial class DemoSceneTests
                         var left = actor.transform.Find("Left");
                         Call(gesture, "Evaluate", 0f);
                         var restingArm = left.localRotation;
+                        var mouth = actor.transform.Find("Head/Mouth");
+                        float closed = mouth.localScale.y;
+                        Call(gesture, "Evaluate", .65f);
+                        Assert.That(mouth.localScale.y, Is.GreaterThan(closed * 1.5f), "Mouth opens on the demand");
+                        Call(gesture, "Evaluate", 0f);
+                        Assert.That(mouth.localScale.y, Is.EqualTo(closed).Within(.001f), "Pose can be scrubbed");
                         var facing = actor.transform.localRotation;
                         Call(gesture, "Evaluate", 1.35f);
                         Assert.That(Quaternion.Angle(restingArm, left.localRotation), Is.GreaterThan(35f), "Deed presented");
@@ -1803,12 +1828,39 @@ public partial class DemoSceneTests
                         var drawingArm = actor.transform.Find("Right");
                         Call(gesture, "Evaluate", 1f);
                         var listening = drawingArm.localRotation;
+                        var mouth = actor.transform.Find("Head/Mouth");
+                        float closed = mouth.localScale.y;
+                        Call(gesture, "Evaluate", 6.51f);
+                        Assert.That(mouth.localScale.y, Is.GreaterThan(closed * 1.5f), "Beatrice speaks on her own beat");
                         Call(gesture, "Evaluate", 7f);
+                        var drawing = drawingArm.Find("Drawing");
+                        Assert.That(Vector3.Dot(drawing.up, Vector3.up), Is.GreaterThan(.9f));
+                        Assert.That(drawing.position.y, Is.GreaterThan(actor.transform.position.y + .9f));
                         Assert.That(Quaternion.Angle(listening, drawingArm.localRotation), Is.GreaterThan(35f), "Drawing raised on Beatrice's line");
                     }
                 }
                 Assert.That(Field(actor, "isTemporaryFallbackProxy"), Is.False, id + " / " + role);
                 Assert.That(actor.GetComponentInChildren<Renderer>(true), Is.Not.Null, role);
+            }
+            var firstShot = shots.GetValue(0);
+            float firstLens = (float)Field(firstShot, "fieldOfView");
+            yield return WaitUntil(() => Mathf.Approximately(cutsceneCamera.fieldOfView, firstLens),
+                id + " cuts to its first authored shot", 5f);
+            Assert.That(cutsceneCamera.isActiveAndEnabled, Is.True, id);
+            Assert.That(caption.text, Is.Not.Empty, id + " keeps dialogue visible across the cut");
+            if (CaptureFrames)
+            {
+                yield return new WaitForSecondsRealtime(0.42f);
+                CaptureFrame(cutsceneCamera, caption.GetComponentInParent<Canvas>().rootCanvas, id + "-coverage", 1280, 720);
+
+                if (shots.Length > 1)
+                {
+                    float secondLens = (float)Field(shots.GetValue(1), "fieldOfView");
+                    yield return WaitUntil(() => Mathf.Approximately(cutsceneCamera.fieldOfView, secondLens),
+                        id + " cuts to its second authored shot", 8f);
+                    yield return new WaitForSecondsRealtime(0.55f);
+                    CaptureFrame(cutsceneCamera, caption.GetComponentInParent<Canvas>().rootCanvas, id + "-response", 1280, 720);
+                }
             }
             Call(cutscenes, "Skip");
             yield return WaitUntil(() => skipDone && !(bool)Read(cutscenes, "IsPlaying"), id + " skipped");

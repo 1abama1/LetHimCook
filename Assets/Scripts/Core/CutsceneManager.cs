@@ -19,6 +19,9 @@ public sealed class CutsceneManager : MonoBehaviour
     private readonly HashSet<string> _played = new(StringComparer.Ordinal);
     private readonly List<Renderer> _hiddenWorldRenderers = new();
     private readonly List<StageGesture> _stageGestures = new();
+    private Transform _stagedAngelo;
+    private Quaternion _angeloFacing;
+    private AngeloExpression _expression;
     private readonly List<CutsceneDefinition> _fallbackDefinitions = new();
 
     private PlayableDirector _director;
@@ -191,7 +194,9 @@ public sealed class CutsceneManager : MonoBehaviour
             }
 
             foreach (var gesture in _stageGestures) gesture.Evaluate(elapsed);
-            UpdateCameraDolly(def, anchor, elapsed / totalDuration);
+            DirectAngelo(def.cutsceneId, elapsed);
+            _expression?.Evaluate(elapsed);
+            FrameShot(def, anchor, elapsed, totalDuration);
             UpdateDialogueBeats(def, elapsed);
             yield return null;
             elapsed += Time.unscaledDeltaTime;
@@ -265,6 +270,12 @@ public sealed class CutsceneManager : MonoBehaviour
             var actor = CutsceneActorProxy.CreateStageActor(cue, _stageRoot.transform);
             actor.transform.localPosition = cue.localPosition;
             actor.transform.localRotation = Quaternion.Euler(cue.localEulerAngles);
+            if (cue.role == CutsceneActorRole.Angelo)
+            {
+                _stagedAngelo = actor.transform;
+                _angeloFacing = actor.transform.localRotation;
+                _expression = new AngeloExpression(actor.gameObject, def);
+            }
             if (actor.TryGetComponent<StageGesture>(out var gesture))
             {
                 gesture.Begin(def);
@@ -332,19 +343,69 @@ public sealed class CutsceneManager : MonoBehaviour
         sky.material = Resources.Load<Material>(def.stageLightColor.b > def.stageLightColor.r
             ? "NaplesNight" : "NaplesDusk");
         _cutsceneCamera.clearFlags = CameraClearFlags.Skybox;
-        _cutsceneCamera.fieldOfView = def.fieldOfView;
-        UpdateCameraDolly(def, anchor, 0f);
+        FrameShot(def, anchor, 0f, Mathf.Max(0.5f, def.duration));
         _cutsceneCamera.gameObject.SetActive(true);
         _cutsceneCamera.enabled = true;
     }
 
-    private void UpdateCameraDolly(CutsceneDefinition def, Transform anchor, float t)
+    private void FrameShot(CutsceneDefinition def, Transform anchor, float elapsed, float totalDuration)
     {
         if (_cutsceneCamera == null || anchor == null) return;
-        float smooth = Mathf.SmoothStep(0f, 1f, t);
-        Vector3 localOffset = Vector3.Lerp(def.cameraStartOffset, def.cameraEndOffset, smooth);
-        _cutsceneCamera.transform.position = anchor.TransformPoint(localOffset);
-        _cutsceneCamera.transform.LookAt(anchor.TransformPoint(def.cameraLookOffset));
+
+        Vector3 position = Vector3.Lerp(def.cameraStartOffset, def.cameraEndOffset,
+            Mathf.SmoothStep(0f, 1f, elapsed / totalDuration));
+        Vector3 lookAt = def.cameraLookOffset;
+        float fieldOfView = def.fieldOfView;
+        var shots = def.cameraShots;
+        if (shots != null)
+        {
+            for (int i = shots.Length - 1; i >= 0; i--)
+            {
+                var shot = shots[i];
+                if (elapsed < shot.startTime) continue;
+                float endTime = i + 1 < shots.Length ? shots[i + 1].startTime : totalDuration;
+                float progress = Mathf.InverseLerp(shot.startTime, endTime, elapsed);
+                position = shot.localPosition + shot.localTravel * Mathf.SmoothStep(0f, 1f, progress);
+                lookAt = shot.localLookAt;
+                fieldOfView = shot.fieldOfView;
+                break;
+            }
+        }
+
+        _cutsceneCamera.fieldOfView = fieldOfView;
+        _cutsceneCamera.transform.position = anchor.TransformPoint(position);
+        _cutsceneCamera.transform.LookAt(anchor.TransformPoint(lookAt), anchor.up);
+    }
+
+    private void DirectAngelo(string cutsceneId, float elapsed)
+    {
+        if (_stagedAngelo == null) return;
+
+        Vector3 posture = cutsceneId switch
+        {
+            "opening_ultimatum" => Vector3.Lerp(new Vector3(0f, 1f, 0f), new Vector3(9f, 10f, 3f),
+                EaseIntoReaction(elapsed, 6.55f, 1.1f)),
+            "day2_pressure" => Vector3.Lerp(Vector3.zero, new Vector3(11f, -10f, -2f),
+                EaseIntoReaction(elapsed, 2.1f, 1.4f)),
+            "day4_coldroom" => Vector3.Lerp(Vector3.zero, new Vector3(10f, 3f, -4f),
+                EaseIntoReaction(elapsed, 1.6f, 1.35f)),
+            "family_visit" => Vector3.Lerp(Vector3.zero, new Vector3(7f, 13f, -3f),
+                EaseIntoReaction(elapsed, 6.42f, 0.82f)),
+            "day7_settlement" => Vector3.Lerp(new Vector3(4f, 0f, 0f), new Vector3(-5f, -6f, 2f),
+                EaseIntoReaction(elapsed, 3.2f, 0.9f)),
+            "ending_paid" => Vector3.Lerp(new Vector3(8f, -3f, 0f), new Vector3(-3f, 10f, -3f),
+                EaseIntoReaction(elapsed, 6.02f, 1.28f)),
+            "ending_unpaid" => Vector3.Lerp(Vector3.zero, new Vector3(15f, -14f, 4f),
+                EaseIntoReaction(elapsed, 5.22f, 1.6f)),
+            _ => Vector3.zero
+        };
+
+        _stagedAngelo.localRotation = _angeloFacing * Quaternion.Euler(posture);
+    }
+
+    private static float EaseIntoReaction(float elapsed, float onset, float duration)
+    {
+        return Mathf.SmoothStep(0f, 1f, Mathf.InverseLerp(onset, onset + duration, elapsed));
     }
 
     private void UpdateDialogueBeats(CutsceneDefinition def, float elapsed)
@@ -398,6 +459,8 @@ public sealed class CutsceneManager : MonoBehaviour
         if (_temporaryAnchor != null) Destroy(_temporaryAnchor);
         _stageRoot = null;
         _stageGestures.Clear();
+        _stagedAngelo = null;
+        _expression = null;
         _temporaryAnchor = null;
         foreach (var renderer in _hiddenWorldRenderers)
             if (renderer != null) renderer.forceRenderingOff = false;

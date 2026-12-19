@@ -43,6 +43,9 @@ $filters = @{
     )
 }
 $filters.Capture = $filters.Presentation + @(
+    "DaylightMovesAcrossTheKitchenAndKeepsThePassInView"
+    "NightStreetHasDistinctSourcesAndARegularBeat"
+    "VincenzoTendsHisStockAndTurnsToMeetThePlayer"
     "GameKeyboardMovesPlayerAndControlsPauseCrouchAndLight"
     "NotebookPagesStayReadableAndLongStockListsScroll"
     "ThreeWindowOrdersCookAndPayThroughTheRealDeliveryCounter"

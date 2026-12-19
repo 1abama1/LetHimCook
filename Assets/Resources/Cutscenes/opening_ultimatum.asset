@@ -23,6 +23,17 @@ MonoBehaviour:
   cameraEndOffset: {x: -2.08, y: 1.59, z: -2.29}
   cameraLookOffset: {x: -0.64, y: 1.11, z: 0.15}
   fieldOfView: 51
+  cameraShots:
+  - startTime: 2.82
+    localPosition: {x: -1.17, y: 1.51, z: -1.82}
+    localTravel: {x: 0.16, y: -0.02, z: 0.13}
+    localLookAt: {x: 1.37, y: 1.37, z: 0.25}
+    fieldOfView: 32
+  - startTime: 7.16
+    localPosition: {x: -0.26, y: 1.45, z: -1.56}
+    localTravel: {x: -0.12, y: -0.02, z: 0.08}
+    localLookAt: {x: -1.88, y: 1.29, z: 0.03}
+    fieldOfView: 35
   stageLightColor: {r: 1, g: 0.76, b: 0.51, a: 1}
   stageLightIntensity: 0.7
   timelineAsset: {fileID: 11400000, guid: 10d51606628eb9d488637071dc169f03, type: 2}
