@@ -20,6 +20,14 @@ public partial class DemoSceneTests
     // Capture presentation evidence only on request. Batch mode has no screen backbuffer.
     static readonly bool CaptureFrames = Environment.GetCommandLineArgs().Contains("-captureDemoFrames");
 
+    static void CapturePanel(Component child, string name)
+    {
+        if (!CaptureFrames) return;
+        var canvas = child.GetComponentInParent<Canvas>().rootCanvas;
+        foreach (var (w, h) in new[] { (1280, 720), (1600, 900), (1920, 1080) })
+            CaptureFrame(Camera.main, canvas, name, w, h);
+    }
+
     static void CaptureFrame(Camera camera, Canvas canvas, string name, int width, int height)
     {
         if (!CaptureFrames) return;
@@ -228,6 +236,7 @@ public partial class DemoSceneTests
             var entries = scroll.content.GetComponent<TMP_Text>();
             Assert.That(panel.GetComponent<Image>().color.a, Is.EqualTo(1f));
             Assert.That(scroll.viewport.GetComponent<RectMask2D>(), Is.Not.Null);
+            CapturePanel(title, "recipe-book");
             Assert.That(title.text, Is.EqualTo("RECIPE BOOK"));
             Assert.That(entries.text, Does.Contain("Passata (Boil)").And.Contain("Day 4+"));
             Assert.That(Time.timeScale, Is.Zero);
@@ -242,6 +251,7 @@ public partial class DemoSceneTests
             yield return null;
             Canvas.ForceUpdateCanvases();
 
+            CapturePanel(scroll, "inventory");
             Assert.That(entries.text, Does.Contain("Salvage"));
             Assert.That(scroll.content.rect.height, Is.GreaterThan(scroll.viewport.rect.height));
             Assert.That(scroll.verticalNormalizedPosition, Is.EqualTo(1f).Within(0.001f));
@@ -306,6 +316,7 @@ public partial class DemoSceneTests
             float stopped = (float)Field(Manager, "phaseTimer");
             yield return new WaitForSecondsRealtime(0.15f);
             Assert.That(Field(Manager, "phaseTimer"), Is.EqualTo(stopped));
+            CapturePanel(ButtonNamed("Resume"), "pause");
             Click(ButtonNamed("Resume"));
             yield return WaitUntil(() => Time.timeScale == 1f, "Resume releases the modal");
         }
@@ -1424,6 +1435,14 @@ public partial class DemoSceneTests
         Call(manager, "AdvancePhase");
         Assert.That(State, Is.EqualTo("Ending"));
         Assert.That(Read(manager, "Day"), Is.EqualTo(7));
+        Assert.That(System.IO.File.Exists(slot), Is.False, "The ending clears the campaign");
+        Assert.That(System.IO.File.Exists(slot + ".bak"), Is.False, "The backup cannot resurrect a finished run");
+        if (CaptureFrames)
+        {
+            var again = ButtonNamed("Btn_PLAY AGAIN");
+            yield return WaitUntil(() => EventSystem.current.currentSelectedGameObject == again.gameObject, "Ending fade completes");
+            CapturePanel(again, paid ? "paid-report" : "unpaid-report");
+        }
         Click(ButtonNamed("Btn_PLAY AGAIN"));
         yield return WaitUntil(() => Manager != null && State == "Prologue" && ButtonNamed("Continue") != null,
             "Play Again starts a fresh prologue", 25f);
@@ -1939,11 +1958,16 @@ public partial class DemoSceneTests
             var inventory = (IList)Field(economy, "inventory");
             int count = inventory.Cast<object>().Where(stack => (Object)Field(stack, "ingredient") == definition
                 && !(bool)Read(Read(stack, "Portion"), "IsUnsafe")).Sum(stack => (int)Field(stack, "amount"));
+            if (count >= desired) continue;
+            var card = GameObject.Find("MarketCard_" + Field(definition, "ingredientName"));
+            var price = card.GetComponentsInChildren<TMP_Text>().Single(label => label.name == "UnitPrice").text;
+            int quoted = int.Parse(price.Split(' ')[0].TrimStart('$'));
+            Assert.That(quoted, Is.InRange(1, (int)Read(definition, "MarketPrice")));
             for (int unit = count; unit < desired; unit++)
             {
                 int before = (int)Read(economy, "Money");
                 Call(shop, "BuyIngredient", definition);
-                Assert.That(Read(economy, "Money"), Is.EqualTo(before - (int)Read(definition, "MarketPrice")), $"Market purchase of {definition.name}");
+                Assert.That(Read(economy, "Money"), Is.EqualTo(before - quoted), $"Market purchase of {definition.name}");
             }
         }
     }

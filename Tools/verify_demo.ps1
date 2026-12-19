@@ -1,7 +1,7 @@
 # Windows / Unity Hub. Run one lane at a time against this checkout.
 [CmdletBinding()]
 param(
-    [ValidateSet("EditMode", "Freezer", "Service", "Presentation", "Capture", "Regression", "Campaign", "PlayMode", "Build")]
+    [ValidateSet("EditMode", "Checkpoint", "Freezer", "Service", "Presentation", "Capture", "Regression", "Campaign", "PlayMode", "Build")]
     [string] $Lane = "Freezer",
     [string] $Editor
 )
@@ -11,6 +11,12 @@ $version = ((Get-Content "$root/ProjectSettings/ProjectVersion.txt" -First 1) -s
 if (!$Editor) { $Editor = "$env:ProgramFiles/Unity/Hub/Editor/$version/Editor/Unity.exe" }
 if (!(Test-Path -LiteralPath $Editor)) { throw "Unity $version missing at $Editor" }
 $filters = @{
+    Checkpoint = @(
+        "ContinueRestoresTheNightWithoutReplayingBillsOrAgingStock"
+        "ParanoiaGradesThreeActsAndDismissesLorenzoWhenBlocked"
+        "AllTenCinematicsPlayOnceSkipSafelyAndRestoreControl"
+        "MarketSeparatesSpoiledStockAndShowsThePriceBeforeBuying"
+    )
     Freezer = @(
         "CustomerProfilesConsumeAndExhaustedFreezerChainThroughControls"
         "ReserveMakesOneRiskyRaguAndTriggersConsequences"
@@ -53,7 +59,7 @@ if ($Lane -eq "Build") {
     }
 }
 Write-Output "Unity $version / $Lane / $prefix.log"
-if ($Lane -eq "Capture") { $arguments += " -captureDemoFrames" }
+if ($Lane -in "Capture", "Checkpoint", "PlayMode") { $arguments += " -captureDemoFrames" }
 $proc = Start-Process -FilePath $Editor -WindowStyle Hidden -ArgumentList $arguments -PassThru
 $proc.WaitForExit()
 if ($proc.ExitCode -ne 0) { throw "Unity exited with $($proc.ExitCode). See $prefix.log" }
