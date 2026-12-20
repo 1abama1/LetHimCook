@@ -26,6 +26,7 @@ public class ParanoiaPresentation : MonoBehaviour
         host.layer = 0;
         var volume = _volume = host.AddComponent<Volume>();
         volume.isGlobal = true;
+        volume.weight = 0f;
         volume.priority = 25f;
         _profile = ScriptableObject.CreateInstance<VolumeProfile>();
         volume.sharedProfile = _profile;
@@ -68,9 +69,6 @@ public class ParanoiaPresentation : MonoBehaviour
         _next = Time.time + 4f;
     }
 
-    private static bool CanShowFigure => !ModalPause.WasBlockedThisFrame && GameManager.Instance?.IsWorldAvailable == true
-        && CutsceneManager.Instance?.IsPlaying != true;
-
     private bool PlaceFigure()
     {
         var camera = Camera.main;
@@ -103,12 +101,16 @@ public class ParanoiaPresentation : MonoBehaviour
     void Update()
     {
         var story = StoryManager.Instance;
-        if (story == null) return;
+        var game = GameManager.Instance;
+        if (story == null || game == null || !game.IsWorldAvailable || CutsceneManager.Instance?.IsPlaying == true)
+        {
+            ClearEffects();
+            return;
+        }
         float visual = Mathf.Clamp01(PlayerPrefs.GetFloat("HorrorIntensity", 1f));
         float strength = Mathf.Clamp01(story.Paranoia / 100f);
         _strength = Mathf.MoveTowards(_strength, strength, 0.3f * Time.deltaTime);
-        bool staged = CutsceneManager.Instance?.IsPlaying == true;
-        _volume.weight = staged ? 0f : visual;
+        _volume.weight = visual;
         bool late = story.CurrentDay >= 6;
         bool warm = story.CurrentDay <= 2;
         float weight = warm ? 0f : late ? 0.13f : 0.06f;
@@ -118,10 +120,10 @@ public class ParanoiaPresentation : MonoBehaviour
         var tint = warm ? new Color(1f, .956f, .9f) : late ? new Color(.85f, .89f, .94f) : new Color(.88f, .98f, .94f);
         _color.colorFilter.value = Color.Lerp(tint, new Color(.76f, .85f, .94f), _strength);
         _color.contrast.value = (late ? 14f : warm ? 0f : 5f) + _strength * 8f;
-        AudioManager.Instance?.ApplyParanoia(staged ? 0f : Mathf.Lerp(_strength, 1f, weight) * visual);
+        AudioManager.Instance?.ApplyParanoia(Mathf.Lerp(_strength, 1f, weight) * visual);
 
         if (_apparition == null) return;
-        if (!CanManifest(story.Paranoia, visual) || !CanShowFigure)
+        if (!CanManifest(story.Paranoia, visual) || ModalPause.WasBlockedThisFrame)
         {
             HideFigure();
             return;
@@ -147,9 +149,9 @@ public class ParanoiaPresentation : MonoBehaviour
             _step.clip = AudioManager.Instance?.Cue("step_walk");
             _step.volume = Mathf.Clamp01(PlayerPrefs.GetFloat("SfxVolume", 1f)) * visual * .27f;
             if (_step.clip != null) _step.Play();
-            string line = GameManager.Instance.Freezer != null && GameManager.Instance.Freezer.Inside
+            string line = game.Freezer != null && game.Freezer.Inside
                 ? "Lorenzo    You kept the key this time."
-                 : GameManager.Instance.currentPhase == GamePhase.Night
+                 : game.currentPhase == GamePhase.Night
                     ? "Lorenzo    Keep walking. I know the way home."
                     : story.CurrentDay >= 6 && _appearances % 2 == 0
                         ? "Lorenzo    When the debt is gone, will you tell them?"
@@ -171,6 +173,13 @@ public class ParanoiaPresentation : MonoBehaviour
         _apparition.SetActive(false);
     }
 
+    private void ClearEffects()
+    {
+        if (_volume != null) _volume.weight = 0f;
+        AudioManager.Instance?.ApplyParanoia(0f);
+        HideFigure();
+    }
+
     void OnEnable()
     {
         if (_volume != null) _volume.enabled = true;
@@ -179,8 +188,7 @@ public class ParanoiaPresentation : MonoBehaviour
     void OnDisable()
     {
         if (_volume != null) _volume.enabled = false;
-        if (AudioManager.Instance != null) AudioManager.Instance.ApplyParanoia(0);
-        HideFigure();
+        ClearEffects();
     }
 
     void OnDestroy()

@@ -44,7 +44,6 @@ public class FlashlightController : MonoBehaviour
     private float            _battery;
     private PlayerController _player;
     private UnityEngine.InputSystem.InputAction _flashlightAction;
-    private bool             _isFlickering;
     private Coroutine        _flickerCoroutine;
 
     // Публичный доступ для CopNPC
@@ -81,11 +80,18 @@ public class FlashlightController : MonoBehaviour
 
     void Update()
     {
-        if (ModalPause.WasBlockedThisFrame || GameManager.Instance?.State != CampaignState.NightScavenging) return;
+        var game = GameManager.Instance;
+        if (ModalPause.WasBlockedThisFrame || game == null || !game.IsWorldAvailable || game.State != CampaignState.NightScavenging)
+        {
+            StopFlicker();
+            return;
+        }
         HandleInput();
         DrainBattery();
-        if (PlayerPrefs.GetFloat("HorrorIntensity", 1f) > 0.1f) UpdateFlicker();
+        UpdateFlicker();
     }
+
+    void OnDisable() => StopFlicker();
 
     // ─── Ввод ────────────────────────────────────────────────────────────────
     void HandleInput()
@@ -98,21 +104,20 @@ public class FlashlightController : MonoBehaviour
     // ─── Включение / выключение ───────────────────────────────────────────────
     public void Toggle()
     {
-        if (_battery <= 0f)
+        if (_isOn || _battery <= 0f)
         {
             TurnOff();
             return;
         }
-        _isOn = !_isOn;
+        _isOn = true;
         ApplyLightState();
-
-        if (_isOn) onFlashlightOn?.Invoke();
-        else       onFlashlightOff?.Invoke();
+        onFlashlightOn?.Invoke();
     }
 
     public void TurnOff()
     {
         _isOn = false;
+        StopFlicker();
         ApplyLightState();
         onFlashlightOff?.Invoke();
     }
@@ -143,24 +148,24 @@ public class FlashlightController : MonoBehaviour
     // ─── Мерцание ────────────────────────────────────────────────────────────
     void UpdateFlicker()
     {
-        bool shouldFlicker = _isOn && _battery > 0f && _battery <= flickerThreshold;
+        bool shouldFlicker = _isOn && _battery > 0f && _battery <= flickerThreshold
+            && PlayerPrefs.GetFloat("HorrorIntensity", 1f) > 0.1f;
+        if (!shouldFlicker) StopFlicker();
+        else if (_flickerCoroutine == null) _flickerCoroutine = StartCoroutine(FlickerRoutine());
+    }
 
-        if (shouldFlicker && !_isFlickering)
-        {
-            _isFlickering     = true;
-            _flickerCoroutine = StartCoroutine(FlickerRoutine());
-        }
-        else if (!shouldFlicker && _isFlickering)
-        {
-            _isFlickering = false;
-            if (_flickerCoroutine != null) StopCoroutine(_flickerCoroutine);
-            if (spotLight != null) spotLight.intensity = normalIntensity;
-        }
+    void StopFlicker()
+    {
+        if (_flickerCoroutine == null) return;
+        StopCoroutine(_flickerCoroutine);
+        _flickerCoroutine = null;
+        if (spotLight != null) spotLight.intensity = normalIntensity;
+        ApplyLightState();
     }
 
     IEnumerator FlickerRoutine()
     {
-        while (_isOn && _battery > 0f && _battery <= flickerThreshold)
+        while (true)
         {
             float interval = Random.Range(flickerMinInterval, flickerMaxInterval);
             yield return new WaitForSeconds(interval);
@@ -178,8 +183,6 @@ public class FlashlightController : MonoBehaviour
                 spotLight.enabled = _isOn && _battery > 0f;
             }
         }
-
-        if (spotLight != null) spotLight.intensity = normalIntensity;
     }
 
     // ─── Батарейки (подбор) ──────────────────────────────────────────────────
