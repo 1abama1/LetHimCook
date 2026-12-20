@@ -34,7 +34,7 @@ public class EndingScreen : MonoBehaviour
     private Canvas      _canvas;
     private CanvasGroup _group;
     private TMP_Text    _titleLabel;
-    private TMP_Text    _messageLabel, _accountLabel;
+    private TMP_Text    _messageLabel, _accountsLabel, _serviceLabel;
     private bool        _built;
     private Button _playAgain;
 
@@ -54,7 +54,7 @@ public class EndingScreen : MonoBehaviour
     }
 
 
-    public void ShowOutcome(bool paid, string summary)
+    public void ShowOutcome(bool paid, string accounts, string service = "")
     {
         if (_showing) return;
         _showing = true;
@@ -67,7 +67,8 @@ public class EndingScreen : MonoBehaviour
         _messageLabel.fontSizeMax = messageFontSize;
         AudioManager.Instance?.Play(paid ? "till" : "freezer");
         _messageLabel.text = ending;
-        _accountLabel.text = summary;
+        _accountsLabel.text = accounts;
+        _serviceLabel.text = service;
         _titleLabel.color = paid ? TrattoriaUI.Gold : TrattoriaUI.Tomato;
         ModalPause.Acquire(this);
         StartCoroutine(ShowRoutine());
@@ -150,7 +151,7 @@ public class EndingScreen : MonoBehaviour
         var scaler = canvasGO.AddComponent<CanvasScaler>();
         scaler.uiScaleMode         = CanvasScaler.ScaleMode.ScaleWithScreenSize;
         scaler.referenceResolution = new Vector2(1920, 1080);
-        scaler.matchWidthOrHeight  = 0.5f;
+        scaler.screenMatchMode    = CanvasScaler.ScreenMatchMode.Expand;
         canvasGO.AddComponent<GraphicRaycaster>();
 
         _group               = canvasGO.AddComponent<CanvasGroup>();
@@ -176,7 +177,7 @@ public class EndingScreen : MonoBehaviour
 
         var vlg = column.gameObject.AddComponent<VerticalLayoutGroup>();
         vlg.childAlignment       = TextAnchor.MiddleCenter;
-        vlg.spacing              = 30f;
+        vlg.spacing              = 26f;
         vlg.childControlHeight   = false;
         vlg.childControlWidth    = false;
         vlg.childForceExpandHeight = false;
@@ -184,24 +185,18 @@ public class EndingScreen : MonoBehaviour
 
         // Заголовок
         _titleLabel = MakeText(column, "Title", titleFontSize, FontStyles.Bold, TrattoriaUI.Gold);
-        _titleLabel.GetComponent<RectTransform>().sizeDelta = new Vector2(1300f, 120f);
+        _titleLabel.rectTransform.sizeDelta = new Vector2(1240f, 96f);
 
         // Сообщение
         _messageLabel = MakeText(column, "Message", messageFontSize, FontStyles.Normal, TrattoriaUI.Cream);
-        _messageLabel.GetComponent<RectTransform>().sizeDelta = new Vector2(1130f, 204f);
+        _messageLabel.rectTransform.sizeDelta = new Vector2(1080f, 144f);
         _messageLabel.lineSpacing = 9f;
 
-        // Разделитель
-        var divider = MakeRect(column, "Divider");
-        divider.sizeDelta = new Vector2(500f, 2f);
-        divider.gameObject.AddComponent<Image>().color = TrattoriaUI.Rule;
-        var divLE = divider.gameObject.AddComponent<LayoutElement>();
-        divLE.preferredHeight = 2f;
-        divLE.preferredWidth  = 500f;
-
-        _accountLabel = MakeText(column, "Accounts", 25f, FontStyles.Normal, TrattoriaUI.Muted);
-        _accountLabel.rectTransform.sizeDelta = new Vector2(940, 162);
-        _accountLabel.lineSpacing = 12f;
+        var report = MakeRect(column, "Campaign Report");
+        report.sizeDelta = new Vector2(1024f, 246f);
+        report.gameObject.AddComponent<Image>().color = TrattoriaUI.Panel;
+        _accountsLabel = MakeReportColumn(report, "Accounts", "FINAL ACCOUNTS", 0f);
+        _serviceLabel = MakeReportColumn(report, "Service", "RESTAURANT & HOUSEHOLD", 0.5f);
 
         // Строка кнопок
         var btnRow = MakeRect(column, "BtnRow");
@@ -217,6 +212,40 @@ public class EndingScreen : MonoBehaviour
         _playAgain = MakeButton(btnRow, "PLAY AGAIN", OnRestart, true);
         MakeButton(btnRow, "MAIN MENU", OnMainMenu);
         MakeButton(btnRow, "QUIT", OnQuit);
+
+        var credits = MakeText(column, "Team Credits", 21f, FontStyles.Normal, TrattoriaUI.Muted);
+        credits.rectTransform.sizeDelta = new Vector2(1080f, 140f);
+        credits.lineSpacing = 5f;
+        credits.text = "<b>RBS LITE</b>\n" +
+            "1ABAMA1 · Systems, Design & Build Engineering\n" +
+            "Uz0r0 · Environment, Characters & Technical Art\n" +
+            "BobbikMan · Writing, Horror, Inspection & Sound";
+    }
+
+    private static TMP_Text MakeReportColumn(RectTransform report, string name, string heading, float left)
+    {
+        var column = MakeRect(report, name + " Column");
+        column.anchorMin = new Vector2(left, 0f);
+        column.anchorMax = new Vector2(left + 0.5f, 1f);
+        column.offsetMin = new Vector2(42f, 23f);
+        column.offsetMax = new Vector2(-28f, -23f);
+
+        var label = MakeText(column, name + " Heading", 21f, FontStyles.Normal, TrattoriaUI.Gold);
+        label.text = heading;
+        label.alignment = TextAlignmentOptions.TopLeft;
+        label.rectTransform.anchorMin = new Vector2(0f, 1f);
+        label.rectTransform.anchorMax = Vector2.one;
+        label.rectTransform.offsetMin = new Vector2(0f, -32f);
+        label.rectTransform.offsetMax = Vector2.zero;
+
+        var values = MakeText(column, name, 26f, FontStyles.Normal, TrattoriaUI.Cream);
+        values.alignment = TextAlignmentOptions.TopLeft;
+        values.lineSpacing = 8f;
+        values.rectTransform.anchorMin = Vector2.zero;
+        values.rectTransform.anchorMax = Vector2.one;
+        values.rectTransform.offsetMin = Vector2.zero;
+        values.rectTransform.offsetMax = new Vector2(0f, -44f);
+        return values;
     }
 
     private void RefreshFonts()
@@ -253,6 +282,7 @@ public class EndingScreen : MonoBehaviour
         tmp.color                = color;
         tmp.alignment            = TextAlignmentOptions.Center;
         tmp.textWrappingMode     = TextWrappingModes.Normal;
+        tmp.raycastTarget        = false;
         tmp.characterSpacing     = style == FontStyles.Bold ? 8f : 2f;
         return tmp;
     }
