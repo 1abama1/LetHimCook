@@ -18,6 +18,22 @@ The earlier Editor estimates (7.88 / 9.31 ms main, 14–15 KB per frame, 563–6
 
 Record 60 seconds each of early and last service on i5 / GTX 1660 at 1920 × 1080 with identical quality, both uncapped and VSync on. Repeat on a second PC. Capture loaded queue, simultaneous burners, pursuit and Corbo, then compare Day 1 and 7 memory after repeated closes. Use the Unity Profiler on a separate diagnostic player for GC allocations, texture residency, physics overlap and linecasts, NPC navigation, Canvas rebuilds, audio DSP, post effects, shadow passes and light counts. Use the Frame Debugger to identify redundant materials, batch breaks and hidden draws. Test a single change per run before retaining any optimization. Never package that diagnostic player.
 
+### Summarize a fresh capture
+
+Save one Player.log per run. Include the exact build revision and test machine with the results. Use the same customer load, burner activity, quality, cap and VSync settings when comparing runs of a workload. Supply separate logs for D3D11 and D3D12 and review their shader diagnostics alongside the build log.
+
+```powershell
+python Tools/report_frames.py day1-d3d11.log day1-d3d12.log --workload "Day 1 service, loaded queue and two active burners" --day 1 --phase RestaurantOpen --build-log Editor.log
+```
+
+The report defaults to 1920 × 1080 and keeps each capture, day, phase and graphics API separate. It flags groups below 60 sampled seconds and reports the slowest window p99. Timing means use only windows with an available value and are weighted by their frame counts. Counter ranges show the minimum and maximum of the reported window means. Missing statistics appear as JSON null with zero available windows. The build and player diagnostics include matching shader warning and error lines for review. Check the original logs for context.
+
+Use the archived service capture to check the rollup. Its resolution is 1920 × 1200 and the older FrameReport format leaves API unset in the report.
+
+```powershell
+python Tools/report_frames.py docs/evidence/windows-frames.txt --workload "Archived Showcase queue timeout" --size 1920x1200 --day 1 --phase RestaurantOpen --build-log docs/evidence/windows-demo-build-report.txt
+```
+
 ## Rebuilt candidate smoke sample
 
 [Selected final player lines](docs/evidence/windows-candidate.txt) include startup, 1920 × 1200 active windows and shutdown. Two short service windows total 1,264 frames over 21.094 seconds, approximately 59.92 FPS. The Editor tests were also running. This is a smoke observation. The larger table above belongs to the earlier revision. DNS errors for Unity cloud hosts occurred during the final session. No gameplay exception was found in that player log.
