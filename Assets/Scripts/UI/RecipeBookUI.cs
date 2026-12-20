@@ -45,7 +45,9 @@ public class RecipeBookUI : MonoBehaviour
         if (PlayerController.ActionPressed("Inventory")) TogglePage(true);
         else if (PlayerController.ActionPressed("RecipeBook")) TogglePage(false);
 
-        if (!_isOpen || _scroll == null) return;
+        if (!_isOpen) return;
+        RefreshHints();
+        if (_scroll == null) return;
         var pad = UnityEngine.InputSystem.Gamepad.current;
         if (pad == null) return;
         float axis = pad.rightStick.y.ReadValue();
@@ -83,14 +85,19 @@ public class RecipeBookUI : MonoBehaviour
         }
 
         RefreshData();
-        if (_hints != null)
-            _hints.text = PlayerController.ActiveUsesGamepad()
-                ? "VIEW  Inventory     D-UP  Recipes     STICK  Scroll     B  Close"
-                : "TAB  Inventory     R  Recipes     ESC  Close";
+        RefreshHints();
         LayoutRebuilder.ForceRebuildLayoutImmediate(_scroll.content);
         _scroll.StopMovement();
         _scroll.content.anchoredPosition = Vector2.zero;
         AudioManager.Instance?.Play("ui_open");
+    }
+
+    private void RefreshHints()
+    {
+        if (_hints == null) return;
+        _hints.text = PlayerController.ActiveUsesGamepad()
+            ? "VIEW  Inventory     D-UP  Recipes     STICK  Scroll     B  Close"
+            : "TAB  Inventory     R  Recipes     ESC  Close";
     }
 
     public void Close()
