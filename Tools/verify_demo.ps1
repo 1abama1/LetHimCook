@@ -49,6 +49,8 @@ $filters.Capture = $filters.Presentation + @(
     "GameKeyboardMovesPlayerAndControlsPauseCrouchAndLight"
     "NotebookPagesStayReadableAndLongStockListsScroll"
     "ThreeWindowOrdersCookAndPayThroughTheRealDeliveryCounter"
+    "DaySevenUnpaidCannotStartAnotherNight"
+    "AssistedSevenDaysEarnAndPayTheDebt"
     "ParanoiaGradesThreeActsAndDismissesLorenzoWhenBlocked"
 )
 $filters.Regression = $filters.Freezer + $filters.Service + $filters.Presentation
@@ -68,6 +70,7 @@ if ($Lane -eq "Build") {
 }
 Write-Output "Unity $version / $Lane / $prefix.log"
 if ($Lane -in "Capture", "Checkpoint", "PlayMode") { $arguments += " -captureDemoFrames" }
+if ($Lane -eq "Capture") { $arguments += " -captureLayoutMatrix" }
 $proc = Start-Process -FilePath $Editor -WindowStyle Hidden -ArgumentList $arguments -PassThru
 $proc.WaitForExit()
 if ($proc.ExitCode -ne 0) { throw "Unity exited with $($proc.ExitCode). See $prefix.log" }
