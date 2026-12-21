@@ -4,7 +4,6 @@ using System.Reflection;
 using NUnit.Framework;
 using UnityEngine;
 using UnityEngine.TestTools;
-using UnityEngine.UI;
 using Object = UnityEngine.Object;
 
 public partial class DemoSceneTests
@@ -17,7 +16,7 @@ public partial class DemoSceneTests
         const string pref = "HorrorIntensity";
         bool hadValue = PlayerPrefs.HasKey(pref);
         float previous = PlayerPrefs.GetFloat(pref, 1f);
-        var pauseOwner = new GameObject("Test pause owner");
+        Object pauseOwner = null;
         var modal = Game("ModalPause");
         try
         {
@@ -25,6 +24,7 @@ public partial class DemoSceneTests
             yield return EnterCampaign();
             var presentation = Find("ParanoiaPresentation");
             Assert.That(presentation, Is.Not.Null);
+            pauseOwner = presentation;
             var type = presentation.GetType();
             var actor = (GameObject)type.GetField("_apparition", PrivateInstance).GetValue(presentation);
             var volume = type.GetField("_volume", PrivateInstance).GetValue(presentation);
@@ -44,16 +44,20 @@ public partial class DemoSceneTests
                 foreach (int sampleDay in new[] { 1, 4, 7 })
                 {
                     day.SetValue(Manager, sampleDay);
-                    Call(presentation, "Update");
+                    yield return null;
+                    Assert.That(Field(volume, "weight"), Is.EqualTo(1f));
                     float current = (float)value.GetValue(saturation);
                     Assert.That(current, Is.LessThan(previousSaturation), $"Day {sampleDay} saturation");
                     previousSaturation = current;
-                    if (CaptureFrames)
-                    {
-                        var hud = Object.FindObjectsByType<Canvas>(FindObjectsSortMode.None)
-                            .FirstOrDefault(c => c.isRootCanvas && c.GetComponent<CanvasScaler>() != null);
-                        if (hud != null) CaptureFrame(Camera.main, hud, $"act-day-{sampleDay}", 1280, 720);
-                    }
+                    var hud = GameObject.Find("Debt HUD").GetComponent<Canvas>();
+                    CaptureFrame(Camera.main, hud, $"act-day-{sampleDay}", 1280, 720);
+
+                    // Compare the same camera and HUD before the world advances.
+                    PlayerPrefs.SetFloat(pref, 0f);
+                    Call(presentation, "Update");
+                    Assert.That(Field(volume, "weight"), Is.EqualTo(0f));
+                    CaptureFrame(Camera.main, hud, $"act-day-{sampleDay}-off", 1280, 720);
+                    PlayerPrefs.SetFloat(pref, 1f);
                 }
             }
             finally
@@ -72,6 +76,7 @@ public partial class DemoSceneTests
             actor.SetActive(true);
             modal.GetMethod("Acquire").Invoke(null, new object[] { pauseOwner });
             Call(presentation, "Update");
+            Assert.That(Time.timeScale, Is.Zero);
             Assert.That(actor.activeSelf, Is.False, "Pause dismisses the apparition");
             Assert.That(actor.GetComponent<AudioSource>().isPlaying, Is.False);
             modal.GetMethod("Release").Invoke(null, new object[] { pauseOwner });
@@ -86,7 +91,6 @@ public partial class DemoSceneTests
         finally
         {
             modal.GetMethod("Release").Invoke(null, new object[] { pauseOwner });
-            Object.Destroy(pauseOwner);
             if (hadValue) PlayerPrefs.SetFloat(pref, previous);
             else PlayerPrefs.DeleteKey(pref);
         }
