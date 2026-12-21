@@ -59,22 +59,20 @@ public class RecipeManager : MonoBehaviour
         if (required == null || required.Length == 0 || contents == null || required.Length != contents.Count)
             return false;
 
-        var counts = new Dictionary<string, int>(System.StringComparer.Ordinal);
-        foreach (string name in required)
+        // Plates hold at most four portions. Count duplicates without allocating on each HUD refresh.
+        for (int i = 0; i < contents.Count; i++)
         {
-            if (string.IsNullOrWhiteSpace(name)) return false;
-            counts.TryGetValue(name, out int count);
-            counts[name] = count + 1;
-        }
-        foreach (var portion in contents)
-        {
+            var portion = contents[i];
             var definition = portion.definition;
-            if (portion.ruined || definition == null || string.IsNullOrWhiteSpace(definition.ingredientName)
-                || (definition.requiredProcess != IngredientData.ProcessType.None
-                    && portion.processed != definition.requiredProcess)
-                || !counts.TryGetValue(definition.ingredientName, out int count) || count == 0)
+            if (!portion.IsPrepared || definition == null || string.IsNullOrWhiteSpace(definition.ingredientName))
                 return false;
-            counts[definition.ingredientName] = count - 1;
+
+            int remaining = 0;
+            foreach (string name in required)
+                if (name == definition.ingredientName) remaining++;
+            for (int j = 0; j < i; j++)
+                if (contents[j].definition.ingredientName == definition.ingredientName) remaining--;
+            if (remaining <= 0) return false;
         }
         return true;
     }

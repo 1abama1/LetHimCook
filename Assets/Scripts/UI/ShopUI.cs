@@ -149,7 +149,8 @@ public class ShopUI : MonoBehaviour
         _isShopping = true;
         _quantity = 1;
         _showUnsafe = false;
-        _status.text = "";
+        SetStatus(StoryManager.Instance != null && StoryManager.Instance.TutorialActive
+            ? "Check your stock. Buy only what you need." : "", TrattoriaUI.Muted);
         ModalPause.Acquire(this);
 
         EnsureEventSystem();
@@ -211,7 +212,6 @@ public class ShopUI : MonoBehaviour
             return;
         }
 
-        StoryManager.Instance?.RecordPurchase();
         SetStatus($"Bought {_quantity} x {ingredient.ingredientName} for ${total}.", TrattoriaUI.Sage);
         AudioManager.Instance?.Play("buy_ingredients");
         RefreshUI();

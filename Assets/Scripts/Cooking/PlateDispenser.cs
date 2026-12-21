@@ -52,7 +52,6 @@ public sealed class PlateDispenser : MonoBehaviour, IContextualInteractable, IIn
             plate.Remove();
             return;
         }
-        StoryManager.Instance?.RecordPlateTaken();
         AudioManager.Instance?.PlayAt("plate_pickup", spawnAnchor.position);
     }
 }

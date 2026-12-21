@@ -64,7 +64,6 @@ public class RecipeBookUI : MonoBehaviour
         if (!_isOpen && (ModalPause.WasBlockedThisFrame || GameManager.Instance?.IsWorldAvailable != true)) return;
 
         _inventory = inventory;
-        if (inventory) StoryManager.Instance?.RecordInventoryOpened();
         Open();
     }
 
