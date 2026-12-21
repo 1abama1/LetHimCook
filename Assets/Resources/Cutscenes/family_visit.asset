@@ -30,10 +30,15 @@ MonoBehaviour:
     localLookAt: {x: 1.37, y: 1.26, z: 0.16}
     fieldOfView: 34
   - startTime: 6.22
-    localPosition: {x: -0.68, y: 1.72, z: -0.64}
-    localTravel: {x: 0.11, y: -0.02, z: 0.08}
-    localLookAt: {x: 1.39, y: 1.03, z: -0.29}
-    fieldOfView: 28
+    localPosition: {x: -0.94, y: 1.39, z: -0.92}
+    localTravel: {x: 0.08, y: -0.01, z: 0.04}
+    localLookAt: {x: 1.39, y: 1.16, z: 0.02}
+    fieldOfView: 35
+  - startTime: 8.34
+    localPosition: {x: -0.12, y: 1.38, z: -1.76}
+    localTravel: {x: -0.06, y: 0, z: 0.04}
+    localLookAt: {x: -1.85, y: 1.32, z: -0.01}
+    fieldOfView: 37
   stageLightColor: {r: 1, g: 0.79, b: 0.57, a: 1}
   stageLightIntensity: 0.82
   timelineAsset: {fileID: 11400000, guid: dfbb4ddb5853a844a80e186165625c5e, type: 2}
