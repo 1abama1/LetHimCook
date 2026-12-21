@@ -114,7 +114,7 @@ public partial class DemoSceneTests
         return hits.Count > 0 ? hits[0].gameObject.GetComponentInParent<Button>() : null;
     }
 
-    static IEnumerator EnterCampaign(bool standard = false)
+    static IEnumerator EnterCampaign(bool standard = false, bool skipTutorial = false)
     {
         bool hadPreset = PlayerPrefs.HasKey("StandardCampaign");
         int oldPreset = PlayerPrefs.GetInt("StandardCampaign");
@@ -146,7 +146,7 @@ public partial class DemoSceneTests
             (bool)Read(Find("CutsceneManager"), "IsPlaying"), "Opening cinematic", 25f);
         Call(Find("CutsceneManager"), "Skip");
         yield return WaitUntil(() => Manager != null && ButtonNamed("Continue") != null, "Prologue button");
-        var continueButton = ButtonNamed("Continue");
+        var continueButton = ButtonNamed(skipTutorial ? "Skip tutorial" : "Continue");
         yield return WaitUntil(() => TopButtonAt(continueButton) == continueButton,
             "The prologue receives clicks above the gameplay HUD");
         Click(continueButton);
@@ -493,17 +493,6 @@ public partial class DemoSceneTests
         var recipes = ((IList)Field(Find("RecipeManager"), "allRecipes")).Cast<object>().ToArray();
         Assert.That(recipes, Has.Length.EqualTo(6));
 
-        object Portion(string name, bool prepared)
-        {
-            var ingredient = Resources.Load("Ingredients/Ing_" + name + "_Fresh", Game("IngredientData"))
-                ?? Resources.Load("Ingredients/Ing_" + name, Game("IngredientData"));
-            Assert.That(ingredient, Is.Not.Null, name);
-            var portion = Activator.CreateInstance(Game("IngredientPortion"), ingredient,
-                Enum.ToObject(Game("IngredientSource"), 0));
-            if (prepared) portion.GetType().GetField("processed").SetValue(portion, Field(ingredient, "requiredProcess"));
-            return portion;
-        }
-
         foreach (var recipe in recipes)
         {
             var model = (GameObject)Field(recipe, "platedModel");
@@ -753,6 +742,17 @@ public partial class DemoSceneTests
         Assert.That(loop.clip, Is.Null);
         Assert.That(Object.FindObjectsByType<AudioListener>(FindObjectsSortMode.None).Count(item => item.isActiveAndEnabled),
             Is.EqualTo(1));
+    }
+
+    static object Portion(string name, bool prepared)
+    {
+        var ingredient = Resources.Load("Ingredients/Ing_" + name + "_Fresh", Game("IngredientData"))
+            ?? Resources.Load("Ingredients/Ing_" + name, Game("IngredientData"));
+        Assert.That(ingredient, Is.Not.Null, name);
+        var portion = Activator.CreateInstance(Game("IngredientPortion"), ingredient,
+            Enum.ToObject(Game("IngredientSource"), 0));
+        if (prepared) portion.GetType().GetField("processed").SetValue(portion, Field(ingredient, "requiredProcess"));
+        return portion;
     }
 
     static Object EquipFromDispenser(Object player)
