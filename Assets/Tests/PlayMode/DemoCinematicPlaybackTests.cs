@@ -69,6 +69,9 @@ public partial class DemoSceneTests
 
             var lines = new List<string>();
             string previousLine = null;
+            int shot = 0;
+            float lens = camera.fieldOfView;
+            double captureAt = Time.realtimeSinceStartupAsDouble + .8;
             while (completions == 0 && Time.realtimeSinceStartupAsDouble - started < duration + 12f)
             {
                 string line = caption.isActiveAndEnabled ? caption.text : "";
@@ -76,9 +79,18 @@ public partial class DemoSceneTests
                 {
                     previousLine = line;
                     lines.Add(line);
-                    if (CaptureFrames)
-                        CaptureFrame(camera, caption.GetComponentInParent<Canvas>().rootCanvas,
-                            id + "-full-" + lines.Count, 1280, 720);
+                }
+                if (!Mathf.Approximately(lens, camera.fieldOfView))
+                {
+                    lens = camera.fieldOfView;
+                    captureAt = Time.realtimeSinceStartupAsDouble + .6;
+                    shot++;
+                }
+                if (CaptureFrames && Time.realtimeSinceStartupAsDouble >= captureAt && camera.isActiveAndEnabled)
+                {
+                    CaptureFrame(camera, caption.GetComponentInParent<Canvas>().rootCanvas,
+                        id + "-shot-" + shot, 1280, 720);
+                    captureAt = double.PositiveInfinity;
                 }
                 yield return null;
             }
