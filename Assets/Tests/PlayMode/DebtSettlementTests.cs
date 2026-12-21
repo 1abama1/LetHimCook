@@ -25,7 +25,8 @@ public partial class DemoSceneTests
         yield return WaitUntil(() => State == "DaySummary" && ButtonNamed("Summary Continue") != null,
             "Day 7 summary");
         var summary = ButtonNamed("Summary Continue");
-        Assert.That(TopButtonAt(summary), Is.SameAs(summary));
+        yield return WaitUntil(() => TopButtonAt(summary) == summary,
+            "The day summary receives pointer clicks");
         Click(summary);
 
         yield return WaitUntil(() => State == "DebtSettlement" && ButtonNamed("Alternate") != null,
@@ -35,7 +36,8 @@ public partial class DemoSceneTests
         Assert.That(ButtonNamed("Continue").GetComponentInChildren<TMP_Text>().text, Is.EqualTo($"Pay ${debt:N0}"));
         var refuse = ButtonNamed("Alternate");
         Assert.That(refuse.GetComponentInChildren<TMP_Text>().text, Is.EqualTo("Refuse"));
-        Assert.That(TopButtonAt(refuse), Is.SameAs(refuse));
+        yield return WaitUntil(() => TopButtonAt(refuse) == refuse,
+            "Refuse receives pointer clicks after the settlement opens");
         Click(refuse);
 
         yield return WaitUntil(() => State == "Ending" && ButtonNamed("Btn_PLAY AGAIN") != null,
@@ -47,7 +49,8 @@ public partial class DemoSceneTests
             .Select(label => label.text), Does.Contain("DEBT UNPAID"));
         Assert.That(Read(Economy, "DebtSettled"), Is.False);
         Assert.That(Read(Economy, "Money"), Is.EqualTo(cash));
-        Assert.That(TopButtonAt(restart), Is.SameAs(restart));
+        yield return WaitUntil(() => TopButtonAt(restart) == restart,
+            "Play Again receives pointer clicks");
         Click(restart);
 
         yield return WaitUntil(() => Manager != null && State == "Prologue" && ButtonNamed("Continue") != null,
