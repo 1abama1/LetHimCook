@@ -20,7 +20,82 @@ public partial class DemoSceneTests
     // Capture presentation evidence only on request. Batch mode has no screen backbuffer.
     static readonly bool CaptureFrames = Environment.GetCommandLineArgs().Contains("-captureDemoFrames");
 
+    static readonly bool CaptureLayoutMatrix = Environment.GetCommandLineArgs().Contains("-captureLayoutMatrix");
+    static readonly (int Width, int Height)[] LayoutResolutions =
+    {
+        (1024, 768), (1280, 720), (1366, 768), (1600, 900), (1920, 1080), (2560, 1440), (3440, 1440)
+    };
+
     static bool menuCaptured;
+
+    static void CheckLayout(Camera camera, string screen, params Component[] controls)
+    {
+        if (SystemInfo.graphicsDeviceType == UnityEngine.Rendering.GraphicsDeviceType.Null)
+            Assert.Inconclusive("The UI matrix requires a graphics device.");
+
+        var canvas = controls[0].GetComponentInParent<Canvas>().rootCanvas;
+        var corners = new Vector3[4];
+        foreach (var (width, height) in LayoutResolutions)
+        {
+            bool capture = CaptureLayoutMatrix || (CaptureFrames && width == 1280);
+
+            WithCanvasTarget(camera, canvas, screen, width, height, capture, () =>
+            {
+                const float padding = 1f; // Allow subpixel rounding at the edge.
+                var screenBounds = new Rect(-padding, -padding, width + 2f * padding, height + 2f * padding);
+                var bounds = new Rect[controls.Length];
+                for (int i = 0; i < controls.Length; i++)
+                {
+                    var control = controls[i];
+                    string context = $"{screen} {width}x{height}: {control.name}";
+                    Assert.That(control.gameObject.activeInHierarchy, Is.True, context);
+                    var rect = (RectTransform)control.transform;
+                    Assert.That(rect.rect.width, Is.Positive, context);
+                    Assert.That(rect.rect.height, Is.Positive, context);
+                    rect.GetWorldCorners(corners);
+                    foreach (Vector3 corner in corners)
+                    {
+                        Vector3 viewport = camera.WorldToViewportPoint(corner);
+                        Assert.That(viewport.z, Is.Positive, context);
+                        Assert.That(screenBounds.Contains(new Vector2(viewport.x * width, viewport.y * height)),
+                            Is.True, $"{context}: corner at {viewport.x:P1}, {viewport.y:P1}");
+                    }
+
+                    Vector3 bottomLeft = camera.WorldToViewportPoint(corners[0]);
+                    Vector3 topRight = camera.WorldToViewportPoint(corners[2]);
+                    bounds[i] = Rect.MinMaxRect(bottomLeft.x, bottomLeft.y, topRight.x, topRight.y);
+
+                    // The content inside a scroll viewport is intentionally clipped.
+                    if (control.GetComponent<RectMask2D>() == null)
+                    {
+                        foreach (var label in control.GetComponentsInChildren<TMP_Text>())
+                        {
+                            if (string.IsNullOrWhiteSpace(label.text)) continue;
+                            label.ForceMeshUpdate();
+                            Assert.That(label.isTextTruncated, Is.False, $"{context}: {label.name}");
+
+                            var text = label.textBounds;
+                            var textMin = camera.WorldToViewportPoint(label.transform.TransformPoint(text.min));
+                            var textMax = camera.WorldToViewportPoint(label.transform.TransformPoint(text.max));
+                            Assert.That(screenBounds.Contains(new Vector2(textMin.x * width, textMin.y * height))
+                                && screenBounds.Contains(new Vector2(textMax.x * width, textMax.y * height)),
+                                Is.True, $"{context}: {label.name} text leaves the frame");
+
+                            // Text boxes can share padding, so check where their text actually lands.
+                            if (control.transform == label.transform)
+                                bounds[i] = Rect.MinMaxRect(textMin.x, textMin.y, textMax.x, textMax.y);
+                        }
+                    }
+
+                    for (int j = 0; j < i; j++)
+                    {
+                        Assert.That(bounds[i].Overlaps(bounds[j]), Is.False,
+                            $"{context} overlaps {controls[j].name}");
+                    }
+                }
+            });
+        }
+    }
 
     static void CapturePanel(Component child, string name)
     {
@@ -33,20 +108,30 @@ public partial class DemoSceneTests
     static void CaptureFrame(Camera camera, Canvas canvas, string name, int width, int height)
     {
         if (!CaptureFrames) return;
+        WithCanvasTarget(camera, canvas, name, width, height, true);
+    }
+
+    static void WithCanvasTarget(Camera camera, Canvas canvas, string name, int width, int height, bool capture,
+        Action check = null)
+    {
         var scaler = canvas.GetComponent<CanvasScaler>();
         var reference = scaler.referenceResolution;
         float x = width / reference.x, y = height / reference.y;
-        float scale = scaler.screenMatchMode == CanvasScaler.ScreenMatchMode.Expand
-            ? Mathf.Min(x, y)
-            : Mathf.Pow(x, 1 - scaler.matchWidthOrHeight) * Mathf.Pow(y, scaler.matchWidthOrHeight);
+        float scale = scaler.screenMatchMode switch
+        {
+            CanvasScaler.ScreenMatchMode.Expand => Mathf.Min(x, y),
+            CanvasScaler.ScreenMatchMode.Shrink => Mathf.Max(x, y),
+            _ => Mathf.Pow(x, 1 - scaler.matchWidthOrHeight) * Mathf.Pow(y, scaler.matchWidthOrHeight)
+        };
         var previousTexture = camera.targetTexture;
         var previousActive = RenderTexture.active;
         var previousMode = canvas.renderMode;
         var previousCamera = canvas.worldCamera;
         float previousDistance = canvas.planeDistance;
         float previousScale = canvas.scaleFactor;
-        var target = RenderTexture.GetTemporary(width, height, 24);
-        var image = new Texture2D(width, height, TextureFormat.RGB24, false);
+        bool scalerWasEnabled = scaler.enabled;
+        var target = RenderTexture.GetTemporary(width, height, capture ? 24 : 0);
+        Texture2D image = null;
         try
         {
             // Reuse the live UI and its CanvasScaler settings on the camera's render target.
@@ -57,6 +142,10 @@ public partial class DemoSceneTests
             canvas.planeDistance = camera.nearClipPlane + 0.1f;
             canvas.scaleFactor = scale;
             Canvas.ForceUpdateCanvases();
+            check?.Invoke();
+            if (!capture) return;
+
+            image = new Texture2D(width, height, TextureFormat.RGB24, false);
             camera.Render();
             RenderTexture.active = target;
             image.ReadPixels(new Rect(0, 0, width, height), 0, 0);
@@ -72,10 +161,10 @@ public partial class DemoSceneTests
             canvas.planeDistance = previousDistance;
             canvas.renderMode = previousMode;
             canvas.scaleFactor = previousScale;
-            scaler.enabled = true;
+            scaler.enabled = scalerWasEnabled;
             Canvas.ForceUpdateCanvases();
             RenderTexture.ReleaseTemporary(target);
-            Object.Destroy(image);
+            if (image != null) Object.Destroy(image);
         }
     }
 
@@ -252,7 +341,7 @@ public partial class DemoSceneTests
             var entries = scroll.content.GetComponent<TMP_Text>();
             Assert.That(panel.GetComponent<Image>().color.a, Is.EqualTo(1f));
             Assert.That(scroll.viewport.GetComponent<RectMask2D>(), Is.Not.Null);
-            CapturePanel(title, "recipe-book");
+            CheckLayout(Camera.main, "recipe-book", title, scroll.viewport);
             Assert.That(title.text, Is.EqualTo("RECIPE BOOK"));
             Assert.That(entries.text, Does.Contain("Passata (Boil)").And.Contain("Day 4+"));
             Assert.That(Time.timeScale, Is.Zero);
@@ -267,7 +356,7 @@ public partial class DemoSceneTests
             yield return null;
             Canvas.ForceUpdateCanvases();
 
-            CapturePanel(scroll, "inventory");
+            CheckLayout(Camera.main, "inventory", title, scroll.viewport);
             Assert.That(entries.text, Does.Contain("Salvage"));
             Assert.That(scroll.content.rect.height, Is.GreaterThan(scroll.viewport.rect.height));
             Assert.That(scroll.verticalNormalizedPosition, Is.EqualTo(1f).Within(0.001f));
@@ -392,9 +481,8 @@ public partial class DemoSceneTests
 
             var usable = FindButton("UsableStock");
             var unsafeStock = FindButton("UnsafeStock");
-            if (CaptureFrames)
-                foreach (var (w, h) in new[] { (1280, 720), (1600, 900), (1920, 1080) })
-                    CaptureFrame(Camera.main, unsafeStock.GetComponentInParent<Canvas>().rootCanvas, "market", w, h);
+            CheckLayout(Camera.main, "market", usable, unsafeStock, FindButton("IncreaseQuantity"),
+                FindButton("DecreaseQuantity"), FindRow("MoneyValue"), FindRow("QuantityValue"));
             var marketTomato = FindRow("MarketCard_Tomato");
             var buy = marketTomato.GetComponentInChildren<Button>();
             int price = 5;
@@ -665,13 +753,13 @@ public partial class DemoSceneTests
             Click(details);
             Assert.That(GameObject.Find("Sales breakdown"), Is.Not.Null);
             Assert.That(TopButtonAt(button), Is.SameAs(button));
-            if (CaptureFrames) CaptureFrame(Camera.main, details.GetComponentInParent<Canvas>().rootCanvas, "accounts", 1280, 720);
+            CheckLayout(Camera.main, "accounts", details, button, GameObject.Find("Sales breakdown").transform);
             Click(details);
             Assert.That(GameObject.Find("Sales breakdown"), Is.Null);
             ScreenCapture.CaptureScreenshot("Logs/stabilization-day-summary.png");
-            if (CaptureFrames)
-                foreach (var (w, h) in new[] { (1024, 768), (1280, 720), (1366, 768), (1600, 900), (1920, 1080), (2560, 1440), (3440, 1440) })
-                    CaptureFrame(Camera.main, button.GetComponentInParent<Canvas>().rootCanvas, "shift", w, h);
+            var ledger = button.transform.parent;
+            CheckLayout(Camera.main, "shift", details, button, ledger.Find("Day"), ledger.Find("Days remaining"),
+                ledger.Find("Shift totals/Funding status"));
             yield return null;
 #endif
             InputSystem.QueueStateEvent(keyboard, new KeyboardState());
@@ -791,12 +879,12 @@ public partial class DemoSceneTests
         yield return WaitUntil(() => Read(spawner, "WindowCustomer") != null, "Customer at serving window", 35f);
         var customer = Read(spawner, "WindowCustomer");
         var recipe = Read(customer, "WantedRecipe");
-        bool showOrder = CaptureFrames && recipes?.Count == 0;
+        bool showOrder = recipes?.Count == 0;
         if (showOrder)
         {
             yield return null;
             var hud = GameObject.Find("Debt HUD").GetComponent<Canvas>();
-            CaptureFrame(Camera.main, hud, "service", 1280, 720);
+            CheckLayout(Camera.main, "service", hud.transform.Find("Service clock"), hud.transform.Find("Window order"));
             var phase = hud.transform.Find("Service clock/Day and phase").GetComponent<TMP_Text>();
             phase.ForceMeshUpdate();
             Assert.That(phase.text, Does.Contain("SERVICE"));
@@ -1576,6 +1664,14 @@ public partial class DemoSceneTests
         if (paid) Assert.That(before, Is.GreaterThanOrEqualTo(3000), "Funds earned through the shop and delivery counter");
         ButtonNamed("Continue").onClick.Invoke();
         yield return WaitUntil(() => State == "Ending" && ButtonNamed("Btn_PLAY AGAIN") != null, "Ending and restart button", 20f);
+        var restart = ButtonNamed("Btn_PLAY AGAIN");
+        yield return WaitUntil(() => EventSystem.current.currentSelectedGameObject == restart.gameObject, "Ending fade completes");
+        var endingCanvas = restart.GetComponentInParent<Canvas>();
+        var reportLabels = endingCanvas.GetComponentsInChildren<TMP_Text>()
+            .Where(label => label.GetComponentInParent<Button>() == null);
+        var endingControls = endingCanvas.GetComponentsInChildren<Button>().Cast<Component>().Concat(reportLabels);
+        CheckLayout(Camera.main, paid ? "ending-paid" : "ending-unpaid", endingControls.ToArray());
+
         Assert.That(Read(Economy, "DebtSettled"), Is.EqualTo(paid));
         Assert.That(Read(Economy, "Money"), Is.EqualTo(before - (paid ? 3000 : 0)));
         Call(manager, "AdvancePhase");
@@ -1861,15 +1957,8 @@ public partial class DemoSceneTests
             if (CaptureFrames)
             {
                 yield return new WaitForSecondsRealtime(0.92f);
-                CaptureFrame(cutsceneCamera, caption.GetComponentInParent<Canvas>().rootCanvas, id, 1280, 720);
-            }
-            if (id == "opening_ultimatum")
-            {
-                var speaker = GameObject.Find("Speaker").GetComponent<TMP_Text>();
-                speaker.ForceMeshUpdate();
-                Assert.That(speaker.text, Does.Contain("Señor"));
-                Assert.That(speaker.textInfo.characterInfo.Take(speaker.textInfo.characterCount)
-                    .Any(c => c.isVisible && c.textElement.unicode == 0xF1), Is.True, "Rendered ñ in the opening");
+                if (id != "opening_ultimatum")
+                    CaptureFrame(cutsceneCamera, caption.GetComponentInParent<Canvas>().rootCanvas, id, 1280, 720);
             }
             Assert.That(Time.timeScale, Is.Zero, id);
             Assert.That(Object.FindObjectsByType<AudioListener>(FindObjectsSortMode.None).Count(l => l.isActiveAndEnabled), Is.EqualTo(1));
@@ -1959,6 +2048,17 @@ public partial class DemoSceneTests
                     yield return new WaitForSecondsRealtime(0.55f);
                     CaptureFrame(cutsceneCamera, caption.GetComponentInParent<Canvas>().rootCanvas, id + "-response", 1280, 720);
                 }
+            }
+            // Rendering seven sizes can advance the unscaled clock past a cut on the next frame.
+            // Capture the live subtitles after the shot checks, before requesting Skip.
+            if (id == "opening_ultimatum")
+            {
+                var speaker = GameObject.Find("Speaker").GetComponent<TMP_Text>();
+                CheckLayout(cutsceneCamera, id, caption, speaker, GameObject.Find("CutsceneSkipBtn").transform);
+                speaker.ForceMeshUpdate();
+                Assert.That(speaker.text, Does.Contain("Señor"));
+                Assert.That(speaker.textInfo.characterInfo.Take(speaker.textInfo.characterCount)
+                    .Any(c => c.isVisible && c.textElement.unicode == 0xF1), Is.True, "Rendered ñ in the opening");
             }
             Call(cutscenes, "Skip");
             yield return WaitUntil(() => skipDone && !(bool)Read(cutscenes, "IsPlaying"), id + " skipped");
