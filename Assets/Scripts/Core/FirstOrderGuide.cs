@@ -94,14 +94,19 @@ internal sealed class FirstOrderGuide
         if (ingredient != null)
             return plate != null ? (plate.transform, "Add it to the plate") : (null, "Find a plate with room");
 
+        CookingStation chopping = null, cooking = null, burnt = null;
         foreach (var station in _stations)
         {
             if (station == null || !station.isActiveAndEnabled) continue;
             if (station.IsReady) return (station.InteractionAnchor, "Pick up the cooked ingredient");
-            if (station.CanProcessManually(player))
-                return (station.InteractionAnchor, player.UsesGamepad ? "Hold West to chop" : "Hold Space to chop");
-            if (station.IsCooking) return (station.InteractionAnchor, "Pick it up when the timer turns green");
+            if (station.CanProcessManually(player)) chopping = station;
+            else if (station.IsCooking) cooking = station;
+            else if (station.State == StationState.Overcooked) burnt = station;
         }
+        if (burnt != null) return (burnt.InteractionAnchor, "Clear the burnt food");
+        if (chopping != null)
+            return (chopping.InteractionAnchor, player.UsesGamepad ? "Hold West to chop" : "Hold Space to chop");
+        if (cooking != null) return (cooking.InteractionAnchor, "Wait for the bar to fill");
 
         if ((plate == null || !plate.IsDispensed && plate.Contents.Count == 0)
             && _stack != null && _stack.isActiveAndEnabled)

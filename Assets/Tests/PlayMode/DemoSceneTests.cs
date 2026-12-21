@@ -1349,6 +1349,8 @@ public partial class DemoSceneTests
 
         var boiler = stations.Single(item => Field(item, "stationType").ToString() == "Boil");
         yield return WaitUntil(() => Read(boiler, "State").ToString() == "Overcooked", "A missed grace period ruins the portion");
+        yield return WaitUntil(() => GuideTarget() == (Transform)Read(boiler, "InteractionAnchor"),
+            "Guide returns to the stove to clear ruined food");
         var plate = EquipFromDispenser(player);
         Call(boiler, "Interact", player);
         Assert.That(((ICollection)Read(plate, "Contents")).Count, Is.Zero);
