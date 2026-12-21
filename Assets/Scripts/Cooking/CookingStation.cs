@@ -297,7 +297,6 @@ public class CookingStation : MonoBehaviour, IContextualInteractable, IInteracti
         RefreshVisual();
         _placementTime = 0f;
         if (ProcessingMode == StationProcessingMode.Passive) BeginReadySteam();
-        StoryManager.Instance?.RecordPreparation();
         AudioManager.Instance?.PlayAt("cook_done", transform.position);
         onIngredientReady?.Invoke(CurrentIngredient);
     }

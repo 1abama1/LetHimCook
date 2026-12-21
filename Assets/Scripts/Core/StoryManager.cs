@@ -34,11 +34,7 @@ public class StoryManager : MonoBehaviour
     private int _displayedDay;
     private CampaignState _displayedPhase;
     private float _nextLedgerUpdate;
-    private static readonly string[] ChopHints =
-    {
-        "Place it on a cutting board, then hold Space to chop.",
-        "Place it on a cutting board, then hold West to chop."
-    };
+    private FirstOrderGuide _guide;
 
     static int ClockMinute(GameManager game)
     {
@@ -100,13 +96,7 @@ public class StoryManager : MonoBehaviour
     private int _serviceDay;
     private int _dailyOrders;
     private int _lostOrders;
-    private bool _needsPlate = true;
     private int _dailySatisfaction;
-    private bool _moved;
-    private bool _looted;
-    private bool _checkedInventory;
-    private bool _purchased;
-    private bool _prepared;
     private Button _continue;
     private Button _alternate;
     private bool _confirmed;
@@ -120,7 +110,6 @@ public class StoryManager : MonoBehaviour
     public bool AlleyIncidentOccurred => HasFlag("alley_death");
     public bool StoryBatchAvailable => HasFlag("grinder_choice") && BatchesRemaining > 0;
     public bool TutorialActive => CurrentDay == 1 && !_tutorialSkipped;
-    public bool HasTakenPlate { get; private set; }
     public bool HasFlag(string flag) => _flags.Contains(flag);
 #if UNITY_EDITOR || DEVELOPMENT_BUILD
     public IEnumerable<string> DebugFlags => _flags;
@@ -148,17 +137,6 @@ public class StoryManager : MonoBehaviour
         gameObject.AddComponent<ParanoiaPresentation>();
         if (PlayerEconomy.Instance != null) PlayerEconomy.Instance.onMoneyChanged.AddListener(RefreshDebt);
         RefreshDebt(PlayerEconomy.Instance?.Money ?? 0);
-    }
-
-    public void RecordScavenging() => _looted = true;
-    public void RecordInventoryOpened() => _checkedInventory = true;
-    public void RecordPurchase() => _purchased = true;
-    public void RecordPreparation() => _prepared = true;
-    public void RecordPlateTaken()
-    {
-        HasTakenPlate = true;
-        _needsPlate = false;
-        DayManager.Instance?.ClearPlatePointer();
     }
 
     void LateUpdate()
@@ -192,9 +170,18 @@ public class StoryManager : MonoBehaviour
         _stamina.rectTransform.anchorMax = new Vector2(stamina, 1f);
         _stamina.color = stamina < 0.25f ? TrattoriaUI.Tomato : TrattoriaUI.Muted;
 
-        if (_player.IsMoving) _moved = true;
         string prompt = _player.CurrentPrompt;
-        if (string.IsNullOrEmpty(prompt) && TutorialActive) prompt = TutorialHint(game, customer);
+        if (TutorialActive)
+        {
+            _guide ??= new FirstOrderGuide(_hudCanvas);
+            string hint = _guide.Hint(_player, game.State, customer, CustomersServed > 0);
+            if (string.IsNullOrEmpty(prompt)) prompt = hint;
+        }
+        else if (_guide != null)
+        {
+            _guide.Hide();
+            _guide = null;
+        }
         if (string.IsNullOrEmpty(prompt) && _player.HeldIngredient != null)
             prompt = FoodPresentation.FormatHeldLabel(_player.HeldPortion);
         if (string.IsNullOrEmpty(prompt) && _player.HeldPlate != null)
@@ -203,42 +190,6 @@ public class StoryManager : MonoBehaviour
             prompt = portions > 0 ? $"Plate  /  {portions} items" : "Clean plate";
         }
         SetHudText(_contextHud, prompt);
-    }
-
-    private string TutorialHint(GameManager game, ClientNPC customer)
-    {
-        bool pad = _player.UsesGamepad;
-        string use = pad ? "South" : "E";
-        if (game.State == CampaignState.NightScavenging)
-        {
-            if (!_moved) return pad ? "Left stick   Move" : "WASD   Move";
-            if (!_looted) return $"Find a dumpster   /   {use} to search";
-            return "Keep out of sight until dawn";
-        }
-
-        if (_player.HeldPlate != null)
-        {
-            if (customer?.WantedRecipe?.requiredIngredientNames != null
-                && _player.HeldPlate.Contents.Count == customer.WantedRecipe.requiredIngredientNames.Length)
-                return "Check the recipe, then serve at the window";
-            return "Set the plate on a counter";
-        }
-
-        var ingredient = _player.HeldIngredient;
-        if (ingredient != null)
-        {
-            if (ingredient.requiredProcess == IngredientData.ProcessType.None
-                || ingredient.requiredProcess == _player.HeldPortion.processed)
-                return "Add the ingredient to the plate";
-            if (ingredient.requiredProcess == IngredientData.ProcessType.Chop)
-                return ChopHints[pad ? 1 : 0];
-            return "Cook it on the matching stove";
-        }
-
-        if (_needsPlate) return "Take a clean plate from the stack";
-        if (_prepared) return "Finish the recipe, then pick up the plate";
-        if (_purchased || _checkedInventory) return "Collect ingredients from the cupboard";
-        return pad ? "View  Inventory     D-Pad Up  Recipes     D-Pad Down  Market" : "R   Recipes     B   Market";
     }
 
     private static void SetHudText(TMP_Text label, string message)
@@ -273,8 +224,6 @@ public class StoryManager : MonoBehaviour
     public void RecordService(int satisfaction, bool sick, bool unsafeFood)
     {
         BeginServiceDay();
-        _needsPlate = true;
-        _prepared = false;
         CustomersServed++;
         SatisfactionTotal += satisfaction;
         _dailyOrders++;
@@ -402,7 +351,7 @@ public class StoryManager : MonoBehaviour
         }
 
         string tutorial = day == 1
-            ? "\n\nWASD move / Shift sprint / Ctrl crouch / E interact / F hide / G light / Tab bag / R recipes / B market / Esc pause\nGamepad: L-Stick move / RB sprint / B crouch / A interact / X chop & clean / Y light / L3 hide / View bag / D-Up recipes / D-Down market / Start pause"
+            ? "\n\nLook for supplies in the alley. Stay out of the patrol lights.\nThe market opens at dawn."
             : "";
         yield return ShowNotice(story.title, body + tutorial, "Continue",
             day == 1 ? "Skip tutorial" : null, () => _tutorialSkipped = true);

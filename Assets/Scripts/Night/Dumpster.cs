@@ -93,7 +93,6 @@ public class Dumpster : MonoBehaviour, IInteractable
         _searching = false;
         _progressBar.UpdateProgress(0f);
         alreadySearched = true;
-        StoryManager.Instance?.RecordScavenging();
         if (source == StreetLootSource.Dumpster)
             AudioManager.Instance?.PlayAt("dumpster_open", transform.position);
 

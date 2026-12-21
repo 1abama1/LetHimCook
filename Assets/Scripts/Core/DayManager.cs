@@ -11,11 +11,6 @@ public class DayManager : MonoBehaviour
 {
     public static DayManager Instance { get; private set; }
 
-    [Header("Tutorial")]
-    public GameObject tutorialPointerPrefab;
-    private System.Collections.Generic.List<TutorialPointer> _activePointers = new System.Collections.Generic.List<TutorialPointer>();
-    private TutorialPointer _platePointer;
-
     [Header("Events")]
     public UnityEvent onDayStart;
     public UnityEvent onDayEnd;
@@ -44,43 +39,12 @@ public class DayManager : MonoBehaviour
     // ─── Начало дня ───────────────────────────────────────────────────────────
     public void OnDayBegin()
     {
-        if (StoryManager.Instance != null && StoryManager.Instance.TutorialActive && tutorialPointerPrefab != null)
-        {
-            var stations = FindObjectsByType<CookingStation>(FindObjectsSortMode.None);
-            foreach (var st in stations) _activePointers.Add(TutorialPointer.Create(st.transform, tutorialPointerPrefab));
-
-            var deliveries = FindObjectsByType<DeliveryCounter>(FindObjectsSortMode.None);
-            foreach (var del in deliveries) _activePointers.Add(TutorialPointer.Create(del.transform, tutorialPointerPrefab));
-
-            ShowPlatePointer();
-        }
-
         onDayStart?.Invoke();
-    }
-
-    internal void ShowPlatePointer()
-    {
-        if (_platePointer != null || tutorialPointerPrefab == null
-            || StoryManager.Instance is not { TutorialActive: true, HasTakenPlate: false }) return;
-        var dispenser = FindFirstObjectByType<PlateDispenser>();
-        if (dispenser != null)
-            _platePointer = TutorialPointer.Create(dispenser.SpawnAnchor, tutorialPointerPrefab);
-    }
-
-    internal void ClearPlatePointer()
-    {
-        if (_platePointer != null) Destroy(_platePointer.gameObject);
-        _platePointer = null;
     }
 
     // ─── Конец дня / начало ночи ──────────────────────────────────────────────
     public void CloseRestaurant()
     {
-        ClearPlatePointer();
-        foreach (var pointer in _activePointers)
-            if (pointer != null) Destroy(pointer.gameObject);
-        _activePointers.Clear();
-
         FindFirstObjectByType<ClientSpawner>()?.ClearQueue();
         RecipeManager.Instance?.AssignRecipe(null);
         FindFirstObjectByType<PlayerController>()?.ClearHandsForNight();
