@@ -16,6 +16,7 @@ public sealed class TutorialPointer : MonoBehaviour
         marker._marker.SetParent(marker._canvas, false);
         marker._marker.SetAsFirstSibling();
         marker._marker.sizeDelta = new Vector2(32f, 20f);
+        marker._marker.localScale = Vector3.one * 1.35f;
         marker.AddStroke(-1, 9f, Color.black);
         marker.AddStroke(1, 9f, Color.black);
         marker.AddStroke(-1, 5f, TrattoriaUI.Gold);
@@ -36,6 +37,11 @@ public sealed class TutorialPointer : MonoBehaviour
         rect.anchoredPosition = new Vector2(side * 6f, 0f);
     }
 
+    void OnRectTransformDimensionsChange()
+    {
+        if (Target != null && isActiveAndEnabled) PointAt(Target);
+    }
+
     public void PointAt(Transform target)
     {
         Target = target;
@@ -43,9 +49,9 @@ public sealed class TutorialPointer : MonoBehaviour
         var view = camera != null ? camera.WorldToViewportPoint(target.position) : Vector3.back;
         var size = _canvas.rect.size;
         var point = Vector2.Scale(new Vector2(view.x - .5f, view.y - .5f), size);
-        point.y += 36f + 3f * Mathf.Sin(Time.time * 4f);
+        point.y += 29f + 3f * Mathf.Sin(Time.time * 4f);
         bool visible = view.z > 0f && view.y >= 0f
-            && Mathf.Abs(point.x) + 16f < size.x * .5f && point.y + 10f < size.y * .5f;
+            && Mathf.Abs(point.x) + 22f < size.x * .5f && point.y + 14f < size.y * .5f;
         if (visible) _marker.anchoredPosition = point;
         if (gameObject.activeSelf != visible) gameObject.SetActive(visible);
     }

@@ -10,6 +10,7 @@ internal sealed class FirstOrderGuide
     readonly PlateDispenser _stack = FindFirstObjectByType<PlateDispenser>(FindObjectsInactive.Include);
     readonly IngredientCabinet _cabinet = FindFirstObjectByType<IngredientCabinet>(FindObjectsInactive.Include);
     readonly DeliveryCounter _window = FindFirstObjectByType<DeliveryCounter>(FindObjectsInactive.Include);
+    Plate _chosenPlate;
     bool _moved;
     bool _finished;
 
@@ -53,6 +54,7 @@ internal sealed class FirstOrderGuide
     (Transform, string) Kitchen(PlayerController player, RecipeData recipe)
     {
         var held = player.HeldPlate;
+        if (held != null) _chosenPlate = held;
         if (held != null && RecipeManager.Matches(recipe, held.Contents) && _window != null && _window.isActiveAndEnabled)
             return (_window.InteractionAnchor, "Serve the order at the window");
 
@@ -85,7 +87,7 @@ internal sealed class FirstOrderGuide
             if (RecipeManager.Matches(recipe, candidate.Contents) && ingredient == null)
                 return (candidate.transform, "Pick up the finished dish");
             if (plate == null || candidate.Contents.Count > plate.Contents.Count
-                || candidate.Contents.Count == 0 && candidate.IsDispensed && plate.Contents.Count == 0)
+                || candidate == _chosenPlate && plate.Contents.Count == 0)
                 plate = candidate;
         }
 
@@ -108,7 +110,7 @@ internal sealed class FirstOrderGuide
             return (chopping.InteractionAnchor, player.UsesGamepad ? "Hold West to chop" : "Hold Space to chop");
         if (cooking != null) return (cooking.InteractionAnchor, "Wait for the bar to fill");
 
-        if ((plate == null || !plate.IsDispensed && plate.Contents.Count == 0)
+        if ((plate == null || plate != _chosenPlate && !plate.IsDispensed && plate.Contents.Count == 0)
             && _stack != null && _stack.isActiveAndEnabled)
             return (_stack.InteractionAnchor, "Take a clean plate from the stack");
         if (recipe == null) return (null, "Wait for the first order at the window");

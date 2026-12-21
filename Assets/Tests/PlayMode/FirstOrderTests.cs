@@ -58,6 +58,24 @@ public partial class DemoSceneTests
     }
 
     [UnityTest]
+    public IEnumerator FirstOrderRecognizesAPlateTakenFromTheCounter()
+    {
+        yield return EnterCampaign();
+        yield return ReachService();
+        var player = Find("PlayerController");
+        var counters = Object.FindObjectsByType(Game("Countertop"), FindObjectsSortMode.None);
+        var source = counters.First(item => (Object)Field(item, "storedPlate") != null);
+        Call(source, "Interact", player);
+        yield return null;
+        Assert.That((Object)Read(player, "HeldPlate"), Is.Not.Null);
+        var destination = counters.Single(item => (Transform)Read(item, "InteractionAnchor") == GuideTarget());
+        Call(destination, "Interact", player);
+        yield return WaitUntil(() => Read(Find("ClientSpawner"), "WindowCustomer") != null, "First customer", 35f);
+        yield return null;
+        Assert.That(GuideTarget(), Is.SameAs(Read(Find("IngredientCabinet"), "InteractionAnchor")));
+    }
+
+    [UnityTest]
     public IEnumerator FirstOrderSkipDoesNotCarryIntoANewCampaign()
     {
         yield return EnterCampaign(skipTutorial: true);
