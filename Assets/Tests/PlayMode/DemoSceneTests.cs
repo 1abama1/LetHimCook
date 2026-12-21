@@ -1583,13 +1583,32 @@ public partial class DemoSceneTests
         Assert.That(Read(manager, "Day"), Is.EqualTo(7));
         Assert.That(System.IO.File.Exists(slot), Is.False, "The ending clears the campaign");
         Assert.That(System.IO.File.Exists(slot + ".bak"), Is.False, "The backup cannot resurrect a finished run");
-        if (CaptureFrames)
-        {
-            var again = ButtonNamed("Btn_PLAY AGAIN");
-            yield return WaitUntil(() => EventSystem.current.currentSelectedGameObject == again.gameObject, "Ending fade completes");
-            CapturePanel(again, paid ? "paid-report" : "unpaid-report");
-        }
-        Click(ButtonNamed("Btn_PLAY AGAIN"));
+        var again = ButtonNamed("Btn_PLAY AGAIN");
+        yield return WaitUntil(() => EventSystem.current.currentSelectedGameObject == again.gameObject,
+            "Play Again receives focus when the ending fades in");
+        Assert.That(TopButtonAt(again), Is.SameAs(again));
+
+        var report = again.GetComponentInParent<Canvas>().GetComponentsInChildren<TMP_Text>()
+            .Where(label => label.name != "Label").ToDictionary(label => label.name, label => label.text);
+        var amounts = ((IEnumerable)Read(Economy, "Transactions")).Cast<object>()
+            .Select(entry => (int)Field(entry, "Amount")).ToArray();
+        int revenue = amounts.Where(amount => amount > 0).Sum();
+        int expenses = -amounts.Where(amount => amount < 0).Sum();
+        Assert.That(report["Title"], Is.EqualTo(paid ? "DEBT PAID" : "DEBT UNPAID"));
+        Assert.That(report["Accounts"], Is.EqualTo(
+            $"Cash remaining  ${Read(Economy, "Money"):N0}\nRevenue  ${revenue:N0}\nExpenses  ${expenses:N0}"));
+
+        int customers = paid ? 35 : 0;
+        var closingStory = Find("StoryManager");
+        string satisfaction = customers == 0 ? "—" : $"{(int)Read(closingStory, "SatisfactionTotal") / (float)customers:F0}%";
+        Assert.That(report["Service"], Is.EqualTo($"Customers served  {customers}\nSatisfaction  {satisfaction}\n" +
+            $"Reputation  {Field(Find("RestaurantReputation"), "reputation"):F0}/100\nParanoia  {Read(closingStory, "Paranoia"):F0}/100"));
+        Assert.That(report["Team Credits"], Does.Contain("1ABAMA1 · Systems, Design & Build Engineering")
+            .And.Contain("Uz0r0 · Environment, Characters & Technical Art")
+            .And.Contain("BobbikMan · Writing, Horror, Inspection & Sound"));
+
+        if (CaptureFrames) CapturePanel(again, paid ? "paid-report" : "unpaid-report");
+        Click(again);
         yield return WaitUntil(() => Manager != null && State == "Prologue" && ButtonNamed("Continue") != null,
             "Play Again starts a fresh prologue", 25f);
         Assert.That(Read(Manager, "Day"), Is.EqualTo(1));

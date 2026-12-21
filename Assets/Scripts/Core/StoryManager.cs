@@ -460,12 +460,13 @@ public class StoryManager : MonoBehaviour
             yield return CutsceneManager.Instance.Play(paid ? "ending_paid" : "ending_unpaid");
         float reputation = RestaurantReputation.Instance != null ? RestaurantReputation.Instance.reputation : 0f;
         string satisfaction = CustomersServed == 0 ? "—" : $"{SatisfactionTotal / (float)CustomersServed:F0}%";
-        string stats = $"Debt {(paid ? "paid" : "unpaid")}    Cash ${economy?.Money ?? 0:N0}\n" +
-            $"Revenue ${campaign.Receipts:N0}    Expenses ${campaign.Expenses:N0}\n" +
-            $"Served {CustomersServed}    Satisfaction {satisfaction}\nReputation {reputation:F0}/100    Paranoia {Paranoia:F0}/100";
+        string accounts = $"Cash remaining  ${economy?.Money ?? 0:N0}\n" +
+            $"Revenue  ${campaign.Receipts:N0}\nExpenses  ${campaign.Expenses:N0}";
+        string service = $"Customers served  {CustomersServed}\nSatisfaction  {satisfaction}\n" +
+            $"Reputation  {reputation:F0}/100\nParanoia  {Paranoia:F0}/100";
         var ending = EndingScreen.Instance;
         if (ending == null) ending = gameObject.AddComponent<EndingScreen>();
-        ending.ShowOutcome(paid, stats);
+        ending.ShowOutcome(paid, accounts, service);
         if (paid) onGameWin.Invoke();
         else onGameOver.Invoke();
     }
