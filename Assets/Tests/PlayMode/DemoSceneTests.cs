@@ -146,7 +146,9 @@ public partial class DemoSceneTests
             (bool)Read(Find("CutsceneManager"), "IsPlaying"), "Opening cinematic", 25f);
         Call(Find("CutsceneManager"), "Skip");
         yield return WaitUntil(() => Manager != null && ButtonNamed("Continue") != null, "Prologue button");
-        var continueButton = ButtonNamed(skipTutorial ? "Skip tutorial" : "Continue");
+        var continueButton = ButtonNamed(skipTutorial ? "Alternate" : "Continue");
+        if (skipTutorial)
+            Assert.That(continueButton.GetComponentInChildren<TMP_Text>().text, Is.EqualTo("Skip tutorial"));
         yield return WaitUntil(() => TopButtonAt(continueButton) == continueButton,
             "The prologue receives clicks above the gameplay HUD");
         Click(continueButton);
