@@ -11,7 +11,7 @@ public partial class DemoSceneTests
         const string preference = "HorrorIntensity";
         bool hadValue = PlayerPrefs.HasKey(preference);
         float previous = PlayerPrefs.GetFloat(preference, 1f);
-        var pauseOwner = new GameObject("Flashlight test pause");
+        Object pauseOwner = null;
         var modal = Game("ModalPause");
         try
         {
@@ -45,6 +45,7 @@ public partial class DemoSceneTests
             Assert.That(coroutine.GetValue(flashlight), Is.Not.Null);
             light.enabled = false;
             light.intensity = 0f;
+            pauseOwner = flashlight;
             modal.GetMethod("Acquire").Invoke(null, new object[] { pauseOwner });
             Call(flashlight, "Update");
             Assert.That(coroutine.GetValue(flashlight), Is.Null);
@@ -54,7 +55,6 @@ public partial class DemoSceneTests
         finally
         {
             modal.GetMethod("Release").Invoke(null, new object[] { pauseOwner });
-            Object.Destroy(pauseOwner);
             if (hadValue) PlayerPrefs.SetFloat(preference, previous);
             else PlayerPrefs.DeleteKey(preference);
         }
