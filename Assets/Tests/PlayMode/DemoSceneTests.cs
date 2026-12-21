@@ -1960,15 +1960,6 @@ public partial class DemoSceneTests
                 if (id != "opening_ultimatum")
                     CaptureFrame(cutsceneCamera, caption.GetComponentInParent<Canvas>().rootCanvas, id, 1280, 720);
             }
-            if (id == "opening_ultimatum")
-            {
-                var speaker = GameObject.Find("Speaker").GetComponent<TMP_Text>();
-                CheckLayout(cutsceneCamera, id, caption, speaker, GameObject.Find("CutsceneSkipBtn").transform);
-                speaker.ForceMeshUpdate();
-                Assert.That(speaker.text, Does.Contain("Señor"));
-                Assert.That(speaker.textInfo.characterInfo.Take(speaker.textInfo.characterCount)
-                    .Any(c => c.isVisible && c.textElement.unicode == 0xF1), Is.True, "Rendered ñ in the opening");
-            }
             Assert.That(Time.timeScale, Is.Zero, id);
             Assert.That(Object.FindObjectsByType<AudioListener>(FindObjectsSortMode.None).Count(l => l.isActiveAndEnabled), Is.EqualTo(1));
             var actors = GameObject.Find("CutsceneStage").GetComponentsInChildren(Game("CutsceneActorProxy"), true);
@@ -2057,6 +2048,17 @@ public partial class DemoSceneTests
                     yield return new WaitForSecondsRealtime(0.55f);
                     CaptureFrame(cutsceneCamera, caption.GetComponentInParent<Canvas>().rootCanvas, id + "-response", 1280, 720);
                 }
+            }
+            // Rendering seven sizes can advance the unscaled clock past a cut on the next frame.
+            // Capture the live subtitles after the shot checks, before requesting Skip.
+            if (id == "opening_ultimatum")
+            {
+                var speaker = GameObject.Find("Speaker").GetComponent<TMP_Text>();
+                CheckLayout(cutsceneCamera, id, caption, speaker, GameObject.Find("CutsceneSkipBtn").transform);
+                speaker.ForceMeshUpdate();
+                Assert.That(speaker.text, Does.Contain("Señor"));
+                Assert.That(speaker.textInfo.characterInfo.Take(speaker.textInfo.characterCount)
+                    .Any(c => c.isVisible && c.textElement.unicode == 0xF1), Is.True, "Rendered ñ in the opening");
             }
             Call(cutscenes, "Skip");
             yield return WaitUntil(() => skipDone && !(bool)Read(cutscenes, "IsPlaying"), id + " skipped");
